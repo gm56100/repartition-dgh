@@ -1,0 +1,1603 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Répartition DGH</title>
+<meta name="application-version" content="c556234c81">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#151b2b">
+<link rel="icon" href="icones/icone.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Répartition DGH">
+<style>:root{
+  --bg:#f5f6f8; --panel:#fff; --ink:#1d2433; --ink2:#5a6478; --line:#e3e6ec; --line2:#cfd4dd;
+  --accent:#2f5bd3; --accent-soft:#e8eefc; --ok:#1f8a4c; --ok-soft:#e5f5ec; --warn:#b26a00; --warn-soft:#fff3df;
+  --bad:#c0362c; --bad-soft:#fdeceb; --off:#8a93a6; --input:#f9fafc;
+  --r:10px; --sh:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size:14px; color:var(--ink); background:var(--bg);
+}
+*{box-sizing:border-box}
+body{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
+#nav{background:#151b2b;color:#cdd3e0;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
+#nav .brand{font-weight:700;color:#fff;font-size:16px;padding:0 8px 4px}
+#nav .sub{font-size:12px;color:#8e97ab;padding:0 8px 12px}
+#nav .grp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#7c869c;margin:14px 8px 4px}
+#nav button{all:unset;cursor:pointer;padding:7px 10px;border-radius:7px;display:flex;align-items:center;gap:8px}
+#nav button:hover{background:#222a3d;color:#fff}
+#nav button.on{background:var(--accent);color:#fff}
+#nav .vcard{background:#1f2738;border-radius:9px;padding:10px;margin:2px 0 6px;font-size:12px;line-height:1.45}
+#nav .vcard b{color:#fff;font-size:13px;display:block;margin-bottom:2px;word-break:break-word}
+main{padding:22px 28px 60px;min-width:0}
+h1{font-size:22px;margin:0 0 4px}
+h2{font-size:16px;margin:22px 0 10px}
+h3{font-size:14px;margin:14px 0 8px}
+.lead{color:var(--ink2);margin:0 0 18px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}
+.bar .sp{flex:1}
+.btn{border:1px solid var(--line2);background:#fff;border-radius:8px;padding:7px 12px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover{filter:brightness(1.08);color:#fff}
+.btn.dng{color:var(--bad)} .btn.dng:hover{border-color:var(--bad)}
+.btn.sm{padding:3px 8px;font-size:12px;border-radius:6px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:16px;margin-bottom:16px}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))} .g3{grid-template-columns:repeat(3,minmax(0,1fr))} .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:1100px){.g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kpi .lab{font-size:12px;color:var(--ink2)} .kpi .val{font-size:24px;font-weight:650;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .det{font-size:12px;color:var(--ink2);margin-top:4px}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--line);color:var(--ink2)}
+.pill.ok{background:var(--ok-soft);color:var(--ok)} .pill.bad{background:var(--bad-soft);color:var(--bad)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.acc{background:var(--accent-soft);color:var(--accent)}
+.pos{color:var(--ok)} .neg{color:var(--bad);font-weight:600}
+.muted{color:var(--ink2)} .small{font-size:12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink2)}
+label.f input,label.f select,label.f textarea{font-size:14px;color:var(--ink)}
+input[type=text],input[type=number],input[type=password],select,textarea{border:1px solid var(--line2);border-radius:7px;padding:6px 8px;background:#fff;min-width:0}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent-soft);border-color:var(--accent)}
+input:disabled,select:disabled,textarea:disabled{background:#f1f2f5;color:var(--ink2)}
+table{border-collapse:collapse;width:100%}
+.tbl{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff}
+.tbl table th,.tbl table td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
+.tbl table th{background:#f7f8fa;font-size:12px;color:var(--ink2);font-weight:600;position:sticky;top:0;z-index:1}
+.tbl table td.n,.tbl table th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl table tr.tot td{font-weight:700;background:#fafbfc}
+.tbl table tr.sep td{background:#f2f4f8;font-weight:650}
+.tbl table tr:hover td{background:#fbfcff}
+.tbl input,.tbl select{width:100%;padding:4px 6px;border-radius:5px;background:var(--input)}
+.tbl input.n{text-align:right}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px;flex-wrap:wrap}
+.tabs button{all:unset;cursor:pointer;padding:8px 12px;border-bottom:2px solid transparent;color:var(--ink2)}
+.tabs button.on{border-color:var(--accent);color:var(--ink);font-weight:600}
+/* Ventilation */
+.bloc{background:#fff;border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px;box-shadow:var(--sh)}
+.bloc-h{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);background:#fafbfc;border-radius:var(--r) var(--r) 0 0;flex-wrap:wrap}
+.bloc-h select{min-width:150px}
+.bloc-b{overflow-x:auto}
+.vt{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+.vt th{font-size:11px;color:var(--ink2);text-align:right;padding:4px 8px;white-space:nowrap;position:sticky;left:0;background:#fff;z-index:1;font-weight:600;border-right:1px solid var(--line)}
+.vt td{padding:2px 3px;min-width:132px;border-right:1px dashed var(--line)}
+.vt td input,.vt td select{width:100%;padding:3px 5px;border:1px solid transparent;border-radius:5px;background:var(--input);font-size:13px}
+.vt td input:hover,.vt td select:hover{border-color:var(--line2)}
+.vt td .gg{display:flex;gap:3px}
+.vt tr.tt td{font-weight:650;text-align:right;padding:4px 8px;font-variant-numeric:tabular-nums}
+.vt td.vide input,.vt td.vide select{background:#fcfcfd}
+.dotb{font-size:11px;font-weight:700;background:var(--accent-soft);color:var(--accent);border-radius:5px;padding:2px 6px}
+.ro{background:var(--warn-soft);border:1px solid #f0d9ae;color:#6b4a00;padding:10px 14px;border-radius:var(--r);margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.alerte{background:var(--bad-soft);border:1px solid #f3c8c4;color:#7c1d16;padding:10px 14px;border-radius:var(--r);margin-bottom:14px}
+.info{background:var(--accent-soft);border:1px solid #cdd9f6;color:#203a87;padding:10px 14px;border-radius:var(--r);margin-bottom:14px}
+#modal{position:fixed;inset:0;background:rgba(15,20,35,.45);display:none;align-items:flex-start;justify-content:center;z-index:50;padding:6vh 16px;overflow:auto}
+#modal.on{display:flex}
+#modal .box{background:#fff;border-radius:12px;max-width:760px;width:100%;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.25)}
+#modal .box h2{margin-top:0}
+#modal .acts{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+#toast{position:fixed;bottom:18px;right:18px;background:#1d2433;color:#fff;padding:10px 14px;border-radius:9px;opacity:0;transition:.25s;pointer-events:none;z-index:60;max-width:420px}
+#toast.on{opacity:1}
+.diff-add{background:var(--ok-soft)} .diff-del{background:var(--bad-soft)}
+.list{display:flex;flex-direction:column;gap:6px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.chip{border:1px solid var(--line2);border-radius:99px;padding:3px 10px;background:#fff;cursor:pointer;font-size:13px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+/* Impression */
+#print{display:none}
+@media print{
+  @page{size:A4;margin:12mm}
+  body{background:#fff}
+  #app,#modal,#toast{display:none!important}
+  #print{display:block}
+  .fiche{page-break-after:always;font-size:11pt;color:#000}
+  .fiche:last-child{page-break-after:auto}
+  .ptable{page-break-after:always}
+  .ptable:last-child{page-break-after:auto}
+  .ptable table{font-size:8pt}
+}
+.fiche{max-width:180mm;margin:0 auto 10mm}
+.fiche .hd{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px}
+.fiche h2{font-size:15pt;margin:0}
+.fiche table{border-collapse:collapse;width:100%;margin:6px 0}
+.fiche th,.fiche td{border:1px solid #888;padding:3px 6px;font-size:10pt;text-align:left}
+.fiche td.n{text-align:right}
+.fiche .blk{margin-top:10px}
+.fiche .msg{border:1px solid #888;padding:6px 8px;white-space:pre-wrap;font-size:10pt}
+.ptable h2{font-size:13pt;margin:0 0 6px}
+.ptable table{border-collapse:collapse;width:100%}
+.ptable th,.ptable td{border:1px solid #999;padding:2px 4px;font-size:9pt}
+.ptable td.n,.ptable th.n{text-align:right}
+.tbl table tr.modif td{background:var(--warn-soft)}
+/* --- Application : navigation par étapes, accueil --- */
+#nav .brand{display:flex;align-items:center;gap:10px;padding:0 6px 14px}
+.logo{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:linear-gradient(135deg,#4f7cff,#2f5bd3);color:#fff;font-weight:800;font-size:15px;flex:none}
+.logo.big{width:64px;height:64px;border-radius:16px;font-size:32px}
+#nav button .lib{flex:1}
+#nav button .ico{width:22px;text-align:center;opacity:.75;flex:none}
+#nav .num{flex:none}
+.num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;border:1.5px solid #6b7590;color:#aab2c5}
+.num.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.num.warn{background:#e39a1a;border-color:#e39a1a;color:#fff}
+main .num.todo{border-color:var(--line2);color:var(--ink2)}
+#nav button.on .num{border-color:#fff;color:#fff}
+#nav .badge{background:#e39a1a;color:#fff;border-radius:99px;font-size:11px;font-weight:700;padding:1px 7px}
+#nav .install{background:#1f8a4c33;color:#bff0d2}
+.nbtn{all:unset;cursor:pointer;background:#2b3448;padding:5px 9px;border-radius:6px;font-size:12px}
+.nbtn:hover{background:#38425a;color:#fff}
+.nbtn.hot{background:var(--accent);color:#fff}
+.suite{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:28px;padding-top:16px;border-top:1px solid var(--line)}
+.etapes{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-top:14px}
+.etape{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.etape:hover{border-color:var(--accent)}
+.etape.warn{border-color:#f0d9ae;background:var(--warn-soft)}
+.etape.ok{background:#fafdfb}
+.demarrage{max-width:860px;margin:2vh auto 0}
+.hero{display:flex;gap:18px;align-items:center;margin-bottom:22px}
+.card.gros{all:unset;cursor:pointer;display:flex;gap:14px;align-items:flex-start;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);padding:18px;margin-bottom:16px}
+.card.gros:hover{border-color:var(--accent);box-shadow:0 4px 14px rgba(47,91,211,.12)}
+.card.gros b{font-size:16px;display:block;margin-bottom:4px}
+.gi{font-size:28px;line-height:1}
+.recent{all:unset;cursor:pointer;display:grid;grid-template-columns:120px 1fr auto;gap:12px;align-items:center;padding:8px 10px;border-radius:8px;border:1px solid var(--line)}
+.recent:hover{border-color:var(--accent);background:var(--accent-soft)}
+.recent .rn{display:flex;flex-direction:column;min-width:0}
+.recent .rn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.flux{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.fl{display:flex;gap:8px;align-items:flex-start;line-height:1.45}
+@media (max-width:900px){.flux{grid-template-columns:1fr 1fr}}
+html[data-densite=compacte] .tbl table th,html[data-densite=compacte] .tbl table td{padding:3px 6px}
+html[data-densite=compacte] .vt td{padding:1px 2px}
+html[data-densite=compacte] .card{padding:12px;margin-bottom:12px}
+
+#app{min-height:calc(100vh / var(--z,1))}
+#nav{height:calc(100vh / var(--z,1))}
+</style></head>
+<body><div id="app"><aside id="nav"></aside><main id="main"></main></div>
+<div id="modal"></div><div id="toast"></div><div id="print"></div>
+<script>/* ==========================================================================
+   Moteur de calcul : reproduit à l'identique les formules de Ventil'Ho
+   (feuilles d'équipes disciplinaires, Dotation, TRM, Récapitulatif).
+   ========================================================================== */
+const DOTS = ['A', 'B', 'C'];
+const POND = { TERM: 'Cycle TERM (LGT)', STS: 'Classe STS', CPGE: 'Classe CPGE' };
+const IS_OPTS = ['EPS 6h+ cyc. Term.', 'LP 6h+ cyc. Term.', 'Eff > 35 él. 6h+'];
+/* Règles de calcul modifiables dans Paramètres (valeurs par défaut = Ventil'Ho) */
+const REGLES_DEFAUT = { coefTerm: 0.1, plafondTerm: 10, coefSts: 0.25, coefCpge: 0.5, coefRep: 0.1, tpdMin: 0.5, tpdMax: 0.8, tpaMax: 0.9 };
+const REGLES_LIB = {
+  coefTerm: ['Coefficient cycle terminal (1re / Tle LGT)', 'Pondération par heure enseignée en 1re ou terminale'],
+  plafondTerm: ['Plafond d\'heures pondérées en cycle terminal', 'Au-delà, les heures ne sont plus pondérées'],
+  coefSts: ['Coefficient STS', 'Pondération par heure enseignée en STS'],
+  coefCpge: ['Coefficient CPGE', 'Pondération par heure enseignée en CPGE'],
+  coefRep: ['Coefficient REP+', 'Remplace les pondérations si l\'établissement est REP+'],
+  tpdMin: ['Quotité minimale de temps partiel', 'Utilisée par la simulation de poste (ex. 0,5 = 50 %)'],
+  tpdMax: ['Quotité maximale – temps partiel de droit', 'Simulation de poste (ex. 0,8 = 80 %)'],
+  tpaMax: ['Quotité maximale – temps partiel sur autorisation', 'Simulation de poste (ex. 0,9 = 90 %)'],
+};
+function regles(etat) {
+  const r = Object.assign({}, REGLES_DEFAUT);
+  const m = etat && etat.meta && etat.meta.regles;
+  if (m) Object.keys(r).forEach((k) => { if (m[k] !== undefined && m[k] !== null && m[k] !== '' && isFinite(+m[k])) r[k] = +m[k]; });
+  return r;
+}
+const TXT = {
+  OK: "Vous êtes dans le cadre de votre dotation.",
+  TOTAL: "Attention, vous dépassez votre dotation globale horaire! ",
+  HC: "Vous dépassez votre quota d'heures postes. ",
+  HSA1: "Votre solde négatif de HSA peut correspondre ",
+  HSA11: " à des heures postes non utilisées, ",
+  HSA3: "Vous dépassez réellement votre quota d'HSA de ",
+  HSA4: " h, compte tenu ",
+  HSA41: "des heures postes non utlisées. ",
+};
+
+const num = (x) => {
+  if (x === null || x === undefined || x === '') return 0;
+  if (typeof x === 'number') return isFinite(x) ? x : 0;
+  const n = parseFloat(String(x).replace(',', '.'));
+  return isFinite(n) ? n : 0;
+};
+const isX = (x) => typeof x === 'string' && x.trim().toUpperCase() === 'X';
+const r2 = (x) => { const s = x < 0 ? -1 : 1; return s * Math.round(Math.abs(x) * 100 + 1e-9) / 100; };
+const eq = (a, b) => Math.abs(a - b) < 1e-9;
+const cle = (s) => String(s || '').trim().toLowerCase();
+const fixed2 = (x) => r2(x).toFixed(2).replace('.', ',');
+
+function dotDuNiveau(etat, niv) {
+  const k = cle(niv);
+  if (!k) return '';
+  const n = etat.niveaux.find((n) => cle(n.nom) === k);
+  if (!n) return '';
+  return etat.dotations.some((d) => d.id === n.dotation) ? n.dotation : '';
+}
+
+function calculCellule(c) {
+  const hce = num(c.hce), g1 = num(c.g1), g2 = num(c.g2);
+  const t = hce + g1 + g2;
+  return {
+    t,
+    term: c.pond === POND.TERM ? t : 0,
+    sts: c.pond === POND.STS ? t : 0,
+    cpge: c.pond === POND.CPGE ? hce + Math.max(g1, g2) : 0,
+  };
+}
+
+function calculEquipe(etat, ed) {
+  const rep = !!etat.meta.rep;
+  const ttpa = num(etat.meta.ttpa);
+  const R = regles(etat);
+  const blocs = ed.blocs.map((b) => {
+    const dot = dotDuNiveau(etat, b.niveau);
+    const cells = b.cells.map(calculCellule);
+    const s = (k) => cells.reduce((a, c) => a + c[k], 0);
+    return { dot, cells, X: s('t'), Y: s('term'), Z: s('sts'), AA: s('cpge') };
+  });
+  const Y197 = blocs.reduce((a, b) => a + b.Y, 0);
+  const Z197 = blocs.reduce((a, b) => a + b.Z, 0);
+  const AA197 = blocs.reduce((a, b) => a + b.AA, 0);
+  const Xdot = { A: 0, B: 0, C: 0 };
+  blocs.forEach((b) => { if (b.dot) Xdot[b.dot] += b.X; });
+
+  const profs = ed.profs.map((p) => {
+    const k = cle(p.nom);
+    let G = 0, H = 0, I = 0;
+    const J = { A: 0, B: 0, C: 0 };
+    if (k) {
+      ed.blocs.forEach((b, bi) => {
+        const cb = blocs[bi];
+        b.cells.forEach((c, ci) => {
+          if (cle(c.prof) !== k) return;
+          const cc = cb.cells[ci];
+          if (cb.dot) J[cb.dot] += cc.t;
+          if (cb.dot === 'A') { G += cc.term; H += cc.sts; I += cc.cpge; }
+        });
+      });
+    }
+    const ors = num(p.ors);
+    const Y = {}, Z = {}, AB = {}, AA = {};
+    let anyX = false;
+    DOTS.forEach((L) => {
+      const d = p.parts[L];
+      if (isX(d)) anyX = true;
+      Y[L] = isX(d) ? ors : num(d);
+      Z[L] = Y[L] - num(p.allg[L]);
+    });
+    let K;
+    if (rep) K = Math.min(J.A, Z.A) * R.coefRep;
+    else {
+      const a = Math.min(G, Z.A, R.plafondTerm), b = Math.min(H, Z.A), c = Math.min(I, Z.A);
+      const base = a * R.coefTerm + b * R.coefSts + c * R.coefCpge;
+      K = a + b + c > Y.A ? (J.A ? base * Y.A / J.A : 0) : base;
+    }
+    DOTS.forEach((L) => {
+      AB[L] = num(p.allg[L]) + J[L] + (L === 'A' ? K : 0);
+      AA[L] = AB[L] === 0 ? 0 : Math.max(AB[L] - Y[L], 0);
+    });
+    const N = AB.A + AB.B + AB.C;
+    const M = anyX ? Math.max(N - ors, 0) : AA.A + AA.B + AA.C;
+    const sumY = Y.A + Y.B + Y.C;
+    const sumD = DOTS.reduce((a, L) => a + (isX(p.parts[L]) ? 0 : num(p.parts[L])), 0);
+    const toutVide = DOTS.every((L) => p.parts[L] === null || p.parts[L] === undefined || p.parts[L] === '');
+    let Lv;
+    if (eq(sumD, 0) || toutVide || anyX) Lv = 'OK';
+    else if (p.tp === 'TPD' || p.tp === 'TPA') {
+      if (eq(N, sumY) && N < ors) Lv = 'OK';
+      else if (N >= ors - 1e-9) Lv = 'Temps partiel!';
+      else if (N >= (1 - ttpa) * sumY - 1e-9 && N <= (1 + ttpa) * sumY + 1e-9) Lv = 'HUM ' + r2(N);
+      else Lv = N - sumY;
+    } else Lv = N >= sumY - 1e-9 ? 'OK' : N - sumY;
+    return { G, H, I, J, Y, Z, K, AB, AA, N, M, L: Lv, anyX, ors, sumD,
+      allg: DOTS.reduce((a, L) => a + num(p.allg[L]), 0),
+      imp: DOTS.reduce((a, L) => a + num(p.imp[L]), 0),
+      hse: DOTS.reduce((a, L) => a + num(p.hse[L]), 0),
+      hspe: DOTS.reduce((a, L) => a + num(p.hspe[L]), 0),
+      Jtot: J.A + J.B + J.C };
+  });
+
+  const prev = {}, real = {};
+  DOTS.forEach((L) => {
+    const D = ed.profs.reduce((a, p) => a + (isX(p.parts[L]) ? 0 : num(p.parts[L])), 0);
+    const E = ed.profs.reduce((a, p) => a + num(p.allg[L]), 0);
+    const J = Xdot[L];
+    let K = 0;
+    if (L === 'A') K = rep ? D * R.coefRep : r2(Y197) * R.coefTerm + r2(Z197) * R.coefSts + r2(AA197) * R.coefCpge;
+    const N = E + J + K;
+    prev[L] = { D, E, J, K, N, M: Math.max(0, N - D) };
+    const Jr = profs.reduce((a, p) => a + p.J[L], 0);
+    const Kr = L === 'A' ? profs.reduce((a, p) => a + p.K, 0) : 0;
+    const Mr = profs.reduce((a, p) => a + p.AA[L], 0);
+    const Nr = profs.reduce((a, p) => a + p.AB[L], 0);
+    real[L] = { D: r2(Nr - Mr), E, J: Jr, K: Kr, M: Mr, N: Nr,
+      R: ed.profs.reduce((a, p) => a + num(p.imp[L]), 0),
+      T: ed.profs.reduce((a, p) => a + num(p.hse[L]), 0),
+      U: ed.profs.reduce((a, p) => a + num(p.hspe[L]), 0) };
+  });
+  const somme = (o, k) => DOTS.reduce((a, L) => a + o[L][k], 0);
+  const tot = {
+    E: somme(real, 'E'), J: somme(real, 'J'), K: somme(real, 'K'), M: somme(real, 'M'), N: somme(real, 'N'),
+    D: somme(real, 'D'), R: somme(real, 'R'), T: somme(real, 'T'), U: somme(real, 'U'),
+    G: profs.reduce((a, p) => a + p.G, 0), H: profs.reduce((a, p) => a + p.H, 0), I: profs.reduce((a, p) => a + p.I, 0),
+  };
+  const nonOk = profs.some((p) => typeof p.L === 'number')
+    || !eq(somme(prev, 'J'), somme(real, 'J'))
+    || !eq(somme(real, 'N'), somme(prev, 'N') - prev.A.K + real.A.K);
+  tot.L = nonOk ? 'NON' : 'OK';
+  return { blocs, profs, prev, real, tot, Y197, Z197, AA197, G201: r2(Y197), H201: r2(Z197), I201: r2(AA197) };
+}
+
+function commentaireDotation(E, H, K) {
+  const sur = Math.max(E, 0);
+  let t = '';
+  if (E >= -0.01 && H >= -0.01 && K >= -0.01) t += TXT.OK;
+  if (K < -0.01) t += TXT.TOTAL;
+  if (E < -0.01) t += TXT.HC;
+  if (H < -0.01 && H >= -sur) t += TXT.HSA1 + TXT.HSA11;
+  if (H < -sur) t += TXT.HSA3 + fixed2(-H) + '-' + fixed2(sur) + ' = ' + fixed2(-H - sur) + TXT.HSA4 + TXT.HSA41;
+  return t;
+}
+
+function calculTout(etat) {
+  const eds = etat.equipes.map((ed) => calculEquipe(etat, ed));
+  const dot = {};
+  etat.dotations.forEach((d) => {
+    const L = d.id;
+    const s = (f) => eds.reduce((a, r) => a + f(r), 0);
+    const o = {
+      hp: num(d.hp), hsa: num(d.hsa), imp: num(d.imp),
+      prevHP: s((r) => r.prev[L].D), prevHSA: s((r) => r.prev[L].M),
+      realHP: s((r) => r.real[L].D), realHSA: s((r) => r.real[L].M),
+      impConso: s((r) => r.real[L].R), hspeConso: s((r) => r.real[L].U), hseConso: s((r) => r.real[L].T),
+      hspePrevu: num(d.hspe[0].nombre) + num(d.hspe[1].nombre),
+      hsePrevu: num(d.hse[0].nombre) + num(d.hse[1].nombre),
+    };
+    o.dgh = o.hp + o.hsa;
+    o.prevTot = o.prevHP + o.prevHSA; o.realTot = o.realHP + o.realHSA;
+    o.soldePrev = { E: o.hp - o.prevHP, H: o.hsa - o.prevHSA, K: o.dgh - o.prevTot };
+    o.soldeReal = { E: o.hp - o.realHP, H: o.hsa - o.realHSA, K: o.dgh - o.realTot };
+    o.commPrev = commentaireDotation(o.soldePrev.E, o.soldePrev.H, o.soldePrev.K);
+    o.commReal = commentaireDotation(o.soldeReal.E, o.soldeReal.H, o.soldeReal.K);
+    dot[L] = o;
+  });
+  return { eds, dot };
+}
+
+function calculTRM(etat, res, L) {
+  const niveaux = etat.niveaux.filter((n) => n.dotation === L).map((n) => n.nom);
+  const cols = [];
+  etat.equipes.forEach((ed, i) => {
+    const r = res.eds[i];
+    if (r.prev[L].N === 0) return;
+    const parNiv = niveaux.map(() => 0);
+    ed.blocs.forEach((b, bi) => {
+      const cb = r.blocs[bi];
+      if (cb.dot !== L || cb.X === 0 || !b.niveau) return;
+      const k = niveaux.findIndex((n) => cle(n) === cle(b.niveau));
+      if (k >= 0) parNiv[k] += cb.X;
+    });
+    cols.push({ nom: ed.nom, parNiv, Jp: r.prev[L].J, Kp: r.prev[L].K, Ep: r.prev[L].E, Np: r.prev[L].N,
+      Jr: r.real[L].J, Kr: r.real[L].K, Nr: r.real[L].N });
+  });
+  const total = { parNiv: niveaux.map((_, k) => cols.reduce((a, c) => a + c.parNiv[k], 0)) };
+  ['Jp', 'Kp', 'Ep', 'Np', 'Jr', 'Kr', 'Nr'].forEach((k) => { total[k] = cols.reduce((a, c) => a + c[k], 0); });
+  let remarque = '';
+  if (!eq(total.Jp, total.Jr)) remarque = "Toutes les heures d'enseignement prévues ne sont pas attribuées à des professeurs";
+  else if (!eq(total.Kr, total.Kp)) remarque = 'Après affectation des professeurs, les pondérations sont écrêtées';
+  if (eq(total.Jp, total.Jr) && eq(total.Nr, total.Np)) remarque = "Toutes les heures d'enseignement sont affectées aux professeurs";
+  return { niveaux, cols, total, remarque };
+}
+
+/* Récapitulatif : une ligne par professeur (comme Remplir_Tableau_Prof) */
+function lignesRecap(etat, res) {
+  const pp = {};
+  etat.principaux.forEach((x) => { if (x.prof) pp[cle(x.prof)] = x; });
+  const lignes = [];
+  etat.equipes.forEach((ed, i) => {
+    ed.profs.forEach((p, j) => {
+      const c = res.eds[i].profs[j];
+      let rem = p.remarque || '';
+      const x = pp[cle(p.nom)];
+      if (x) rem = 'P.Princ. : ' + x.division + ' (' + x.niveau + ')' + (rem ? '\n' + rem : '');
+      lignes.push({ ed: ed.nom, edi: i, pi: j, nom: p.nom, ors: c.ors, hEtab: c.sumD, allg: c.allg, tp: p.tp,
+        J: c.Jtot, K: c.K, L: c.L, M: c.M, N: c.N, rem, imp: c.imp,
+        is: DOTS.map((L) => p.is[L] || '').join(' ').trim(), hse: c.hse, hspe: c.hspe });
+    });
+  });
+  return lignes;
+}
+
+/* Services d'un professeur pour la fiche de poste (comme Imp_Courrier) */
+function servicesProf(etat, res, edi, nom) {
+  const ed = etat.equipes[edi], r = res.eds[edi];
+  const mats = {};
+  etat.matieres.forEach((m) => { if (!(m.code in mats)) mats[m.code] = m.libelle; });
+  const out = [];
+  ed.blocs.forEach((b, bi) => {
+    if (!(r.blocs[bi].X > 0)) return;
+    b.cells.forEach((c) => {
+      if (cle(c.prof) !== cle(nom) || !cle(nom)) return;
+      out.push({ niveau: b.niveau, division: c.division, code: c.matiere,
+        libelle: c.matiere in mats ? mats[c.matiere] : '—', hce: num(c.hce), g1: num(c.g1), g2: num(c.g2) });
+    });
+  });
+  return out;
+}
+
+/* Relevé STS Web */
+function releveSTS(etat, res, L) {
+  const out = [];
+  const R = regles(etat);
+  etat.equipes.forEach((ed, i) => {
+    const r = res.eds[i];
+    if (r.prev[L].J === 0) return;
+    ed.blocs.forEach((b, bi) => {
+      const cb = r.blocs[bi];
+      if (cb.X === 0 || cb.dot !== L) return;
+      b.cells.forEach((c, ci) => {
+        const cc = cb.cells[ci];
+        if (!(cc.t > 0)) return;
+        out.push({ division: c.division, code: c.code, matiere: c.matiere, hc: num(c.hce), g1: num(c.g1), g2: num(c.g2),
+          pond: cc.term * R.coefTerm + cc.sts * R.coefSts + cc.cpge * R.coefCpge, prof: c.prof, ed: ed.nom, niveau: b.niveau });
+      });
+    });
+  });
+  return out;
+}
+
+/* Contrôle de cohérence (comme Etude_Coherence, étendu aux professeurs) */
+function coherence(etat, res) {
+  const out = [];
+  etat.equipes.forEach((ed, i) => {
+    let msg = 'Saisie cohérente';
+    const profsED = new Set(ed.profs.map((p) => cle(p.nom)));
+    const alertes = [];
+    for (let bi = 0; bi < ed.blocs.length && msg === 'Saisie cohérente'; bi++) {
+      const b = ed.blocs[bi], cb = res.eds[i].blocs[bi];
+      if (!b.niveau) { if (cb.X !== 0) msg = 'Niveau non renseigné'; continue; }
+      const niv = etat.niveaux.find((n) => cle(n.nom) === cle(b.niveau));
+      if (!niv) { msg = 'Err. de niveau: ' + b.niveau; break; }
+      for (let ci = 0; ci < b.cells.length; ci++) {
+        const c = b.cells[ci];
+        if (!c.division) { if (cb.cells[ci].t !== 0) { msg = 'Division non renseignée (' + b.niveau + ')'; break; } continue; }
+        if (!niv.divisions.some((d) => cle(d) === cle(c.division))) { msg = 'Err. de division: ' + c.division + ' (' + b.niveau + ')'; break; }
+      }
+    }
+    ed.blocs.forEach((b, bi) => b.cells.forEach((c, ci) => {
+      if (c.prof && !profsED.has(cle(c.prof))) alertes.push('« ' + c.prof + ' » (' + (b.niveau || '?') + ' ' + (c.division || '') + ') n\'est pas dans la liste des professeurs de l\'équipe : ses heures ne sont comptées nulle part.');
+      if (!c.prof && res.eds[i].blocs[bi].cells[ci].t > 0) alertes.push('Heures sans professeur : ' + (b.niveau || '?') + ' ' + (c.division || '') + ' ' + (c.matiere || ''));
+    }));
+    res.eds[i].profs.forEach((c, j) => {
+      if (typeof c.L === 'number') alertes.push(ed.profs[j].nom + ' : service incomplet (' + r2(c.L) + ' h)');
+      else if (c.L !== 'OK') alertes.push(ed.profs[j].nom + ' : ' + c.L);
+    });
+    out.push({ ed: ed.nom, msg, alertes, statut: res.eds[i].tot.L });
+  });
+  return out;
+}
+
+if (typeof module !== 'undefined') module.exports = { regles, REGLES_DEFAUT, calculTout, calculEquipe, calculTRM, lignesRecap, servicesProf, releveSTS, coherence, r2 };
+</script>
+<script>/* ==========================================================================
+   Interface : DGH – Répartition des moyens (version navigateur de Ventil'Ho)
+   ========================================================================== */
+'use strict';
+let etat = null;          // données de la version ouverte
+let res = null;           // résultats de calcul
+let fichierHandle = null; // fichier ouvert (Chrome/Edge)
+let modifie = false;
+let vue = 'accueil';
+let edSel = 0, ongletED = 'ventil', dotSel = 'A', recapMode = 'ed', stsTri = 'division', nivSel = 0;
+let autre = null;         // version comparée
+let choixFusion = {};
+const ICONE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"> <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7cff"/><stop offset="1" stop-color="#1f3f9e"/></linearGradient></defs> <rect width="512" height="512" rx="112" fill="url(#g)"/> <g fill="#fff">  <rect x="120" y="300" width="56" height="100" rx="12" opacity=".75"/>  <rect x="196" y="230" width="56" height="170" rx="12" opacity=".85"/>  <rect x="272" y="170" width="56" height="230" rx="12"/>  <rect x="348" y="120" width="56" height="280" rx="12" opacity=".95"/> </g> <path d="M120 250 L224 180 L300 128 L392 84" stroke="#ffd36b" stroke-width="18" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+const sim = { ors: 18, part: 18, allg: 0, h: [[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]], w: [[36,36,36],[36,36,36],[36,36,36],[36,36,36],[36,36,36]], tpd: ['', ''], tpa: ['', ''] };
+
+/* ---------- utilitaires ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+function h(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'value') e.value = v;
+    else if (k === 'checked') e.checked = !!v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const k of kids.flat(Infinity)) {
+    if (k === null || k === undefined || k === false) continue;
+    e.appendChild(k instanceof Node ? k : document.createTextNode(String(k)));
+  }
+  return e;
+}
+const fmt = (x, d = 2) => {
+  if (x === null || x === undefined || x === '') return '';
+  if (typeof x === 'string') return x;
+  const v = r2(x);
+  if (Math.abs(v) < 0.005) return '0';
+  return v.toLocaleString('fr-FR', { maximumFractionDigits: d, minimumFractionDigits: 0 });
+};
+const fmtS = (x) => h('span', { class: x < -0.009 ? 'neg' : (x > 0.009 ? 'pos' : '') }, fmt(x));
+const lecture = () => etat && etat.version.statut === 'officielle';
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'v' + Date.now() + Math.random().toString(16).slice(2));
+const maintenant = () => new Date().toISOString().slice(0, 19);
+const dateFr = (s) => s ? new Date(s).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 3200); }
+function empreinte(str) { // FNV-1a 64 bits (2 x 32) : détecte les modifications hors application
+  let a = 0x811c9dc5, b = 0x01000193 ^ 0x5bd1e995;
+  for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); a = Math.imul(a ^ c, 16777619) >>> 0; b = Math.imul(b ^ c, 2246822519) >>> 0; }
+  return a.toString(16).padStart(8, '0') + b.toString(16).padStart(8, '0');
+}
+const contenu = (e) => JSON.stringify({ meta: e.meta, dotations: e.dotations, niveaux: e.niveaux, matieres: e.matieres, equipes: e.equipes, principaux: e.principaux, codesDisciplines: e.codesDisciplines });
+const clone = (o) => JSON.parse(JSON.stringify(o));
+function auteur() { return localStorage.getItem('dgh-auteur') || ''; }
+
+/* ---------- modèle ---------- */
+function nouvelleCellule() { return { division: '', prof: '', matiere: '', hce: 0, g1: 0, g2: 0, pond: '', code: '' }; }
+function nouveauProf(nom, code) {
+  const z = () => ({ A: 0, B: 0, C: 0 });
+  return { nom, ors: 18, tp: '', remarque: '', message: '', parts: { A: 18, B: null, C: null }, allg: z(), imp: z(), is: { A: '', B: '', C: '' }, hse: z(), hspe: z(), code: { A: code || '', B: '', C: '' } };
+}
+function etatVide() {
+  return {
+    format: 'dgh-ventilho', formatVersion: 1,
+    version: { id: uid(), nom: 'Nouvelle répartition', auteur: auteur(), date: maintenant(), statut: 'brouillon', note: '', valideePar: '', valideeLe: '', parent: '', historique: [{ date: maintenant(), action: 'Création' }] },
+    meta: { annee: '', etab: { nom: '', adresse: '', cp: '', ville: '', tel: '', mail: '', fax: '' }, chef: '', message: { texte: '', general: true, individuel: false, signature: true }, rep: false, ttpa: 0, taux: { imp: 1250, is_lp: 300, is_35: 1250, is_eps: 300 } },
+    dotations: [{ id: 'A', nom: 'Unique', hp: 0, hsa: 0, imp: 0, hspe: [{ nature: '', nombre: 0 }, { nature: '', nombre: 0 }], hse: [{ nature: '', nombre: 0 }, { nature: '', nombre: 0 }] }],
+    niveaux: [], matieres: [], codesDisciplines: [], equipes: [], principaux: [],
+  };
+}
+function normaliser(e) {
+  e.equipes.forEach((ed) => {
+    ed.blocs.forEach((b) => { while (b.cells.length < 10) b.cells.push(nouvelleCellule()); });
+    ed.profs.forEach((p) => { ['parts', 'allg', 'imp', 'is', 'hse', 'hspe', 'code'].forEach((k) => { p[k] = p[k] || {}; }); });
+  });
+  e.version.historique = e.version.historique || [];
+  return e;
+}
+
+/* ---------- état, sauvegarde ---------- */
+function recalc() { res = calculTout(etat); }
+function marquer() {
+  modifie = true; etat.version.date = maintenant();
+  try { localStorage.setItem('dgh-autosave', JSON.stringify(etat)); } catch (e) { /* quota */ }
+  majNav();
+}
+function change(fn, rerender = true) {
+  if (lecture()) { toast('Version officielle : créez un brouillon pour modifier.'); return; }
+  fn(); marquer(); recalc(); if (rerender) rendre(true);
+}
+function nomFichier() {
+  const v = etat.version;
+  const base = `DGH ${(etat.meta.annee || '').replace('/', '-')} - ${v.statut === 'officielle' ? 'OFFICIELLE' : (v.auteur || 'brouillon')} - ${v.nom}`;
+  return base.replace(/[\\/:*?"<>|]/g, '-').slice(0, 120) + '.dgh.json';
+}
+async function enregistrer(sous = false) {
+  if (!etat) return;
+  if (!etat.version.auteur) { const a = await demanderAuteur(); if (!a) return; etat.version.auteur = a; }
+  const txt = JSON.stringify(etat, null, 1);
+  if (window.showSaveFilePicker) {
+    try {
+      if (!fichierHandle || sous) fichierHandle = await showSaveFilePicker({ suggestedName: nomFichier(), types: [{ description: 'Version DGH', accept: { 'application/json': ['.json'] } }] });
+      const w = await fichierHandle.createWritable(); await w.write(txt); await w.close();
+      modifie = false; majNav(); recents.ajouter(fichierHandle, infoRecent()); toast('Enregistré : ' + fichierHandle.name); return;
+    } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = h('a', { href: URL.createObjectURL(new Blob([txt], { type: 'application/json' })), download: nomFichier() });
+  document.body.appendChild(a); a.click(); a.remove();
+  modifie = false; majNav(); toast('Fichier téléchargé : ' + nomFichier());
+}
+function lireFichier(cb) {
+  const i = h('input', { type: 'file', accept: '.json,.dgh,application/json' });
+  i.onchange = () => { const f = i.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.format !== 'dgh-ventilho') throw new Error('format'); cb(normaliser(d), f.name); } catch (e) { alert("Ce fichier n'est pas une version DGH valide."); } }; r.readAsText(f, 'utf-8'); };
+  i.click();
+}
+async function ouvrir() {
+  if (modifie && !confirm('Des modifications ne sont pas enregistrées. Ouvrir quand même un autre fichier ?')) return;
+  if (window.showOpenFilePicker) {
+    try {
+      const [hd] = await showOpenFilePicker({ types: [{ description: 'Version DGH', accept: { 'application/json': ['.json'] } }] });
+      const d = JSON.parse(await (await hd.getFile()).text());
+      if (d.format !== 'dgh-ventilho') throw new Error();
+      fichierHandle = hd; charger(normaliser(d)); recents.ajouter(hd, infoRecent()); return;
+    } catch (e) { if (e.name === 'AbortError') return; if (!(e instanceof SyntaxError) && e.name) { /* repli */ } else { alert("Ce fichier n'est pas une version DGH valide."); return; } }
+  }
+  lireFichier((d) => { fichierHandle = null; charger(d); });
+}
+function charger(d) {
+  etat = d; modifie = false; edSel = 0; autre = null; recalc();
+  dotSel = etat.dotations[0] ? etat.dotations[0].id : 'A';
+  vue = 'accueil'; rendre();
+  if (etat.version.statut === 'officielle' && etat.version.empreinte && etat.version.empreinte !== empreinte(contenu(etat)))
+    alert('Attention : cette version officielle a été modifiée en dehors de l\'application depuis sa validation. Elle ne fait plus foi.');
+}
+function demanderAuteur() {
+  return new Promise((ok) => {
+    const inp = h('input', { type: 'text', value: auteur(), placeholder: 'ex. M. Dupont (adjoint)' });
+    modal('Qui êtes-vous ?', [h('p', null, 'Votre nom apparaîtra sur vos versions de travail, pour que la direction sache qui a préparé quoi.'), h('label', { class: 'f' }, 'Nom', inp)],
+      [['Annuler', () => ok('')], ['Valider', () => { const v = inp.value.trim(); if (!v) return false; localStorage.setItem('dgh-auteur', v); ok(v); }, 'pri']]);
+    setTimeout(() => inp.focus(), 50);
+  });
+}
+function modal(titre, corps, actions) {
+  const m = $('#modal'); m.innerHTML = '';
+  const box = h('div', { class: 'box' }, h('h2', null, titre), corps,
+    h('div', { class: 'acts' }, actions.map(([lib, fn, cls]) => h('button', { class: 'btn ' + (cls || ''), onclick: () => { if (fn && fn() === false) return; m.classList.remove('on'); } }, lib))));
+  m.appendChild(box); m.classList.add('on');
+}
+
+/* ---------- champs liés ---------- */
+function champ(obj, key, opt = {}) {
+  const t = opt.type || 'text';
+  const fid = opt.fid;
+  let el;
+  const val = obj[key];
+  if (opt.options) {
+    const opts = opt.options.slice();
+    if (val && !opts.some((o) => (Array.isArray(o) ? o[0] : o) === val)) opts.push([val, val + ' ⚠']);
+    el = h('select', { 'data-fid': fid, disabled: lecture() || opt.disabled, title: opt.title },
+      opts.map((o) => { const [v, l] = Array.isArray(o) ? o : [o, o]; return h('option', { value: v, selected: v === (val ?? '') ? 'selected' : null }, l); }));
+  } else if (t === 'area') {
+    el = h('textarea', { rows: opt.rows || 3, 'data-fid': fid, disabled: lecture() || opt.disabled, style: 'width:100%' }); el.value = val || '';
+  } else {
+    el = h('input', { type: 'text', inputmode: t === 'num' || t === 'part' ? 'decimal' : null, class: t === 'num' || t === 'part' ? 'n' : '', 'data-fid': fid, list: opt.list, placeholder: opt.ph, disabled: lecture() || opt.disabled, style: opt.style, title: opt.title });
+    el.value = t === 'num' ? (val ? String(val).replace('.', ',') : '') : (t === 'part' ? (val === null || val === undefined ? '' : String(val).replace('.', ',')) : (val ?? ''));
+  }
+  el.addEventListener('change', () => {
+    let v = el.value;
+    if (t === 'num') { v = v.trim() === '' ? 0 : num(v); }
+    else if (t === 'part') { v = v.trim() === '' ? null : (isX(v) ? 'X' : num(v)); }
+    else if (t !== 'area') v = v.trim();
+    if (opt.valider && opt.valider(v) === false) { el.value = obj[key] ?? ''; return; }
+    const ancien = obj[key];
+    change(() => { obj[key] = v; if (opt.apres) opt.apres(v, ancien); }, opt.rerender !== false);
+  });
+  return el;
+}
+
+function ouiNon(o, k) {
+  return h('select', { disabled: lecture(), onchange: (e) => change(() => { o[k] = e.target.value === '1'; }) },
+    h('option', { value: '1', selected: o[k] ? 'selected' : null }, 'OUI'), h('option', { value: '0', selected: !o[k] ? 'selected' : null }, 'NON'));
+}
+
+/* ---------- navigation ---------- */
+const TITRES = { accueil: 'Tableau de bord', param: 'Établissement et règles', structure: 'Niveaux et divisions', matieres: 'Matières', dotation: 'Dotation',
+  equipes: 'Équipes et professeurs', fiches: 'Fiches de poste', versions: 'Versions et validation', trm: 'TRM', recap: 'Récapitulatif', eqpeda: 'Équipes pédagogiques',
+  principaux: 'Professeurs principaux', simulation: 'Simulation de poste', sts: 'Relevé STS Web' };
+const RESULTATS = ['trm', 'recap', 'eqpeda', 'principaux'];
+const OUTILS = ['simulation', 'sts'];
+/* Étapes du travail, avec leur état : ok (fait), warn (à revoir), todo (à faire) */
+function etapes() {
+  const m = etat.meta;
+  const coh = coherence(etat, res);
+  const pb = coh.filter((c) => c.msg !== 'Saisie cohérente' || c.statut !== 'OK').length;
+  const dots = etat.dotations.map((d) => res.dot[d.id]);
+  const dgh = dots.reduce((a, o) => a + o.dgh, 0);
+  const depasse = dots.some((o) => o.soldeReal.K < -0.01 || o.soldeReal.E < -0.01);
+  const nivSansDiv = etat.niveaux.filter((n) => !n.divisions.filter(Boolean).length).length;
+  const nbProfs = etat.equipes.reduce((a, e) => a + e.profs.length, 0);
+  const off = etat.version.statut === 'officielle';
+  return [
+    { k: 'param', st: m.etab.nom && m.annee ? 'ok' : 'todo', det: m.etab.nom && m.annee ? (m.annee + ' · ' + m.etab.nom) : 'Renseigner l\'établissement et l\'année' },
+    { k: 'structure', st: !etat.niveaux.length ? 'todo' : nivSansDiv ? 'warn' : 'ok', det: etat.niveaux.length ? etat.niveaux.length + ' niveaux · ' + etat.niveaux.reduce((a, n) => a + n.divisions.filter(Boolean).length, 0) + ' divisions' + (nivSansDiv ? ' · ' + nivSansDiv + ' niveau(x) sans division' : '') : 'Aucun niveau' },
+    { k: 'matieres', st: etat.matieres.length ? 'ok' : 'todo', det: etat.matieres.length ? etat.matieres.length + ' matières' : 'Aucune matière' },
+    { k: 'dotation', st: !dgh ? 'todo' : depasse ? 'warn' : 'ok', det: !dgh ? 'Saisir la DGH reçue' : fmt(dgh) + ' h' + (depasse ? ' · dépassement' : '') },
+    { k: 'equipes', st: !etat.equipes.length ? 'todo' : pb ? 'warn' : 'ok', det: etat.equipes.length ? etat.equipes.length + ' équipes · ' + nbProfs + ' professeurs' + (pb ? ' · ' + pb + ' à revoir' : '') : 'Aucune équipe', nb: pb },
+    { k: 'fiches', st: pb || !nbProfs ? 'todo' : 'ok', det: pb ? 'Après correction des équipes' : 'Prêtes à imprimer' },
+    { k: 'versions', st: off ? 'ok' : 'todo', det: off ? 'Version officielle' : 'Brouillon, à faire valider' },
+  ];
+}
+let installer = null; // invite d'installation (application installable)
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installer = e; majNav(); });
+window.addEventListener('appinstalled', () => { installer = null; toast('Application installée : elle est maintenant dans vos applications.'); majNav(); });
+const estInstallee = () => window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+async function lancerInstallation() { if (!installer) return; installer.prompt(); await installer.userChoice; installer = null; majNav(); }
+function aller(k) { vue = k; rendre(); }
+function majNav() {
+  const n = $('#nav'); n.innerHTML = '';
+  n.append(h('div', { class: 'brand' }, h('img', { class: 'logo', src: ICONE, alt: '' }), 'Répartition DGH'));
+  if (etat) {
+    const v = etat.version;
+    n.append(h('div', { class: 'vcard' }, h('b', null, v.nom),
+      h('div', null, v.statut === 'officielle' ? h('span', { class: 'pill ok' }, '🔒 Version officielle') : h('span', { class: 'pill warn' }, '✎ Brouillon de travail')),
+      h('div', { class: 'muted' }, (etat.meta.annee || '') + (v.auteur ? ' · ' + v.auteur : '')),
+      modifie ? h('div', { style: 'color:#ffcf7a' }, '● Modifications non enregistrées') : h('div', { class: 'muted' }, '✓ Enregistré'),
+      h('div', { class: 'row', style: 'gap:6px;margin-top:8px' },
+        h('button', { class: 'nbtn' + (modifie ? ' hot' : ''), title: 'Ctrl/Cmd + S', onclick: () => enregistrer() }, '💾 Enregistrer'),
+        h('button', { class: 'nbtn', onclick: ouvrir }, '📂 Ouvrir'))));
+    const lien = (k, avant, apres) => h('button', { class: vue === k ? 'on' : '', onclick: () => aller(k) }, avant, h('span', { class: 'lib' }, TITRES[k]), apres);
+    n.append(lien('accueil', h('span', { class: 'ico' }, '⌂')));
+    n.append(h('div', { class: 'grp' }, 'Étapes'));
+    etapes().forEach((e, i) => n.append(lien(e.k, h('span', { class: 'num ' + e.st }, e.st === 'ok' ? '✓' : String(i + 1)), e.nb ? h('span', { class: 'badge' }, e.nb) : null)));
+    n.append(h('div', { class: 'grp' }, 'Résultats'));
+    RESULTATS.forEach((k) => n.append(lien(k, h('span', { class: 'ico' }, '▤'))));
+    n.append(h('div', { class: 'grp' }, 'Outils'));
+    OUTILS.forEach((k) => n.append(lien(k, h('span', { class: 'ico' }, '⚙'))));
+  }
+  n.append(h('div', { style: 'flex:1' }));
+  n.append(h('div', { class: 'grp' }, 'Application'));
+  if (installer && !estInstallee()) n.append(h('button', { class: 'install', onclick: lancerInstallation }, h('span', { class: 'ico' }, '⤓'), h('span', { class: 'lib' }, 'Installer l\'application')));
+  n.append(h('button', { onclick: preferences }, h('span', { class: 'ico' }, '☰'), h('span', { class: 'lib' }, 'Préférences')),
+    h('button', { onclick: () => window.open('Mode-d-emploi.html', '_blank') }, h('span', { class: 'ico' }, '?'), h('span', { class: 'lib' }, 'Mode d\'emploi')));
+  if (etat) n.append(h('button', { onclick: fermer }, h('span', { class: 'ico' }, '✕'), h('span', { class: 'lib' }, 'Fermer la version')));
+  document.title = etat ? (modifie ? '● ' : '') + v_nom() + ' – Répartition DGH' : 'Répartition DGH';
+}
+const v_nom = () => etat.version.nom || 'Répartition';
+function fermer() {
+  if (modifie && !confirm('Des modifications ne sont pas enregistrées. Fermer quand même ?')) return;
+  etat = null; res = null; fichierHandle = null; modifie = false; autre = null; vue = 'accueil'; rendre();
+}
+
+/* ---------- préférences de l'application (propres à cet ordinateur) ---------- */
+const PREFS_DEFAUT = { taille: '100', densite: 'normale', rouvrir: true };
+function prefs() { try { return Object.assign({}, PREFS_DEFAUT, JSON.parse(localStorage.getItem('dgh-prefs') || '{}')); } catch (e) { return Object.assign({}, PREFS_DEFAUT); } }
+function appliquerPrefs() {
+  const p = prefs();
+  const z = (+p.taille || 100) / 100;
+  document.body.style.zoom = z; document.body.style.setProperty('--z', z);
+  document.documentElement.dataset.densite = p.densite;
+}
+function preferences() {
+  const p = prefs();
+  const nom = h('input', { type: 'text', value: auteur(), placeholder: 'ex. M. Dupont (adjoint)' });
+  const sel = (val, opts) => h('select', null, opts.map(([v, l]) => h('option', { value: v, selected: v === val ? 'selected' : null }, l)));
+  const taille = sel(p.taille, [['90', 'Petite'], ['100', 'Normale'], ['115', 'Grande'], ['130', 'Très grande']]);
+  const densite = sel(p.densite, [['normale', 'Aérée'], ['compacte', 'Compacte (plus de lignes à l\'écran)']]);
+  const rouvrir = sel(p.rouvrir ? '1' : '0', [['1', 'Oui'], ['0', 'Non']]);
+  modal('Préférences', [
+    h('p', { class: 'muted' }, 'Ces réglages ne concernent que cet ordinateur. Les règles de calcul, elles, sont dans « Établissement et règles » et voyagent avec le fichier.'),
+    h('div', { class: 'grid g2' },
+      h('label', { class: 'f' }, 'Votre nom (signe vos brouillons)', nom),
+      h('label', { class: 'f' }, 'Taille du texte', taille),
+      h('label', { class: 'f' }, 'Présentation des tableaux', densite),
+      h('label', { class: 'f' }, 'Proposer les fichiers récents au démarrage', rouvrir)),
+    h('div', { class: 'row', style: 'margin-top:14px' },
+      h('button', { class: 'btn sm', onclick: async () => { await recents.vider(); localStorage.removeItem('dgh-autosave'); toast('Liste des fichiers récents et copie de secours effacées.'); if (!etat) rendre(); } }, 'Effacer les fichiers récents et la copie de secours'))],
+    [['Annuler'], ['Enregistrer', () => {
+      localStorage.setItem('dgh-auteur', nom.value.trim());
+      localStorage.setItem('dgh-prefs', JSON.stringify({ taille: taille.value, densite: densite.value, rouvrir: rouvrir.value === '1' }));
+      appliquerPrefs(); rendre(true);
+    }, 'pri']]);
+}
+
+/* ---------- fichiers récents (Chrome / Edge : le fichier est rouvert sans le rechercher) ---------- */
+const recents = (() => {
+  const ouvrirBase = () => new Promise((ok, ko) => { const r = indexedDB.open('dgh', 1); r.onupgradeneeded = () => r.result.createObjectStore('recents'); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  const tx = async (mode, fn) => { const db = await ouvrirBase(); return new Promise((ok, ko) => { const t = db.transaction('recents', mode); const st = t.objectStore('recents'); const out = fn(st); t.oncomplete = () => ok(out && out.result); t.onerror = () => ko(t.error); }); };
+  return {
+    async liste() { try { return (await tx('readonly', (st) => st.get('liste'))) || []; } catch (e) { return []; } },
+    async ajouter(handle, info) {
+      if (!handle || !window.indexedDB) return;
+      try {
+        let l = await this.liste();
+        const garde = [];
+        for (const x of l) { if (!(await x.handle.isSameEntry(handle).catch(() => false))) garde.push(x); }
+        garde.unshift(Object.assign({ handle, nom: handle.name, date: maintenant() }, info));
+        await tx('readwrite', (st) => st.put(garde.slice(0, 8), 'liste'));
+      } catch (e) { /* stockage indisponible */ }
+    },
+    async retirer(i) { const l = await this.liste(); l.splice(i, 1); await tx('readwrite', (st) => st.put(l, 'liste')); },
+    async vider() { try { await tx('readwrite', (st) => st.delete('liste')); } catch (e) { /* */ } },
+  };
+})();
+async function ouvrirRecent(i) {
+  const l = await recents.liste(); const x = l[i]; if (!x) return;
+  if (modifie && !confirm('Des modifications ne sont pas enregistrées. Ouvrir quand même un autre fichier ?')) return;
+  try {
+    if ((await x.handle.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await x.handle.requestPermission({ mode: 'readwrite' })) !== 'granted') return;
+    const d = JSON.parse(await (await x.handle.getFile()).text());
+    if (d.format !== 'dgh-ventilho') throw new Error('format');
+    fichierHandle = x.handle; charger(normaliser(d)); recents.ajouter(x.handle, infoRecent());
+  } catch (e) {
+    if (confirm('Impossible de rouvrir « ' + x.nom + ' » : il a peut-être été déplacé, renommé ou supprimé. Le retirer de la liste ?')) { await recents.retirer(i); rendre(); }
+  }
+}
+const infoRecent = () => ({ version: etat.version.nom, statut: etat.version.statut, annee: etat.meta.annee, auteur: etat.version.auteur });
+
+function rendre(garder = false) {
+  const main = $('#main');
+  const sy = window.scrollY;
+  const act = document.activeElement && document.activeElement.getAttribute('data-fid');
+  const blocsX = {}; main.querySelectorAll('.bloc-b').forEach((b, i) => { blocsX[i] = b.scrollLeft; });
+  main.innerHTML = '';
+  majNav();
+  if (!etat) { main.append(vueDemarrage()); return; }
+  if (!res) recalc();
+  const V = { accueil: vueAccueil, param: vueParam, structure: vueStructure, matieres: vueMatieres, equipes: vueEquipes, dotation: vueDotation, trm: vueTRM, recap: vueRecap, eqpeda: vueEqPeda, principaux: vuePrincipaux, fiches: vueFiches, simulation: vueSimulation, sts: vueSTS, versions: vueVersions }[vue];
+  if (lecture() && !['versions', 'simulation'].includes(vue)) main.append(h('div', { class: 'ro' }, '🔒 Version officielle validée par ' + (etat.version.valideePar || '?') + ' le ' + dateFr(etat.version.valideeLe) + '. Elle est en lecture seule.',
+    h('button', { class: 'btn sm', onclick: creerBrouillon }, 'Créer un brouillon à partir de cette version')));
+  main.append(V());
+  const ordre = etapes().map((e) => e.k), pos = ordre.indexOf(vue);
+  if (pos >= 0) main.append(h('div', { class: 'suite' },
+    pos > 0 ? h('button', { class: 'btn', onclick: () => aller(ordre[pos - 1]) }, '← ' + (pos) + '. ' + TITRES[ordre[pos - 1]]) : h('span'),
+    h('span', { class: 'muted small' }, 'Étape ' + (pos + 1) + ' sur ' + ordre.length),
+    pos < ordre.length - 1 ? h('button', { class: 'btn pri', onclick: () => aller(ordre[pos + 1]) }, (pos + 2) + '. ' + TITRES[ordre[pos + 1]] + ' →') : h('span')));
+  if (garder) {
+    window.scrollTo(0, sy);
+    main.querySelectorAll('.bloc-b').forEach((b, i) => { if (blocsX[i]) b.scrollLeft = blocsX[i]; });
+    if (act) { const el = main.querySelector(`[data-fid="${CSS.escape(act)}"]`); if (el) el.focus(); }
+  } else window.scrollTo(0, 0);
+}
+
+/* ---------- écran de démarrage ---------- */
+function vueDemarrage() {
+  const sauve = localStorage.getItem('dgh-autosave');
+  let infoSauve = null;
+  if (sauve) { try { const d = JSON.parse(sauve); infoSauve = d.version.nom + ' – ' + dateFr(d.version.date); } catch (e) { /* */ } }
+  const zoneRecents = h('div', { class: 'list' }, h('span', { class: 'muted small' }, 'Chargement…'));
+  const carteRecents = h('div', { class: 'card', style: 'display:none' }, h('h3', { style: 'margin-top:0' }, '🕘 Fichiers récents'), zoneRecents);
+  if (prefs().rouvrir && window.showOpenFilePicker) recents.liste().then((l) => {
+    if (!l.length) return;
+    carteRecents.style.display = '';
+    zoneRecents.innerHTML = '';
+    l.forEach((x, i) => zoneRecents.append(h('button', { class: 'recent', onclick: () => ouvrirRecent(i) },
+      h('span', { class: 'pill ' + (x.statut === 'officielle' ? 'ok' : 'warn') }, x.statut === 'officielle' ? '🔒 Officielle' : '✎ Brouillon'),
+      h('span', { class: 'rn' }, h('b', null, x.version || x.nom), h('span', { class: 'muted small' }, x.nom)),
+      h('span', { class: 'muted small' }, (x.annee || '') + (x.auteur ? ' · ' + x.auteur : '') + ' · ' + dateFr(x.date)))));
+  });
+  return h('div', { class: 'demarrage' },
+    h('div', { class: 'hero' }, h('img', { class: 'logo big', src: ICONE, alt: '' }), h('div', null, h('h1', null, 'Répartition de la DGH'),
+      h('p', { class: 'lead', style: 'margin:0' }, 'Ventilation des moyens, équipes disciplinaires, TRM et fiches de poste. Tout reste sur votre ordinateur : aucune donnée n\'est envoyée sur internet.'))),
+    installer && !estInstallee() ? h('div', { class: 'info row' }, h('span', { style: 'flex:1' }, h('b', null, 'Installer l\'application : '), 'elle aura son icône dans le Dock ou le menu Démarrer, sa propre fenêtre, et fonctionnera sans connexion.'),
+      h('button', { class: 'btn pri', onclick: lancerInstallation }, '⤓ Installer')) : null,
+    h('div', { class: 'grid g2' },
+      h('button', { class: 'card gros', onclick: ouvrir }, h('div', { class: 'gi' }, '📂'), h('div', null, h('b', null, 'Ouvrir une version'), h('div', { class: 'muted small' }, 'La version officielle de la direction, votre brouillon ou celui d\'un collègue (fichier .dgh.json).'))),
+      h('button', { class: 'card gros', onclick: () => { charger(etatVide()); vue = 'param'; rendre(); } }, h('div', { class: 'gi' }, '✨'), h('div', null, h('b', null, 'Nouvelle répartition vide'), h('div', { class: 'muted small' }, 'Tout saisir à partir de zéro, étape par étape.')))),
+    carteRecents,
+    infoSauve ? h('div', { class: 'info row' }, h('span', { style: 'flex:1' }, 'Copie de secours de votre dernier travail : ', h('b', null, infoSauve)),
+      h('button', { class: 'btn sm', onclick: () => { charger(normaliser(JSON.parse(sauve))); modifie = true; majNav(); } }, 'La récupérer')) : null,
+    h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Comment on travaille à plusieurs'),
+      h('div', { class: 'flux' },
+        [['1', 'La direction', 'diffuse la version officielle (verrouillée).'], ['2', 'Chaque collègue', 'l\'ouvre et clique sur « Créer un brouillon ».'], ['3', 'Chacun', 'enregistre son brouillon et le dépose dans le dossier partagé.'], ['4', 'La direction', 'compare, reprend les équipes modifiées et valide.']]
+          .map(([n, qui, quoi]) => h('div', { class: 'fl' }, h('span', { class: 'num todo' }, n), h('div', null, h('b', null, qui), ' ', quoi))))));
+}
+
+/* ---------- tableau de bord ---------- */
+function vueAccueil() {
+  const coh = coherence(etat, res);
+  const nbProfs = etat.equipes.reduce((a, e) => a + e.profs.length, 0);
+  const pb = coh.filter((c) => c.msg !== 'Saisie cohérente' || c.statut !== 'OK');
+  const et = etapes(), suivante = et.find((e) => e.st !== 'ok');
+  return h('div', null,
+    h('h1', null, etat.meta.etab.nom || 'Répartition DGH'), h('p', { class: 'lead' }, 'Année scolaire ' + (etat.meta.annee || '—') + ' · ' + etat.equipes.length + ' équipes · ' + nbProfs + ' lignes professeurs · ' + etat.niveaux.length + ' niveaux'),
+    h('div', { class: 'card' }, h('div', { class: 'row' }, h('h2', { style: 'margin:0' }, 'Avancement'), h('span', { style: 'flex:1' }),
+      suivante ? h('button', { class: 'btn pri', onclick: () => aller(suivante.k) }, 'Continuer : ' + TITRES[suivante.k] + ' →') : h('span', { class: 'pill ok' }, '✓ Tout est prêt')),
+      h('div', { class: 'etapes' }, et.map((e, i) => h('button', { class: 'etape ' + e.st, onclick: () => aller(e.k) },
+        h('span', { class: 'num ' + e.st }, e.st === 'ok' ? '✓' : String(i + 1)), h('b', null, TITRES[e.k]), h('span', { class: 'small muted' }, e.det))))),
+    etat.dotations.map((d) => { const o = res.dot[d.id]; return h('div', { class: 'card' },
+      h('div', { class: 'row' }, h('h2', { style: 'margin:0' }, etat.dotations.length > 1 ? 'Dotation ' + d.id + ' – ' + d.nom : 'Dotation'), h('span', { class: 'sp', style: 'flex:1' }), h('button', { class: 'btn sm', onclick: () => { dotSel = d.id; vue = 'dotation'; rendre(); } }, 'Détail')),
+      h('div', { class: 'grid g4', style: 'margin-top:12px' },
+        kpi('DGH reçue', fmt(o.dgh) + ' h', fmt(o.hp) + ' h postes + ' + fmt(o.hsa) + ' HSA'),
+        kpi('Prévu (structure)', fmt(o.prevTot) + ' h', 'solde : ', fmtS(o.soldePrev.K), ' h'),
+        kpi('Attribué aux professeurs', fmt(o.realTot) + ' h', 'solde : ', fmtS(o.soldeReal.K), ' h'),
+        kpi('HSA attribuées', fmt(o.realHSA), 'sur ' + fmt(o.hsa) + ' · solde ', fmtS(o.soldeReal.H))),
+      h('p', { class: 'small', style: 'margin:12px 0 0' }, h('b', null, 'Bilan réel : '), o.commReal)); }),
+    h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, 'Contrôle de cohérence ', pb.length ? h('span', { class: 'pill bad' }, pb.length + ' équipe(s) à revoir') : h('span', { class: 'pill ok' }, 'Tout est cohérent')),
+      h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Équipe'), h('th', null, 'Saisie'), h('th', null, 'Vérification heures'), h('th', null, 'Points d\'attention'), h('th', null, '')),
+        coh.map((c, i) => h('tr', null, h('td', null, c.ed), h('td', null, h('span', { class: 'pill ' + (c.msg === 'Saisie cohérente' ? 'ok' : 'bad') }, c.msg)),
+          h('td', null, h('span', { class: 'pill ' + (c.statut === 'OK' ? 'ok' : 'bad') }, c.statut)),
+          h('td', { class: 'small' }, c.alertes.length ? c.alertes.slice(0, 3).map((a) => h('div', null, a)) : h('span', { class: 'muted' }, '—'), c.alertes.length > 3 ? h('div', { class: 'muted' }, '+ ' + (c.alertes.length - 3) + ' autre(s)') : null),
+          h('td', null, h('button', { class: 'btn sm', onclick: () => { edSel = i; ongletED = 'ventil'; vue = 'equipes'; rendre(); } }, 'Ouvrir'))))))));
+}
+const kpi = (lab, val, ...det) => h('div', { class: 'kpi' }, h('div', { class: 'lab' }, lab), h('div', { class: 'val' }, val), h('div', { class: 'det' }, det));
+
+/* ---------- paramètres ---------- */
+function vueParam() {
+  const m = etat.meta;
+  const f = (lib, o, k, opt) => h('label', { class: 'f' }, lib, champ(o, k, opt || {}));
+  return h('div', null, h('h1', null, 'Établissement et règles'), h('p', { class: 'lead' }, 'Informations reprises sur les fiches de poste, règles de calcul et dotations. À vérifier en début d\'année.'),
+    h('div', { class: 'card' }, h('h3', null, 'Établissement'), h('div', { class: 'grid g3' },
+      f('Nom', m.etab, 'nom'), f('Adresse', m.etab, 'adresse'), f('Code postal', m.etab, 'cp'), f('Ville', m.etab, 'ville'), f('Téléphone', m.etab, 'tel'), f('Mail', m.etab, 'mail'), f('Fax', m.etab, 'fax'),
+      f('Année scolaire', m, 'annee', { ph: '2027/2028' }), f('Chef d\'établissement', m, 'chef'))),
+    h('div', { class: 'card' }, h('h3', null, 'Fiches de poste'),
+      f('Message général', m.message, 'texte', { type: 'area', rows: 4 }),
+      h('div', { class: 'grid g3', style: 'margin-top:10px' },
+        h('label', { class: 'f' }, 'Afficher le message général', ouiNon(m.message, 'general')),
+        h('label', { class: 'f' }, 'Afficher les messages individuels', ouiNon(m.message, 'individuel')),
+        h('label', { class: 'f' }, 'Signature du chef d\'établissement', ouiNon(m.message, 'signature')))),
+    carteRegles(),
+    h('div', { class: 'card' }, h('h3', null, 'Taux des indemnités (€)'), h('div', { class: 'grid g4' },
+      f('IMP (par unité)', m.taux, 'imp', { type: 'num' }), f('IS – 6h+ cycle term. LP/CAP', m.taux, 'is_lp', { type: 'num' }), f('IS – 6h+ effectif > 35', m.taux, 'is_35', { type: 'num' }), f('IS – 6h+ EPS cycle term.', m.taux, 'is_eps', { type: 'num' }))),
+    h('div', { class: 'card' }, h('h3', null, 'Dotations'), h('p', { class: 'muted small' }, 'Jusqu\'à 3 dotations (A, B, C) si une partie de la structure est financée séparément. Chaque niveau est rattaché à une dotation dans « Structure ».'),
+      h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Lettre'), h('th', null, 'Nom'), h('th', null, '')),
+        etat.dotations.map((d, i) => h('tr', null, h('td', null, d.id), h('td', null, champ(d, 'nom', { fid: 'dn' + i })),
+          h('td', null, i > 0 ? h('button', { class: 'btn sm dng', disabled: lecture(), onclick: () => { if (confirm('Supprimer la dotation ' + d.id + ' ? Les niveaux rattachés ne seront plus comptés.')) change(() => etat.dotations.splice(i, 1)); } }, 'Supprimer') : null))))),
+      etat.dotations.length < 3 ? h('button', { class: 'btn sm', style: 'margin-top:8px', disabled: lecture(), onclick: () => change(() => { const L = DOTS.find((x) => !etat.dotations.some((d) => d.id === x)); etat.dotations.push({ id: L, nom: 'Dotation ' + L, hp: 0, hsa: 0, imp: 0, hspe: [{ nature: '', nombre: 0 }, { nature: '', nombre: 0 }], hse: [{ nature: '', nombre: 0 }, { nature: '', nombre: 0 }] }); etat.dotations.sort((a, b) => a.id.localeCompare(b.id)); }) }, '+ Ajouter une dotation') : null),
+    h('div', { class: 'card' }, h('h3', null, 'Code de validation de la direction'),
+      h('p', { class: 'muted small' }, 'Ce code est demandé pour passer une version en « officielle ». Il évite qu\'un brouillon soit validé par erreur. Ce n\'est pas une protection informatique forte : le fichier reste lisible par toute personne qui l\'a.'),
+      h('div', { class: 'row' }, m.codeDirection ? h('span', { class: 'pill ok' }, 'Code défini') : h('span', { class: 'pill warn' }, 'Aucun code défini'),
+        h('button', { class: 'btn sm', disabled: lecture(), onclick: definirCode }, m.codeDirection ? 'Changer le code' : 'Définir le code'))));
+}
+function carteRegles() {
+  const m = etat.meta;
+  m.regles = m.regles || {};
+  const R = regles(etat);
+  const modifiees = Object.keys(REGLES_DEFAUT).filter((k) => R[k] !== REGLES_DEFAUT[k]);
+  const ligne = (k) => {
+    const [lib, aide] = REGLES_LIB[k];
+    const o = { v: R[k] };
+    const diff = R[k] !== REGLES_DEFAUT[k];
+    return h('tr', { class: diff ? 'modif' : '' }, h('td', null, h('div', null, lib), h('div', { class: 'muted small' }, aide)),
+      h('td', { style: 'width:120px' }, champ(o, 'v', { type: 'num', fid: 'rg-' + k, valider: (v) => { if (!(v >= 0)) { toast('Valeur invalide.'); return false; } }, apres: (v) => { m.regles[k] = v; } })),
+      h('td', { class: 'muted small', style: 'width:150px' }, diff ? h('span', { class: 'pill warn' }, 'Ventil\'Ho : ' + fmt(REGLES_DEFAUT[k], 3)) : h('span', { class: 'pill ok' }, 'Valeur Ventil\'Ho')));
+  };
+  return h('div', { class: 'card' },
+    h('div', { class: 'row' }, h('h3', { style: 'margin:0' }, 'Règles de calcul'), h('span', { style: 'flex:1' }),
+      modifiees.length ? h('button', { class: 'btn sm', disabled: lecture(), onclick: () => { if (confirm('Remettre toutes les règles aux valeurs de Ventil\'Ho ?')) change(() => { m.regles = {}; }); } }, '↺ Revenir aux valeurs Ventil\'Ho') : null),
+    h('p', { class: 'muted small' }, 'Ces règles s\'appliquent à toute la répartition (bilans, TRM, récapitulatif, fiches, relevé STS, simulation). Elles sont enregistrées dans le fichier de la version : chacun travaille donc avec les mêmes règles que la version officielle.'),
+    modifiees.length ? h('div', { class: 'alerte' }, '⚠ ' + modifiees.length + ' règle(s) différente(s) de Ventil\'Ho : les résultats ne correspondront plus au classeur Excel.') : null,
+    h('div', { class: 'grid g2', style: 'margin-bottom:12px' },
+      h('label', { class: 'f' }, 'Établissement REP+', ouiNon(m, 'rep')),
+      h('label', { class: 'f' }, 'Tolérance sur les temps partiels (ex. 0,05 = 5 %)', champ(m, 'ttpa', { type: 'num' }))),
+    h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Règle'), h('th', null, 'Valeur'), h('th', null, '')),
+      Object.keys(REGLES_DEFAUT).map(ligne))));
+}
+function definirCode() {
+  const a = h('input', { type: 'password' }), b = h('input', { type: 'password' }), anc = h('input', { type: 'password' });
+  modal('Code de validation de la direction', [etat.meta.codeDirection ? h('label', { class: 'f' }, 'Code actuel', anc) : null, h('label', { class: 'f' }, 'Nouveau code', a), h('label', { class: 'f' }, 'Confirmer', b)],
+    [['Annuler'], ['Enregistrer', () => {
+      if (etat.meta.codeDirection && empreinte('dgh:' + anc.value) !== etat.meta.codeDirection) { alert('Code actuel incorrect.'); return false; }
+      if (!a.value || a.value !== b.value) { alert('Les deux codes ne correspondent pas.'); return false; }
+      change(() => { etat.meta.codeDirection = empreinte('dgh:' + a.value); });
+    }, 'pri']]);
+}
+
+/* ---------- structure ---------- */
+function vueStructure() {
+  const n = etat.niveaux[nivSel];
+  return h('div', null, h('h1', null, 'Structure de l\'établissement'), h('p', { class: 'lead' }, 'Niveaux et divisions / groupes. À mettre à jour chaque année avant la ventilation.'),
+    h('div', { class: 'grid', style: 'grid-template-columns:320px 1fr;align-items:start' },
+      h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Niveaux'),
+        h('div', { class: 'list' }, etat.niveaux.map((x, i) => h('div', { class: 'row', style: 'gap:6px' },
+          h('button', { class: 'chip' + (i === nivSel ? ' on' : ''), onclick: () => { nivSel = i; rendre(); } }, x.nom || '(sans nom)'),
+          h('span', { class: 'muted small' }, x.divisions.length + ' div.'), etat.dotations.length > 1 ? h('span', { class: 'dotb' }, x.dotation) : null,
+          h('span', { style: 'flex:1' }),
+          h('button', { class: 'btn sm', title: 'Monter', disabled: lecture() || i === 0, onclick: () => change(() => { const t = etat.niveaux.splice(i, 1)[0]; etat.niveaux.splice(i - 1, 0, t); nivSel = i - 1; }) }, '↑')))),
+        h('button', { class: 'btn sm', style: 'margin-top:10px', disabled: lecture(), onclick: () => change(() => { etat.niveaux.push({ nom: 'Nouveau niveau', dotation: etat.dotations[0].id, divisions: [] }); nivSel = etat.niveaux.length - 1; }) }, '+ Ajouter un niveau')),
+      n ? h('div', { class: 'card' },
+        h('div', { class: 'grid g2' }, h('label', { class: 'f' }, 'Nom du niveau', champ(n, 'nom', { fid: 'nivnom', apres: (v, anc) => renommerNiveau(anc, v) })),
+          h('label', { class: 'f' }, 'Dotation', champ(n, 'dotation', { options: etat.dotations.map((d) => [d.id, d.id + ' – ' + d.nom]) }))),
+        h('h3', null, 'Divisions et groupes'),
+        h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, '#'), h('th', null, 'Division / groupe'), h('th', null, '')),
+          n.divisions.map((d, j) => { const o = { v: d }; return h('tr', null, h('td', { class: 'muted' }, j + 1),
+            h('td', null, champ(o, 'v', { fid: 'div' + j, apres: (v, anc) => { n.divisions[j] = v; renommerDivision(n.nom, anc, v); } })),
+            h('td', null, h('button', { class: 'btn sm dng', disabled: lecture(), onclick: () => change(() => n.divisions.splice(j, 1)) }, '✕'))); }))),
+        h('div', { class: 'row', style: 'margin-top:10px' },
+          h('button', { class: 'btn sm', disabled: lecture(), onclick: () => change(() => n.divisions.push('')) }, '+ Ajouter une division'),
+          h('span', { style: 'flex:1' }),
+          h('button', { class: 'btn sm dng', disabled: lecture(), onclick: () => { if (confirm('Supprimer le niveau « ' + n.nom + ' » ? Les heures saisies sur ce niveau ne seront plus comptées.')) change(() => { etat.niveaux.splice(nivSel, 1); nivSel = 0; }); } }, 'Supprimer ce niveau')),
+        h('p', { class: 'muted small' }, 'Renommer un niveau ou une division met à jour automatiquement toutes les équipes.')) : h('div', { class: 'card muted' }, 'Ajoutez un premier niveau.')));
+}
+function renommerNiveau(anc, nv) {
+  if (!anc || anc === nv) return;
+  etat.equipes.forEach((ed) => ed.blocs.forEach((b) => { if (cle(b.niveau) === cle(anc)) b.niveau = nv; }));
+  etat.principaux.forEach((p) => { if (cle(p.niveau) === cle(anc)) p.niveau = nv; });
+}
+function renommerDivision(niv, anc, nv) {
+  if (!anc || anc === nv) return;
+  etat.equipes.forEach((ed) => ed.blocs.forEach((b) => { if (cle(b.niveau) === cle(niv)) b.cells.forEach((c) => { if (c.division === anc) c.division = nv; }); }));
+  etat.principaux.forEach((p) => { if (cle(p.niveau) === cle(niv) && p.division === anc) p.division = nv; });
+}
+
+/* ---------- matières ---------- */
+let filtreMat = '';
+function vueMatieres() {
+  const q = cle(filtreMat);
+  const utilisees = {};
+  etat.equipes.forEach((ed) => ed.blocs.forEach((b) => b.cells.forEach((c) => { if (c.matiere) utilisees[c.matiere] = (utilisees[c.matiere] || 0) + 1; })));
+  return h('div', null, h('h1', null, 'Matières enseignées'), h('p', { class: 'lead' }, etat.matieres.length + ' matières. Le code apparaît dans la ventilation, le libellé sur les fiches de poste.'),
+    h('div', { class: 'bar' }, h('input', { type: 'text', placeholder: 'Rechercher…', value: filtreMat, oninput: (e) => { filtreMat = e.target.value; rendre(true); }, 'data-fid': 'fm' }),
+      h('button', { class: 'btn', disabled: lecture(), onclick: () => change(() => { etat.matieres.unshift({ code: '', libelle: '' }); filtreMat = ''; }) }, '+ Ajouter une matière')),
+    h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Code'), h('th', null, 'Libellé'), h('th', { class: 'n' }, 'Utilisations'), h('th', null, '')),
+      etat.matieres.map((m, i) => (!q || cle(m.code).includes(q) || cle(m.libelle).includes(q)) ? h('tr', null,
+        h('td', { style: 'width:180px' }, champ(m, 'code', { fid: 'mc' + i, apres: (v, anc) => { if (anc && utilisees[anc] && confirm('Remplacer aussi « ' + anc + ' » par « ' + v + ' » dans les ' + utilisees[anc] + ' cases de ventilation ?')) etat.equipes.forEach((ed) => ed.blocs.forEach((b) => b.cells.forEach((c) => { if (c.matiere === anc) c.matiere = v; }))); } })),
+        h('td', null, champ(m, 'libelle', { fid: 'ml' + i })), h('td', { class: 'n muted' }, utilisees[m.code] || ''),
+        h('td', null, h('button', { class: 'btn sm dng', disabled: lecture(), onclick: () => { if (!utilisees[m.code] || confirm('Cette matière est utilisée ' + utilisees[m.code] + ' fois. Supprimer quand même ?')) change(() => etat.matieres.splice(i, 1)); } }, '✕'))) : null))));
+}
+
+/* ---------- équipes disciplinaires ---------- */
+function vueEquipes() {
+  if (!etat.equipes.length) return h('div', null, h('h1', null, 'Équipes disciplinaires'), h('button', { class: 'btn pri', onclick: ajouterED }, '+ Créer une équipe'));
+  if (edSel >= etat.equipes.length) edSel = 0;
+  const ed = etat.equipes[edSel], r = res.eds[edSel];
+  const coh = coherence(etat, res)[edSel];
+  return h('div', null,
+    h('div', { class: 'bar' },
+      h('select', { style: 'font-size:16px;font-weight:600;min-width:320px', onchange: (e) => { edSel = +e.target.value; rendre(); } },
+        etat.equipes.map((e, i) => h('option', { value: i, selected: i === edSel ? 'selected' : null }, e.nom + (res.eds[i].tot.L !== 'OK' ? '  ⚠' : '')))),
+      h('span', { class: 'pill ' + (r.tot.L === 'OK' ? 'ok' : 'bad') }, 'Vérification : ' + r.tot.L),
+      coh.msg !== 'Saisie cohérente' ? h('span', { class: 'pill bad' }, coh.msg) : null,
+      h('span', { class: 'sp' }),
+      h('button', { class: 'btn', disabled: lecture(), onclick: ajouterED }, '+ Équipe'),
+      h('button', { class: 'btn', disabled: lecture(), onclick: () => renommerED(edSel) }, 'Renommer'),
+      h('button', { class: 'btn dng', disabled: lecture(), onclick: () => supprimerED(edSel) }, 'Supprimer')),
+    h('div', { class: 'grid g4', style: 'margin-bottom:14px' },
+      kpi('Heures élèves prévues', fmt(DOTS.reduce((a, L) => a + r.prev[L].J, 0))), kpi('Attribuées aux profs', fmt(r.tot.J), r.tot.J !== DOTS.reduce((a, L) => a + r.prev[L].J, 0) ? h('span', { class: 'neg' }, 'écart ' + fmt(r.tot.J - DOTS.reduce((a, L) => a + r.prev[L].J, 0))) : 'tout est attribué'),
+      kpi('Heures postes / HSA', fmt(r.tot.N - r.tot.M) + ' / ' + fmt(r.tot.M)), kpi('Total rémunéré', fmt(r.tot.N), 'pondérations ' + fmt(r.tot.K))),
+    h('div', { class: 'tabs' }, [['ventil', 'Ventilation des heures'], ['profs', 'Professeurs (' + ed.profs.length + ')'], ['bilan', 'Bilan de l\'équipe']].map(([k, l]) => h('button', { class: ongletED === k ? 'on' : '', onclick: () => { ongletED = k; rendre(); } }, l))),
+    ongletED === 'ventil' ? vueVentil(ed, r) : ongletED === 'profs' ? vueProfsED(ed, r) : vueBilanED(ed, r, coh));
+}
+function ajouterED() {
+  const inp = h('input', { type: 'text', placeholder: 'ex. L1300 Mathématiques' });
+  modal('Nouvelle équipe disciplinaire', [h('label', { class: 'f' }, 'Nom (code + discipline)', inp)], [['Annuler'], ['Créer', () => {
+    const v = inp.value.trim(); if (!v) return false;
+    if (etat.equipes.some((e) => cle(e.nom) === cle(v))) { alert('Cette équipe existe déjà.'); return false; }
+    change(() => { etat.equipes.push({ nom: v, remarque: '', blocs: [{ niveau: '', cells: Array.from({ length: 10 }, nouvelleCellule) }], profs: [] }); etat.equipes.sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); edSel = etat.equipes.findIndex((e) => e.nom === v); vue = 'equipes'; });
+  }, 'pri']]);
+  setTimeout(() => inp.focus(), 50);
+}
+function renommerED(i) {
+  const inp = h('input', { type: 'text', value: etat.equipes[i].nom });
+  modal('Renommer l\'équipe', [inp], [['Annuler'], ['Renommer', () => { const v = inp.value.trim(); if (!v) return false; change(() => { etat.equipes[i].nom = v; }); }, 'pri']]);
+}
+function supprimerED(i) {
+  const ed = etat.equipes[i];
+  if (!confirm('Supprimer l\'équipe « ' + ed.nom + ' » avec ses ' + ed.profs.length + ' professeurs et toute sa ventilation ?')) return;
+  change(() => { etat.equipes.splice(i, 1); edSel = 0; });
+}
+
+function vueVentil(ed, r) {
+  const profs = [['', '—']].concat(ed.profs.map((p) => p.nom));
+  const mats = [['', '—']].concat(etat.matieres.map((m) => [m.code, m.code]));
+  const nivs = [['', '— niveau —']].concat(etat.niveaux.map((n) => n.nom));
+  const ponds = [['', '—'], POND.TERM, POND.STS, POND.CPGE];
+  const codes = [...new Set(ed.profs.flatMap((p) => DOTS.map((L) => p.code[L])).concat(ed.blocs.flatMap((b) => b.cells.map((c) => c.code))).filter(Boolean))];
+  return h('div', null,
+    h('datalist', { id: 'dl-codes' }, codes.map((c) => h('option', { value: c }))),
+    h('p', { class: 'muted small' }, 'Un bloc = un niveau. Chaque colonne = une division ou un groupe, avec son professeur, sa matière et ses heures. Les totaux se recalculent dès que vous quittez une case.'),
+    ed.blocs.map((b, bi) => {
+      const cb = r.blocs[bi];
+      const niv = etat.niveaux.find((n) => cle(n.nom) === cle(b.niveau));
+      const divs = [['', '—']].concat(niv ? niv.divisions.filter(Boolean) : []);
+      const f = (key, ci, opt) => champ(b.cells[ci], key, Object.assign({ fid: `b${bi}c${ci}${key}` }, opt));
+      return h('div', { class: 'bloc' },
+        h('div', { class: 'bloc-h' }, h('b', null, 'Ligne ' + (bi + 1)), champ(b, 'niveau', { options: nivs, fid: 'b' + bi + 'niv' }),
+          cb.dot && etat.dotations.length > 1 ? h('span', { class: 'dotb' }, 'Dotation ' + cb.dot) : null,
+          b.niveau && !cb.dot ? h('span', { class: 'pill bad' }, 'niveau absent de la structure') : null,
+          h('span', { class: 'muted' }, 'Total : ', h('b', null, fmt(cb.X) + ' h')),
+          cb.Y + cb.Z + cb.AA ? h('span', { class: 'muted small' }, 'pondérables : ' + fmt(cb.Y + cb.Z + cb.AA)) : null,
+          h('span', { style: 'flex:1' }),
+          h('button', { class: 'btn sm', disabled: lecture(), onclick: () => change(() => b.cells.push(nouvelleCellule())) }, '+ colonne'),
+          h('button', { class: 'btn sm', disabled: lecture(), onclick: () => change(() => ed.blocs.splice(bi + 1, 0, clone(b))) }, 'Dupliquer'),
+          h('button', { class: 'btn sm', disabled: lecture() || bi === 0, onclick: () => change(() => { const t = ed.blocs.splice(bi, 1)[0]; ed.blocs.splice(bi - 1, 0, t); }) }, '↑'),
+          h('button', { class: 'btn sm dng', disabled: lecture(), onclick: () => { if (cb.X === 0 || confirm('Supprimer cette ligne et ses ' + fmt(cb.X) + ' h ?')) change(() => ed.blocs.splice(bi, 1)); } }, '✕')),
+        h('div', { class: 'bloc-b' }, h('table', { class: 'vt' },
+          h('tr', null, h('th', null, 'Division / groupe'), b.cells.map((c, ci) => h('td', { class: c.prof || c.hce || c.g1 || c.g2 ? '' : 'vide' }, f('division', ci, { options: divs })))),
+          h('tr', null, h('th', null, 'Professeur'), b.cells.map((c, ci) => h('td', null, f('prof', ci, { options: profs })))),
+          h('tr', null, h('th', null, 'Matière'), b.cells.map((c, ci) => h('td', null, f('matiere', ci, { options: mats, title: (etat.matieres.find((m) => m.code === c.matiere) || {}).libelle })))),
+          h('tr', null, h('th', null, 'Heures classe entière'), b.cells.map((c, ci) => h('td', null, f('hce', ci, { type: 'num' })))),
+          h('tr', null, h('th', null, 'Heures groupes (1 | 2)'), b.cells.map((c, ci) => h('td', null, h('div', { class: 'gg' }, f('g1', ci, { type: 'num' }), f('g2', ci, { type: 'num' }))))),
+          h('tr', null, h('th', null, 'Pondération'), b.cells.map((c, ci) => h('td', null, f('pond', ci, { options: ponds })))),
+          h('tr', null, h('th', null, 'Code discipline'), b.cells.map((c, ci) => h('td', null, f('code', ci, { list: 'dl-codes' })))),
+          h('tr', { class: 'tt' }, h('th', null, 'Total'), cb.cells.map((cc) => h('td', null, cc.t ? fmt(cc.t) : ''))))));
+    }),
+    h('button', { class: 'btn', disabled: lecture(), onclick: () => change(() => ed.blocs.push({ niveau: '', cells: Array.from({ length: 10 }, nouvelleCellule) })) }, '+ Ajouter une ligne (niveau)'));
+}
+
+function vueProfsED(ed, r) {
+  const dots = etat.dotations.map((d) => d.id);
+  const multi = dots.length > 1;
+  const tps = [['', '—'], 'TPD', 'TPA'];
+  const iss = [['', '—']].concat(IS_OPTS);
+  const lignes = [];
+  ed.profs.forEach((p, j) => {
+    const c = r.profs[j];
+    dots.forEach((L, k) => {
+      const f = (key, opt) => champ(p[key], L, Object.assign({ fid: `p${j}${key}${L}` }, opt));
+      const first = k === 0;
+      const span = { rowspan: dots.length };
+      lignes.push(h('tr', null,
+        first ? h('td', Object.assign({ style: 'min-width:210px' }, span), champ(p, 'nom', { fid: 'p' + j + 'nom', apres: (v, anc) => renommerProf(ed, anc, v) })) : null,
+        first ? h('td', Object.assign({ style: 'width:64px' }, span), champ(p, 'ors', { type: 'num', fid: 'p' + j + 'ors' })) : null,
+        first ? h('td', Object.assign({ style: 'width:76px' }, span), champ(p, 'tp', { options: tps, fid: 'p' + j + 'tp' })) : null,
+        multi ? h('td', null, h('span', { class: 'dotb' }, L)) : null,
+        h('td', { style: 'width:70px' }, f('parts', { type: 'part', title: 'Nombre d\'heures, ou X si la part est variable' })),
+        h('td', { style: 'width:64px' }, f('allg', { type: 'num' })),
+        h('td', { style: 'width:58px' }, f('imp', { type: 'num' })),
+        h('td', { style: 'width:130px' }, f('is', { options: iss })),
+        h('td', { style: 'width:58px' }, f('hse', { type: 'num' })),
+        h('td', { style: 'width:58px' }, f('hspe', { type: 'num' })),
+        h('td', { class: 'n' }, fmt(c.J[L])),
+        first ? h('td', Object.assign({ class: 'n' }, span), fmt(c.K)) : null,
+        first ? h('td', Object.assign({ class: 'n' }, span), h('span', { class: 'pill ' + (c.L === 'OK' ? 'ok' : typeof c.L === 'number' ? 'bad' : 'warn') }, typeof c.L === 'number' ? fmt(c.L) : c.L)) : null,
+        first ? h('td', Object.assign({ class: 'n' }, span), fmt(c.M)) : null,
+        first ? h('td', Object.assign({ class: 'n' }, span), h('b', null, fmt(c.N))) : null,
+        first ? h('td', Object.assign({ style: 'min-width:160px' }, span), champ(p, 'remarque', { fid: 'p' + j + 'rem', ph: 'Remarque interne' })) : null,
+        first ? h('td', Object.assign({ style: 'min-width:160px' }, span), champ(p, 'message', { fid: 'p' + j + 'msg', ph: 'Message sur la fiche' })) : null,
+        first ? h('td', span, menuProf(ed, j)) : null));
+    });
+  });
+  return h('div', null,
+    h('div', { class: 'bar' }, h('button', { class: 'btn pri', disabled: lecture(), onclick: () => ajouterProf(ed) }, '+ Ajouter un professeur'),
+      h('span', { class: 'muted small' }, 'Part de l\'ORS : heures prévues dans la dotation, ou X si variable. Vérification : OK, écart d\'heures ou alerte temps partiel.')),
+    h('div', { class: 'tbl' }, h('table', null,
+      h('tr', null, h('th', null, 'Nom'), h('th', null, 'ORS'), h('th', null, 'Tps partiel'), multi ? h('th', null, 'Dot.') : null, h('th', null, 'Part ORS'), h('th', null, 'Allèg. + h div.'), h('th', null, 'IMP'), h('th', null, 'IS'), h('th', null, 'HSE'), h('th', null, 'H. spé.'),
+        h('th', { class: 'n' }, 'H. élèves'), h('th', { class: 'n' }, 'Pondér.'), h('th', { class: 'n' }, 'Vérif.'), h('th', { class: 'n' }, 'HSA'), h('th', { class: 'n' }, 'Total'), h('th', null, 'Remarque'), h('th', null, 'Message fiche'), h('th', null, '')),
+      lignes,
+      h('tr', { class: 'tot' }, h('td', null, 'Total équipe'), h('td', null), h('td', null), multi ? h('td', null) : null, h('td', { class: 'n' }, fmt(DOTS.reduce((a, L) => a + r.prev[L].D, 0))), h('td', { class: 'n' }, fmt(r.tot.E)), h('td', { class: 'n' }, fmt(r.tot.R)), h('td', null), h('td', { class: 'n' }, fmt(r.tot.T)), h('td', { class: 'n' }, fmt(r.tot.U)),
+        h('td', { class: 'n' }, fmt(r.tot.J)), h('td', { class: 'n' }, fmt(r.tot.K)), h('td', { class: 'n' }, r.tot.L), h('td', { class: 'n' }, fmt(r.tot.M)), h('td', { class: 'n' }, fmt(r.tot.N)), h('td', null), h('td', null), h('td', null)))));
+}
+function menuProf(ed, j) {
+  const sel = h('select', { class: 'btn sm', style: 'width:auto', disabled: lecture(), onchange: (e) => {
+    const a = e.target.value; e.target.value = '';
+    if (a === 'up' && j > 0) change(() => { const t = ed.profs.splice(j, 1)[0]; ed.profs.splice(j - 1, 0, t); });
+    if (a === 'move') deplacerProf(ed, j);
+    if (a === 'copy') copierProf(ed, j);
+    if (a === 'fiche') imprimerFiches([[etat.equipes.indexOf(ed), j]]);
+    if (a === 'del') supprimerProf(ed, j);
+  } }, h('option', { value: '' }, '⋯'), h('option', { value: 'fiche' }, 'Fiche de poste'), h('option', { value: 'up' }, 'Monter'), h('option', { value: 'move' }, 'Changer d\'équipe'), h('option', { value: 'copy' }, 'Ajouter aussi dans une autre équipe'), h('option', { value: 'del' }, 'Supprimer'));
+  return sel;
+}
+function ajouterProf(ed) {
+  const nom = h('input', { type: 'text', placeholder: 'NOM Prénom', list: 'dl-tous' }), ors = h('input', { type: 'text', value: '18', inputmode: 'decimal' });
+  const code = (ed.nom.match(/^[A-Z]\d{4}/) || [''])[0];
+  const exist = [...new Set(etat.equipes.flatMap((e) => e.profs.map((p) => p.nom)))].sort();
+  modal('Ajouter un professeur à ' + ed.nom, [h('datalist', { id: 'dl-tous' }, exist.map((n) => h('option', { value: n }))),
+    h('div', { class: 'grid g2' }, h('label', { class: 'f' }, 'Nom', nom), h('label', { class: 'f' }, 'ORS', ors)),
+    h('p', { class: 'muted small' }, 'Un professeur partagé entre deux disciplines figure dans chacune des équipes, avec la part de son service qui y est prévue.')],
+  [['Annuler'], ['Ajouter', () => {
+    const v = nom.value.trim(); if (!v) return false;
+    if (ed.profs.some((p) => cle(p.nom) === cle(v))) { alert('Ce nom existe déjà dans l\'équipe.'); return false; }
+    change(() => { const p = nouveauProf(v, code); p.ors = num(ors.value); p.parts.A = p.ors; ed.profs.push(p); ongletED = 'profs'; });
+  }, 'pri']]);
+  setTimeout(() => nom.focus(), 50);
+}
+function renommerProf(ed, anc, nv) {
+  if (!anc || anc === nv) return;
+  ed.blocs.forEach((b) => b.cells.forEach((c) => { if (cle(c.prof) === cle(anc)) c.prof = nv; }));
+  etat.principaux.forEach((p) => { if (cle(p.prof) === cle(anc)) p.prof = nv; });
+}
+function supprimerProf(ed, j) {
+  const p = ed.profs[j];
+  const n = ed.blocs.reduce((a, b) => a + b.cells.filter((c) => cle(c.prof) === cle(p.nom)).length, 0);
+  if (!confirm('Supprimer ' + p.nom + ' de l\'équipe ?' + (n ? '\nSes ' + n + ' affectation(s) dans la ventilation seront libérées (les heures restent, sans professeur).' : ''))) return;
+  change(() => { ed.blocs.forEach((b) => b.cells.forEach((c) => { if (cle(c.prof) === cle(p.nom)) c.prof = ''; })); ed.profs.splice(j, 1); });
+}
+function choisirEquipe(titre, sauf, cb) {
+  const sel = h('select', null, etat.equipes.map((e, i) => i === sauf ? null : h('option', { value: i }, e.nom)));
+  modal(titre, [sel], [['Annuler'], ['Valider', () => cb(+sel.value), 'pri']]);
+}
+function deplacerProf(ed, j) {
+  const i0 = etat.equipes.indexOf(ed);
+  choisirEquipe('Déplacer ' + ed.profs[j].nom + ' vers…', i0, (i) => change(() => {
+    const p = ed.profs.splice(j, 1)[0]; const cible = etat.equipes[i];
+    ed.blocs.forEach((b) => b.cells.forEach((c) => { if (cle(c.prof) === cle(p.nom)) c.prof = ''; }));
+    cible.profs.push(p); toast(p.nom + ' est maintenant dans ' + cible.nom + '. Ses affectations dans l\'ancienne équipe ont été libérées.');
+  }));
+}
+function copierProf(ed, j) {
+  const i0 = etat.equipes.indexOf(ed);
+  choisirEquipe('Ajouter ' + ed.profs[j].nom + ' aussi dans…', i0, (i) => change(() => {
+    const p = clone(ed.profs[j]); const cible = etat.equipes[i];
+    if (cible.profs.some((x) => cle(x.nom) === cle(p.nom))) { alert('Déjà présent dans cette équipe.'); return; }
+    DOTS.forEach((L) => { p.parts[L] = L === 'A' ? 0 : null; p.allg[L] = 0; p.imp[L] = 0; p.is[L] = ''; p.hse[L] = 0; p.hspe[L] = 0; });
+    cible.profs.push(p); toast('Ajouté dans ' + cible.nom + ' : pensez à répartir la part de son ORS entre les deux équipes.');
+  }));
+}
+function vueBilanED(ed, r, coh) {
+  const dots = etat.dotations.map((d) => d.id);
+  const row = (lib, o, keys) => h('tr', null, h('td', null, lib), keys.map((k) => h('td', { class: 'n' }, fmt(o[k]))));
+  return h('div', null,
+    h('div', { class: 'tbl' }, h('table', null,
+      h('tr', null, h('th', null, 'Bilan de la dotation horaire'), ['Part ORS prévue', 'Allèg. + h div.', 'Heures élèves', 'Pondérations', 'HSA', 'Total rémunéré'].map((x) => h('th', { class: 'n' }, x))),
+      h('tr', { class: 'sep' }, h('td', { colspan: 7 }, 'Prévisionnel (structure)')),
+      dots.map((L) => row(dots.length > 1 ? 'Dotation ' + L : 'Prévu', r.prev[L], ['D', 'E', 'J', 'K', 'M', 'N'])),
+      h('tr', { class: 'sep' }, h('td', { colspan: 7 }, 'Réalisé (heures attribuées aux professeurs)')),
+      dots.map((L) => row(dots.length > 1 ? 'Dotation ' + L : 'Réalisé', r.real[L], ['D', 'E', 'J', 'K', 'M', 'N'])),
+      h('tr', { class: 'tot' }, h('td', null, 'Total réalisé'), h('td', { class: 'n' }, fmt(r.tot.D)), h('td', { class: 'n' }, fmt(r.tot.E)), h('td', { class: 'n' }, fmt(r.tot.J)), h('td', { class: 'n' }, fmt(r.tot.K)), h('td', { class: 'n' }, fmt(r.tot.M)), h('td', { class: 'n' }, fmt(r.tot.N))))),
+    h('div', { class: 'grid g3', style: 'margin-top:14px' },
+      h('div', { class: 'card' }, kpi('Heures soumises à pondération', fmt(r.G201 + r.H201 + r.I201), 'cycle term. ' + fmt(r.G201) + ' · STS ' + fmt(r.H201) + ' · CPGE ' + fmt(r.I201))),
+      h('div', { class: 'card' }, kpi('IMP · HSE · heures spécifiques', fmt(r.tot.R) + ' · ' + fmt(r.tot.T) + ' · ' + fmt(r.tot.U))),
+      h('div', { class: 'card' }, kpi('Vérification', h('span', { class: r.tot.L === 'OK' ? 'pos' : 'neg' }, r.tot.L), coh.msg))),
+    coh.alertes.length ? h('div', { class: 'alerte' }, h('b', null, 'Points d\'attention'), h('ul', { style: 'margin:6px 0 0' }, coh.alertes.map((a) => h('li', null, a)))) : null,
+    h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Remarques concernant l\'équipe'), champ(ed, 'remarque', { type: 'area', rows: 4, fid: 'edrem' })));
+}
+
+/* ---------- dotation ---------- */
+function vueDotation() {
+  const d = etat.dotations.find((x) => x.id === dotSel) || etat.dotations[0];
+  const o = res.dot[d.id];
+  const ligne = (lib, a, b, c) => h('tr', null, h('td', null, lib), h('td', { class: 'n' }, a), h('td', { class: 'n' }, b), h('td', { class: 'n' }, c));
+  return h('div', null, h('h1', null, 'Dotation : saisie et bilan'),
+    choixDot(),
+    h('div', { class: 'grid g2' },
+      h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Dotation reçue'), h('div', { class: 'grid g3' },
+        h('label', { class: 'f' }, 'Heures postes (ORS)', champ(d, 'hp', { type: 'num', fid: 'dhp' })), h('label', { class: 'f' }, 'Heures sup. (HSA)', champ(d, 'hsa', { type: 'num', fid: 'dhsa' })),
+        h('label', { class: 'f' }, 'IMP attribuées (unités)', champ(d, 'imp', { type: 'num', fid: 'dimp' }))),
+        h('p', { style: 'margin:12px 0 0' }, 'Total DGH : ', h('b', null, fmt(o.dgh) + ' h'))),
+      h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Heures spécifiques et HSE prévues'),
+        h('div', { class: 'grid g2' }, [0, 1].map((i) => [h('label', { class: 'f' }, 'Heures spécifiques – nature', champ(d.hspe[i], 'nature', { fid: 'hsn' + i })), h('label', { class: 'f' }, 'Nombre', champ(d.hspe[i], 'nombre', { type: 'num', fid: 'hsv' + i }))]),
+          [0, 1].map((i) => [h('label', { class: 'f' }, 'HSE – nature', champ(d.hse[i], 'nature', { fid: 'hen' + i })), h('label', { class: 'f' }, 'Nombre', champ(d.hse[i], 'nombre', { type: 'num', fid: 'hev' + i }))])))),
+    h('div', { class: 'tbl' }, h('table', null,
+      h('tr', null, h('th', null, ''), h('th', { class: 'n' }, 'Heures postes'), h('th', { class: 'n' }, 'HSA'), h('th', { class: 'n' }, 'Total DGH')),
+      ligne('Dotation reçue', fmt(o.hp), fmt(o.hsa), fmt(o.dgh)),
+      h('tr', { class: 'sep' }, h('td', { colspan: 4 }, 'Consommation prévisionnelle (structure)')),
+      ligne('État à ce jour', fmt(o.prevHP), fmt(o.prevHSA), fmt(o.prevTot)),
+      ligne(h('b', null, 'Solde'), fmtS(o.soldePrev.E), fmtS(o.soldePrev.H), fmtS(o.soldePrev.K)),
+      h('tr', null, h('td', { colspan: 4, class: 'small' }, h('b', null, 'Commentaire : '), o.commPrev)),
+      h('tr', { class: 'sep' }, h('td', { colspan: 4 }, 'Consommation réelle (heures attribuées aux professeurs)')),
+      ligne('État à ce jour', fmt(o.realHP), fmt(o.realHSA), fmt(o.realTot)),
+      ligne(h('b', null, 'Solde'), fmtS(o.soldeReal.E), fmtS(o.soldeReal.H), fmtS(o.soldeReal.K)),
+      h('tr', null, h('td', { colspan: 4, class: 'small' }, h('b', null, 'Commentaire : '), o.commReal)))),
+    h('div', { class: 'grid g3', style: 'margin-top:14px' },
+      h('div', { class: 'card' }, kpi('IMP', fmt(o.impConso) + ' / ' + fmt(o.imp), 'solde ', fmtS(o.imp - o.impConso))),
+      h('div', { class: 'card' }, kpi('Heures spécifiques', fmt(o.hspeConso) + ' / ' + fmt(o.hspePrevu), 'solde ', fmtS(o.hspePrevu - o.hspeConso))),
+      h('div', { class: 'card' }, kpi('HSE', fmt(o.hseConso) + ' / ' + fmt(o.hsePrevu), 'solde ', fmtS(o.hsePrevu - o.hseConso)))),
+    h('p', { class: 'muted small' }, 'La consommation prévisionnelle intègre toutes les heures saisies dans la structure (ventilation) ; la consommation réelle ne compte que les heures attribuées à des professeurs. Le bilan se met à jour en direct.'));
+}
+function choixDot() {
+  if (etat.dotations.length < 2) return null;
+  return h('div', { class: 'bar' }, etat.dotations.map((d) => h('button', { class: 'chip' + (d.id === dotSel ? ' on' : ''), onclick: () => { dotSel = d.id; rendre(); } }, d.id + ' – ' + d.nom)));
+}
+
+/* ---------- TRM ---------- */
+function vueTRM() {
+  const L = etat.dotations.some((d) => d.id === dotSel) ? dotSel : etat.dotations[0].id;
+  const t = calculTRM(etat, res, L);
+  const ligne = (lib, f, cls) => h('tr', { class: cls || '' }, h('td', null, lib), t.cols.map((c) => h('td', { class: 'n' }, fmt(f(c)) === '0' ? '' : fmt(f(c)))), h('td', { class: 'n' }, h('b', null, fmt(f(t.total)))));
+  const tableau = h('table', null,
+    h('tr', null, h('th', null, 'Niveau'), t.cols.map((c) => h('th', { class: 'n', style: 'writing-mode:vertical-rl;transform:rotate(180deg);height:150px;text-align:left' }, c.nom)), h('th', { class: 'n' }, 'TOTAL')),
+    t.niveaux.map((n, k) => ligne(n, (c) => c.parNiv[k])),
+    ligne('Heures élèves prévues', (c) => c.Jp, 'sep'), ligne('Pondérations maximales', (c) => c.Kp), ligne('Allégements et h. div.', (c) => c.Ep), ligne('TOTAL STRUCTURE', (c) => c.Np, 'tot'),
+    h('tr', { class: 'sep' }, h('td', { colspan: t.cols.length + 2 }, 'Bilan des heures effectivement attribuées aux professeurs')),
+    ligne('Heures élèves (profs)', (c) => c.Jr), ligne('Pondérations réelles', (c) => c.Kr), ligne('Allégements et h. div.', (c) => c.Ep), ligne('TOTAL PROFESSEURS', (c) => c.Nr, 'tot'));
+  return h('div', null, h('h1', null, 'TRM – Tableau de répartition des moyens'), choixDot(),
+    h('div', { class: 'bar' }, h('button', { class: 'btn', onclick: () => exporterCSV('TRM', trmCSV(t)) }, '⬇ Exporter pour Excel (.csv)'), h('button', { class: 'btn', onclick: () => imprimerTable('TRM – ' + (etat.meta.etab.nom || '') + ' – ' + etat.meta.annee, tableau) }, '🖨 Imprimer / PDF')),
+    t.remarque ? h('div', { class: 'info' }, 'Remarque : ' + t.remarque) : null,
+    h('div', { class: 'tbl' }, tableau));
+}
+function trmCSV(t) {
+  const rows = [['Niveau'].concat(t.cols.map((c) => c.nom), ['TOTAL'])];
+  t.niveaux.forEach((n, k) => rows.push([n].concat(t.cols.map((c) => c.parNiv[k]), [t.total.parNiv[k]])));
+  [['Heures élèves prévues', 'Jp'], ['Pondérations maximales', 'Kp'], ['Allégements et h. div.', 'Ep'], ['TOTAL STRUCTURE', 'Np'], ['Heures élèves (profs)', 'Jr'], ['Pondérations réelles', 'Kr'], ['Allégements et h. div.', 'Ep'], ['TOTAL PROFESSEURS', 'Nr']]
+    .forEach(([l, k]) => rows.push([l].concat(t.cols.map((c) => c[k]), [t.total[k]])));
+  return rows;
+}
+function exporterCSV(nom, rows) {
+  const txt = '﻿' + rows.map((r) => r.map((v) => { if (typeof v === 'number') return String(r2(v)).replace('.', ','); const s = String(v ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(';')).join('\r\n');
+  const a = h('a', { href: URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })), download: (nom + ' ' + (etat.meta.annee || '')).replace(/[\\/:*?"<>|]/g, '-') + '.csv' });
+  document.body.appendChild(a); a.click(); a.remove();
+}
+function imprimerTable(titre, table) {
+  const p = $('#print'); p.innerHTML = '';
+  const t = table.cloneNode(true); t.querySelectorAll('th').forEach((th) => { th.style.cssText = th.style.writingMode ? 'writing-mode:vertical-rl;transform:rotate(180deg);height:110px;text-align:left' : ''; });
+  p.append(h('div', { class: 'ptable' }, h('h2', null, titre), t));
+  window.print();
+}
+
+/* ---------- récapitulatif ---------- */
+function vueRecap() {
+  let lignes = lignesRecap(etat, res);
+  const cols = [['ORS', 'ors'], ['H. étab.', 'hEtab'], ['Allèg.', 'allg'], ['TP', 'tp'], ['H. élèves', 'J'], ['Pondér.', 'K'], ['Vérif.', 'L'], ['HSA', 'M'], ['Total', 'N'], ['IMP', 'imp'], ['IS', 'is'], ['HSE', 'hse'], ['H. spé.', 'hspe']];
+  const tr = (l) => h('tr', null, recapMode === 'alpha' ? h('td', { class: 'small muted' }, l.ed) : null, h('td', null, l.nom), cols.map(([, k]) => h('td', { class: ['tp', 'is'].includes(k) ? '' : 'n' }, k === 'L' ? h('span', { class: 'pill ' + (l.L === 'OK' ? 'ok' : 'bad') }, typeof l.L === 'number' ? fmt(l.L) : l.L) : fmt(l[k]))), h('td', { class: 'small', style: 'white-space:pre-wrap;max-width:260px' }, l.rem));
+  const head = h('tr', null, recapMode === 'alpha' ? h('th', null, 'Équipe') : null, h('th', null, 'Nom'), cols.map(([l, k]) => h('th', { class: ['tp', 'is'].includes(k) ? '' : 'n' }, l)), h('th', null, 'Remarques'));
+  const corps = [];
+  if (recapMode === 'alpha') { lignes = lignes.slice().sort((a, b) => a.nom.toUpperCase() < b.nom.toUpperCase() ? -1 : 1); lignes.forEach((l) => corps.push(tr(l))); }
+  else etat.equipes.forEach((ed, i) => {
+    const ls = lignes.filter((l) => l.edi === i); if (!ls.length) return;
+    const t = res.eds[i].tot;
+    corps.push(h('tr', { class: 'sep' }, h('td', { colspan: cols.length + 2 }, ed.nom)));
+    ls.forEach((l) => corps.push(tr(l)));
+    corps.push(h('tr', { class: 'tot' }, h('td', null, 'Total réalisé'), h('td', null), h('td', { class: 'n' }, fmt(t.N - t.M)), h('td', { class: 'n' }, fmt(t.E)), h('td', null), h('td', { class: 'n' }, fmt(t.J)), h('td', { class: 'n' }, fmt(t.K)), h('td', { class: 'n' }, t.L), h('td', { class: 'n' }, fmt(t.M)), h('td', { class: 'n' }, fmt(t.N)), h('td', { class: 'n' }, fmt(t.R)), h('td', null), h('td', { class: 'n' }, fmt(t.T)), h('td', { class: 'n' }, fmt(t.U)), h('td', null)));
+  });
+  // bilan par équipe + soldes (Remplir_Fin_Recap)
+  const S = (k) => res.eds.reduce((a, r) => a + r.tot[k], 0);
+  const tot = { HP: res.eds.reduce((a, r) => a + r.tot.N - r.tot.M, 0), E: S('E'), J: S('J'), K: S('K'), M: S('M'), N: S('N'), R: S('R'), T: S('T'), U: S('U') };
+  const dsum = (f) => etat.dotations.reduce((a, d) => a + f(res.dot[d.id]), 0);
+  const solde = { HP: dsum((o) => o.hp) - tot.HP, M: dsum((o) => o.hsa) - tot.M, N: dsum((o) => o.dgh) - tot.N, R: dsum((o) => o.imp) - tot.R, T: dsum((o) => o.hsePrevu) - tot.T, U: dsum((o) => o.hspePrevu) - tot.U };
+  const bilan = h('table', null, h('tr', null, h('th', null, 'Bilan par équipe disciplinaire'), ['Heures postes', 'Allèg.', 'H. élèves', 'Pondér.', 'Vérif.', 'HSA', 'Total', 'IMP', 'HSE', 'H. spé.'].map((x) => h('th', { class: 'n' }, x))),
+    etat.equipes.map((ed, i) => { const t = res.eds[i].tot; return ed.profs.length ? h('tr', null, h('td', null, ed.nom), [t.N - t.M, t.E, t.J, t.K].map((x) => h('td', { class: 'n' }, fmt(x))), h('td', { class: 'n' }, t.L), [t.M, t.N, t.R, t.T, t.U].map((x) => h('td', { class: 'n' }, fmt(x)))) : null; }),
+    h('tr', { class: 'tot' }, h('td', null, 'TOTAUX'), [tot.HP, tot.E, tot.J, tot.K].map((x) => h('td', { class: 'n' }, fmt(x))), h('td', { class: 'n' }, res.eds.some((r) => r.tot.L === 'NON') ? 'NON' : 'OK'), [tot.M, tot.N, tot.R, tot.T, tot.U].map((x) => h('td', { class: 'n' }, fmt(x)))),
+    h('tr', { class: 'tot' }, h('td', null, 'Solde'), h('td', { class: 'n' }, fmtS(solde.HP)), h('td', null), h('td', null), h('td', null), h('td', null), h('td', { class: 'n' }, fmtS(solde.M)), h('td', { class: 'n' }, fmtS(solde.N)), h('td', { class: 'n' }, fmtS(solde.R)), h('td', { class: 'n' }, fmtS(solde.T)), h('td', { class: 'n' }, fmtS(solde.U))));
+  const table = h('table', null, head, corps);
+  return h('div', null, h('h1', null, 'Récapitulatif général'),
+    h('div', { class: 'bar' }, h('button', { class: 'chip' + (recapMode === 'ed' ? ' on' : ''), onclick: () => { recapMode = 'ed'; rendre(); } }, 'Par équipe'), h('button', { class: 'chip' + (recapMode === 'alpha' ? ' on' : ''), onclick: () => { recapMode = 'alpha'; rendre(); } }, 'Alphabétique'),
+      h('span', { class: 'sp' }), h('button', { class: 'btn', onclick: () => exporterCSV('Récapitulatif', [['Équipe', 'Nom'].concat(cols.map((c) => c[0]), ['Remarques'])].concat(lignes.map((l) => [l.ed, l.nom].concat(cols.map(([, k]) => l[k]), [l.rem])))) }, '⬇ Exporter pour Excel (.csv)'),
+      h('button', { class: 'btn', onclick: () => imprimerTable('Récapitulatif – ' + etat.meta.annee, h('div', null, table.cloneNode(true), h('br'), bilan.cloneNode(true))) }, '🖨 Imprimer / PDF')),
+    h('div', { class: 'tbl' }, table), h('h2', null, 'Bilan et soldes'), h('div', { class: 'tbl' }, bilan));
+}
+
+/* ---------- équipes pédagogiques ---------- */
+function vueEqPeda() {
+  if (!etat.niveaux.length) return h('div', null, h('h1', null, 'Équipes pédagogiques'), h('p', null, 'Créez d\'abord la structure.'));
+  if (nivSel >= etat.niveaux.length) nivSel = 0;
+  const niv = etat.niveaux[nivSel];
+  const pp = {}; etat.principaux.forEach((p) => { if (cle(p.niveau) === cle(niv.nom)) pp[p.division] = p.prof; });
+  const parDiv = {};
+  etat.equipes.forEach((ed) => ed.blocs.forEach((b) => { if (cle(b.niveau) !== cle(niv.nom)) return; b.cells.forEach((c) => { const t = num(c.hce) + num(c.g1) + num(c.g2); if (!c.division || !t) return; (parDiv[c.division] = parDiv[c.division] || []).push({ ed: ed.nom, ...c, t }); }); }));
+  const divs = niv.divisions.filter(Boolean).concat(Object.keys(parDiv).filter((d) => !niv.divisions.includes(d)));
+  const contenu = h('div', { class: 'grid g2' }, divs.map((d) => { const ls = parDiv[d] || []; const tot = ls.reduce((a, x) => a + x.t, 0); return h('div', { class: 'card' },
+    h('div', { class: 'row' }, h('h3', { style: 'margin:0' }, d), h('span', { class: 'muted' }, 'PP : ' + (pp[d] || '—')), h('span', { style: 'flex:1' }), h('b', null, fmt(tot) + ' h')),
+    h('table', { style: 'margin-top:8px' }, ls.map((x) => h('tr', null, h('td', { class: 'small' }, x.matiere), h('td', { class: 'small' }, x.prof || h('span', { class: 'neg' }, 'non attribué')), h('td', { class: 'small n', style: 'text-align:right' }, fmt(num(x.hce)) + (num(x.g1) || num(x.g2) ? ' + gr. ' + fmt(num(x.g1)) + (num(x.g2) ? '/' + fmt(num(x.g2)) : '') : ''))))));
+  }));
+  return h('div', null, h('h1', null, 'Équipes pédagogiques'),
+    h('div', { class: 'bar' }, etat.niveaux.map((n, i) => h('button', { class: 'chip' + (i === nivSel ? ' on' : ''), onclick: () => { nivSel = i; rendre(); } }, n.nom)), h('span', { class: 'sp' }),
+      h('button', { class: 'btn', onclick: () => imprimerTable('Équipes pédagogiques – ' + niv.nom, contenu) }, '🖨 Imprimer / PDF')),
+    contenu);
+}
+
+/* ---------- professeurs principaux ---------- */
+function vuePrincipaux() {
+  const tous = [...new Set(etat.equipes.flatMap((e) => e.profs.map((p) => p.nom)))].sort((a, b) => a.localeCompare(b, 'fr'));
+  const lignes = [];
+  etat.niveaux.forEach((n) => n.divisions.filter(Boolean).forEach((d) => {
+    let p = etat.principaux.find((x) => cle(x.niveau) === cle(n.nom) && x.division === d);
+    lignes.push({ n: n.nom, d, p });
+  }));
+  return h('div', null, h('h1', null, 'Professeurs principaux'), h('p', { class: 'lead' }, 'Repris sur les fiches de poste et dans le récapitulatif.'),
+    h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Niveau'), h('th', null, 'Division'), h('th', null, 'Professeur principal')),
+      lignes.map((l, i) => { const o = l.p || { niveau: l.n, division: l.d, prof: '' }; return h('tr', null, h('td', null, l.n), h('td', null, l.d),
+        h('td', null, champ(o, 'prof', { fid: 'pp' + i, options: [['', '—']].concat(tous), apres: () => { if (!l.p) etat.principaux.push(o); } }))); }))));
+}
+
+/* ---------- fiches de poste ---------- */
+function vueFiches() {
+  const lignes = lignesRecap(etat, res).filter((l) => l.N > 0);
+  return h('div', null, h('h1', null, 'Fiches de poste des professeurs'), h('p', { class: 'lead' }, 'Pour enregistrer en PDF : « Imprimer », puis choisir « Enregistrer au format PDF » comme imprimante.'),
+    h('div', { class: 'bar' }, h('button', { class: 'btn pri', onclick: () => imprimerFiches(lignes.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((l) => [l.edi, l.pi])) }, '🖨 Toutes les fiches (ordre alphabétique)'),
+      h('button', { class: 'btn', onclick: () => imprimerFiches(lignes.map((l) => [l.edi, l.pi])) }, '🖨 Toutes les fiches (par équipe)'),
+      h('button', { class: 'btn', onclick: () => choisirEquipe('Fiches de quelle équipe ?', -1, (i) => imprimerFiches(lignes.filter((l) => l.edi === i).map((l) => [l.edi, l.pi]))) }, '🖨 Une équipe…')),
+    h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Professeur'), h('th', null, 'Équipe'), h('th', { class: 'n' }, 'Total'), h('th', null, '')),
+      lignes.map((l) => h('tr', null, h('td', null, l.nom), h('td', { class: 'muted' }, l.ed), h('td', { class: 'n' }, fmt(l.N)),
+        h('td', null, h('button', { class: 'btn sm', onclick: () => imprimerFiches([[l.edi, l.pi]]) }, 'Fiche'), ' ', h('button', { class: 'btn sm', onclick: () => apercuFiche(l.edi, l.pi) }, 'Aperçu')))))));
+}
+function fiche(edi, pi) {
+  const m = etat.meta, ed = etat.equipes[edi], p = ed.profs[pi], c = res.eds[edi].profs[pi];
+  const serv = servicesProf(etat, res, edi, p.nom);
+  const pp = etat.principaux.find((x) => cle(x.prof) === cle(p.nom) && x.prof);
+  const isv = DOTS.map((L) => p.is[L]).find((x) => x);
+  const isTxt = { 'EPS 6h+ cyc. Term.': [m.taux.is_eps, '6h ou plus d\'EPS en cycle terminal'], 'LP 6h+ cyc. Term.': [m.taux.is_lp, '6h ou plus en cycle terminal de LP ou CAP'], 'Eff > 35 él. 6h+': [m.taux.is_35, '6h ou plus devant un effectif d\'élèves sup. à 35'] }[isv];
+  const rows = [];
+  serv.forEach((s) => {
+    rows.push(h('tr', null, h('td', null, s.niveau), h('td', null, s.division), h('td', null, s.code), h('td', null, s.libelle), h('td', { class: 'n' }, s.hce > 0 ? fmt(s.hce) : (s.g1 + s.g2 ? (s.g1 && s.g2 ? fmt(s.g1) + ' + ' + fmt(s.g2) : fmt(s.g1 + s.g2)) + ' (groupe)' : ''))));
+    if (s.hce > 0 && s.g1 + s.g2 > 0) rows.push(h('tr', null, h('td', null), h('td', null), h('td', null), h('td', { style: 'font-style:italic' }, 'Travail en groupe'), h('td', { class: 'n' }, s.g1 * s.g2 === 0 ? fmt(s.g1 + s.g2) : fmt(s.g1) + ' + ' + fmt(s.g2))));
+  });
+  return h('div', { class: 'fiche' },
+    h('div', { class: 'hd' }, h('div', null, h('b', null, m.etab.nom), h('div', null, m.etab.adresse), h('div', null, m.etab.cp + ' ' + m.etab.ville), m.etab.tel ? h('div', null, 'Tél. ' + m.etab.tel) : null, m.etab.mail ? h('div', null, m.etab.mail) : null),
+      h('div', { style: 'text-align:right' }, h('h2', null, 'État de poste'), h('div', { style: 'font-size:13pt;font-weight:700;margin-top:4px' }, p.nom), h('div', null, 'Année scolaire ' + m.annee), h('div', { class: 'small' }, new Date().toLocaleDateString('fr-FR')))),
+    m.message.general && m.message.texte ? h('div', { class: 'msg' }, m.message.texte) : null,
+    h('div', { class: 'blk' }, h('b', null, 'SERVICES D\'ENSEIGNEMENT'),
+      h('table', null, h('tr', null, h('th', null, 'Niveau'), h('th', null, 'Classe'), h('th', null, 'Code'), h('th', null, 'Matière'), h('th', { class: 'n' }, 'Heures')), rows)),
+    h('table', { class: 'blk' },
+      h('tr', null, h('td', null, 'Obligation réglementaire de service : ' + fmt(c.ors) + ' h' + (p.tp === 'TPD' ? ' — temps partiel de droit' : p.tp === 'TPA' ? ' — temps partiel sur autorisation' : '')), h('td', null, 'Heures devant élèves'), h('td', { class: 'n' }, fmt(c.Jtot))),
+      h('tr', null, h('td', null, c.imp > 0 ? 'Indemnité pour mission particulière : ' + fmt(c.imp * num(m.taux.imp)) + ' €' : ''), h('td', null, 'Allégements et/ou heures diverses'), h('td', { class: 'n' }, fmt(c.allg))),
+      h('tr', null, h('td', null, isTxt ? 'Indemnité de sujétion : ' + fmt(num(isTxt[0])) + ' € (' + isTxt[1] + ')' : ''), h('td', null, 'Pondérations calculées'), h('td', { class: 'n' }, fmt(c.K))),
+      h('tr', null, h('td', null), h('td', null, 'HSA (heures sup. annuelles)'), h('td', { class: 'n' }, fmt(c.M))),
+      h('tr', null, h('td', null), h('td', null, h('b', null, 'Total heures rémunérées')), h('td', { class: 'n' }, h('b', null, fmt(c.N))))),
+    c.hse ? h('div', { class: 'blk' }, h('b', null, 'HSE (heures sup. effectives) : '), fmt(c.hse)) : null,
+    c.hspe ? h('div', { class: 'blk' }, h('b', null, 'Heures spécifiques : '), fmt(c.hspe)) : null,
+    pp ? h('div', { class: 'blk' }, h('b', null, 'Vous êtes professeur principal de : '), pp.division + ' (' + pp.niveau + ')') : null,
+    m.message.individuel && p.message ? h('div', { class: 'blk' }, h('b', null, 'Message personnel'), h('div', { class: 'msg' }, p.message)) : null,
+    m.message.signature && m.chef ? h('div', { class: 'blk', style: 'text-align:right;margin-top:24px' }, 'Le chef d\'établissement', h('br'), h('b', null, m.chef)) : null);
+}
+function imprimerFiches(liste) {
+  if (!liste.length) { toast('Aucune fiche à imprimer.'); return; }
+  const p = $('#print'); p.innerHTML = ''; liste.forEach(([i, j]) => p.append(fiche(i, j))); window.print();
+}
+function apercuFiche(i, j) { modal('Aperçu', [h('div', { style: 'border:1px solid var(--line);padding:16px;max-height:65vh;overflow:auto' }, fiche(i, j))], [['Fermer'], ['Imprimer', () => imprimerFiches([[i, j]]), 'pri']]); }
+
+/* ---------- simulation ---------- */
+function vueSimulation() {
+  const H = sim.h.map((r, i) => r.reduce((a, x, k) => a + num(x) * num(sim.w[i][k]), 0) / 36);
+  const E3 = num(sim.part), E4 = num(sim.allg), E2 = num(sim.ors);
+  const E5 = E3 - E4, E18 = H.reduce((a, b) => a + b, 0), G20 = E3 - E4;
+  const R = regles(etat);
+  const E21 = H[0] > G20 ? G20 : H[0], F22 = E21 * R.coefCpge, E23 = H[1] > G20 ? G20 : H[1], F24 = E23 * R.coefSts, E25 = H[2] > R.plafondTerm ? R.plafondTerm : H[2], F26 = E25 * R.coefTerm;
+  const G27 = E21 + E23 + E25 > E3 ? (E18 ? (F22 + F24 + F26) * E3 / E18 : 0) : F22 + F24 + F26;
+  const G28 = E18 + G27 + E4, E30 = G28 - E5 - E4;
+  const tp = (vals, max) => { const E = num(vals[0]) + num(vals[1]) > 0 ? G28 : 0; const F = E > 0 && E2 ? E / E2 : 0; const G = E > 0 ? (F < R.tpdMin || F > max ? '% interdit' : (Math.abs(F - num(vals[1])) < 0.0006 || Math.abs(E - num(vals[0])) < 0.1 ? 'OK' : 'AUTORISÉ')) : ''; return { E, F, G }; };
+  const t1 = tp(sim.tpd, R.tpdMax), t2 = tp(sim.tpa, R.tpaMax);
+  const C36 = (t1.G === 'OK' || t2.G === 'OK' || (!t1.G && !t2.G)) ? 'Rien à signaler' : (t1.G === 'AUTORISÉ' || t2.G === 'AUTORISÉ' ? 'Modifier la part de l\'ORS dans l\'établissement et/ou le poste et/ou la quotité demandée pour obtenir le résultat escompté.' : 'Revoir la quotité de temps partiel');
+  const s = (o, k, i) => h('input', { type: 'text', inputmode: 'decimal', class: 'n', value: String(i === undefined ? o[k] : o[k][i]), 'data-fid': 'sim' + k + (i ?? ''), onchange: (e) => { if (i === undefined) o[k] = e.target.value; else o[k][i] = e.target.value; rendre(true); }, style: 'width:80px' });
+  const cats = ['CPGE ou assimilé', 'STS ou assimilé', '1re ou terminale LEGT (hors EPS)', 'LP', 'Collège, 2nde, EPS en 1re/terminale'];
+  return h('div', null, h('h1', null, 'Simulation de poste'), h('p', { class: 'lead' }, 'Calcul des pondérations et HSA en fonction du service (indépendant des données de la répartition).'),
+    h('div', { class: 'card' }, h('div', { class: 'grid g4' }, h('label', { class: 'f' }, 'ORS statutaire', s(sim, 'ors')), h('label', { class: 'f' }, 'Part de l\'ORS dans l\'établissement', s(sim, 'part')), h('label', { class: 'f' }, 'Allègements de service', s(sim, 'allg')), kpi('Maximum de service après allègement', fmt(E5)))),
+    h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Heures devant élèves'), ['Période 1', 'Période 2', 'Période 3'].map((p) => h('th', null, p + ' : heures × semaines')), h('th', { class: 'n' }, 'Heures annualisées')),
+      cats.map((c, i) => h('tr', null, h('td', null, c), [0, 1, 2].map((k) => h('td', null, h('div', { class: 'row', style: 'gap:4px' }, s(sim.h, i, k), '×', s(sim.w, i, k), 'sem.'))), h('td', { class: 'n' }, fmt(H[i])))),
+      h('tr', { class: 'tot' }, h('td', null, 'Total annualisé devant élèves'), h('td', null), h('td', null), h('td', null), h('td', { class: 'n' }, fmt(E18))))),
+    h('div', { class: 'grid g4', style: 'margin-top:14px' },
+      h('div', { class: 'card' }, kpi('Pondération CPGE (× ' + fmt(R.coefCpge, 3) + ')', fmt(F22), fmt(E21) + ' h pondérées')), h('div', { class: 'card' }, kpi('Pondération STS (× ' + fmt(R.coefSts, 3) + ')', fmt(F24), fmt(E23) + ' h pondérées')),
+      h('div', { class: 'card' }, kpi('Pondération 1re/T LEGT (× ' + fmt(R.coefTerm, 3) + ')', fmt(F26), fmt(E25) + ' h (max ' + fmt(R.plafondTerm) + ')')), h('div', { class: 'card' }, kpi('Pondérations retenues', fmt(G27), 'après écrêtage éventuel'))),
+    h('div', { class: 'grid g2' }, h('div', { class: 'card' }, kpi('Total du service rémunéré', fmt(G28) + ' h', E30 > 0.0001 ? 'Nombre d\'HSA : ' + fmt(E30) : (Math.abs(E30) < 0.0001 ? 'Exactement le maximum de service' : 'Heures en dessous de l\'ORS : ' + fmt(E30)))),
+      h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Vérification des temps partiels'),
+        h('table', null, h('tr', null, h('th', null, ''), h('th', null, 'Quotité souhaitée (h)'), h('th', null, '(en %, ex. 0,8)'), h('th', null, 'Calculée'), h('th', null, 'Bilan')),
+          h('tr', null, h('td', null, 'De droit (' + fmt(R.tpdMin * 100) + '–' + fmt(R.tpdMax * 100) + ' %)'), h('td', null, s(sim.tpd, 0)), h('td', null, s(sim.tpd, 1)), h('td', null, fmt(t1.E) + ' h · ' + fmt(t1.F * 100) + ' %'), h('td', null, t1.G)),
+          h('tr', null, h('td', null, 'Sur autorisation (' + fmt(R.tpdMin * 100) + '–' + fmt(R.tpaMax * 100) + ' %)'), h('td', null, s(sim.tpa, 0)), h('td', null, s(sim.tpa, 1)), h('td', null, fmt(t2.E) + ' h · ' + fmt(t2.F * 100) + ' %'), h('td', null, t2.G))),
+        h('p', { class: 'small' }, h('b', null, 'Remarque : '), C36))));
+}
+
+/* ---------- STS Web ---------- */
+function vueSTS() {
+  const L = etat.dotations.some((d) => d.id === dotSel) ? dotSel : etat.dotations[0].id;
+  const ls = releveSTS(etat, res, L);
+  const k = { division: 'division', code: 'code', prof: 'prof' }[stsTri];
+  ls.sort((a, b) => String(a[k]).localeCompare(String(b[k]), 'fr') || String(a.division).localeCompare(String(b.division), 'fr'));
+  const cols = [['Division', 'division'], ['Code disc.', 'code'], ['Matière', 'matiere'], ['HC', 'hc'], ['Grp 1', 'g1'], ['Grp 2', 'g2'], ['Pond. max', 'pond'], ['Professeur', 'prof']];
+  return h('div', null, h('h1', null, 'Relevé pour saisie STS Web'), choixDot(),
+    h('div', { class: 'bar' }, [['division', 'Tri par division'], ['code', 'Tri par code disciplinaire'], ['prof', 'Tri par professeur']].map(([v, l]) => h('button', { class: 'chip' + (stsTri === v ? ' on' : ''), onclick: () => { stsTri = v; rendre(); } }, l)),
+      h('span', { class: 'sp' }), h('button', { class: 'btn', onclick: () => exporterCSV('STS Web', [cols.map((c) => c[0])].concat(ls.map((l) => cols.map(([, k2]) => l[k2])))) }, '⬇ Exporter pour Excel (.csv)')),
+    h('div', { class: 'tbl' }, h('table', null, h('tr', null, cols.map(([l, k2]) => h('th', { class: ['hc', 'g1', 'g2', 'pond'].includes(k2) ? 'n' : '' }, l))),
+      ls.map((l) => h('tr', null, cols.map(([, k2]) => h('td', { class: ['hc', 'g1', 'g2', 'pond'].includes(k2) ? 'n' : '' }, typeof l[k2] === 'number' ? fmt(l[k2]) : l[k2])))))));
+}
+
+/* ---------- versions, comparaison, fusion, validation, nouvelle année ---------- */
+function creerBrouillon() {
+  const nouveau = clone(etat); const a = auteur();
+  nouveau.version = { id: uid(), nom: 'Brouillon' + (a ? ' de ' + a : ''), auteur: a, date: maintenant(), statut: 'brouillon', note: '', valideePar: '', valideeLe: '', parent: etat.version.id,
+    historique: (etat.version.historique || []).concat([{ date: maintenant(), action: 'Brouillon créé à partir de « ' + etat.version.nom + ' »' + (a ? ' par ' + a : '') }]) };
+  fichierHandle = null; etat = nouveau; modifie = true; recalc(); rendre(); toast('Brouillon créé. Pensez à l\'enregistrer sous un nouveau nom.');
+}
+function vueVersions() {
+  const v = etat.version;
+  return h('div', null, h('h1', null, 'Versions & validation'),
+    h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Version ouverte'),
+      h('div', { class: 'grid g3' }, h('label', { class: 'f' }, 'Nom de la version', champ(v, 'nom', { fid: 'vnom', disabled: lecture() })), h('label', { class: 'f' }, 'Préparée par', champ(v, 'auteur', { fid: 'vaut', disabled: lecture() })),
+        h('div', null, h('div', { class: 'small muted' }, 'Statut'), v.statut === 'officielle' ? h('span', { class: 'pill ok' }, '✔ Officielle – validée par ' + v.valideePar + ' le ' + dateFr(v.valideeLe)) : h('span', { class: 'pill warn' }, 'Brouillon de travail'))),
+      h('label', { class: 'f', style: 'margin-top:10px' }, 'Note (ce qui a changé, à l\'attention de la direction…)', champ(v, 'note', { type: 'area', rows: 2, fid: 'vnote', disabled: lecture() })),
+      h('div', { class: 'bar', style: 'margin-top:12px' },
+        h('button', { class: 'btn', onclick: () => enregistrer(true) }, '💾 Enregistrer sous…'),
+        lecture() ? h('button', { class: 'btn pri', onclick: creerBrouillon }, 'Créer un brouillon à partir de cette version') : h('button', { class: 'btn pri', onclick: valider }, '✔ Valider comme version officielle (direction)'),
+        h('button', { class: 'btn', onclick: nouvelleAnnee }, '📅 Préparer l\'année suivante'))),
+    h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Comparer avec une autre version et fusionner'),
+      h('p', { class: 'muted small' }, 'Ouvrez le brouillon d\'un collègue (ou la version officielle) : les différences s\'affichent par équipe et par rubrique. Cochez ce que vous voulez reprendre, puis « Appliquer ».'),
+      h('button', { class: 'btn', onclick: () => lireFichier((d, nom) => { autre = d; autre._fichier = nom; choixFusion = {}; rendre(); }) }, '📂 Choisir le fichier à comparer…'),
+      autre ? vueComparaison() : null),
+    h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Historique'),
+      h('div', { class: 'tbl' }, h('table', null, (v.historique || []).slice().reverse().map((x) => h('tr', null, h('td', { class: 'small muted', style: 'width:150px' }, dateFr(x.date)), h('td', { class: 'small' }, x.action)))))));
+}
+function valider() {
+  const nom = h('input', { type: 'text', value: auteur() }), code = h('input', { type: 'password' });
+  const coh = coherence(etat, res).filter((c) => c.msg !== 'Saisie cohérente' || c.statut !== 'OK');
+  modal('Valider comme version officielle', [
+    h('p', null, 'La version deviendra la référence qui fait foi. Elle sera verrouillée : toute modification ultérieure se fera dans un nouveau brouillon.'),
+    coh.length ? h('div', { class: 'alerte' }, coh.length + ' équipe(s) présentent encore des incohérences (voir le tableau de bord). Vous pouvez valider quand même.') : null,
+    h('label', { class: 'f' }, 'Validée par (nom, fonction)', nom),
+    etat.meta.codeDirection ? h('label', { class: 'f', style: 'margin-top:8px' }, 'Code de validation de la direction', code) : h('p', { class: 'muted small' }, 'Aucun code de validation n\'est défini (Paramètres). Conseillé pour éviter les validations par erreur.')],
+  [['Annuler'], ['Valider', () => {
+    if (!nom.value.trim()) { alert('Indiquez qui valide.'); return false; }
+    if (etat.meta.codeDirection && empreinte('dgh:' + code.value) !== etat.meta.codeDirection) { alert('Code de validation incorrect.'); return false; }
+    const v = etat.version;
+    v.statut = 'officielle'; v.valideePar = nom.value.trim(); v.valideeLe = maintenant(); v.date = v.valideeLe;
+    if (!/officielle/i.test(v.nom)) v.nom = 'Version officielle du ' + new Date().toLocaleDateString('fr-FR');
+    v.historique.push({ date: v.valideeLe, action: 'Validée comme version officielle par ' + v.valideePar });
+    v.empreinte = empreinte(contenu(etat));
+    modifie = true; fichierHandle = null; recalc(); rendre();
+    toast('Version validée. Enregistrez-la puis diffusez le fichier « OFFICIELLE ».');
+    setTimeout(() => enregistrer(true), 300);
+  }, 'pri']]);
+}
+function nouvelleAnnee() {
+  const a = (etat.meta.annee.match(/(\d{4})\D+(\d{4})/) || []);
+  const prop = a.length ? (+a[1] + 1) + '/' + (+a[2] + 1) : '';
+  const an = h('input', { type: 'text', value: prop });
+  const opt = { garderVentil: true, garderProfsCases: true, razDot: true, razPP: true, razRem: true };
+  const cb = (k, lib) => h('label', { class: 'row small' }, h('input', { type: 'checkbox', checked: opt[k], onchange: (e) => { opt[k] = e.target.checked; } }), lib);
+  modal('Préparer l\'année suivante', [h('p', null, 'Crée un nouveau brouillon qui reprend les équipes, les professeurs, les matières et la structure. Vous mettrez ensuite à jour les collègues (arrivées, départs, ORS), les équipes, les matières et la nouvelle DGH.'),
+    h('label', { class: 'f' }, 'Nouvelle année scolaire', an), h('div', { class: 'list', style: 'margin-top:10px' },
+      cb('garderVentil', 'Garder la ventilation des heures (lignes, divisions, matières, heures)'), cb('garderProfsCases', 'Garder les professeurs affectés dans la ventilation'),
+      cb('razDot', 'Remettre à zéro la dotation (nouvelle DGH à saisir)'), cb('razPP', 'Vider les professeurs principaux'), cb('razRem', 'Vider les remarques et messages individuels'))],
+  [['Annuler'], ['Créer le brouillon', () => {
+    const n = clone(etat);
+    n.meta.annee = an.value.trim();
+    n.equipes.forEach((ed) => {
+      if (!opt.garderVentil) ed.blocs = [{ niveau: '', cells: Array.from({ length: 10 }, nouvelleCellule) }];
+      else if (!opt.garderProfsCases) ed.blocs.forEach((b) => b.cells.forEach((c) => { c.prof = ''; }));
+      if (opt.razRem) { ed.remarque = ''; ed.profs.forEach((p) => { p.remarque = ''; p.message = ''; }); }
+    });
+    if (opt.razDot) n.dotations.forEach((d) => { d.hp = 0; d.hsa = 0; d.imp = 0; d.hspe.forEach((x) => { x.nombre = 0; }); d.hse.forEach((x) => { x.nombre = 0; }); });
+    if (opt.razPP) n.principaux = [];
+    n.version = { id: uid(), nom: 'Préparation ' + n.meta.annee, auteur: auteur(), date: maintenant(), statut: 'brouillon', note: '', valideePar: '', valideeLe: '', parent: etat.version.id, historique: [{ date: maintenant(), action: 'Année ' + n.meta.annee + ' préparée à partir de « ' + etat.version.nom + ' » (' + etat.meta.annee + ')' }] };
+    fichierHandle = null; etat = n; modifie = true; recalc(); vue = 'accueil'; rendre(); toast('Brouillon ' + n.meta.annee + ' créé. Pensez à l\'enregistrer.');
+  }, 'pri']]);
+}
+/* comparaison */
+function sections(e) {
+  const s = {};
+  s['Paramètres et dotations'] = { meta: Object.assign({}, e.meta), dotations: e.dotations };
+  s['Structure'] = e.niveaux; s['Matières'] = e.matieres; s['Professeurs principaux'] = e.principaux.filter((p) => p.prof);
+  e.equipes.forEach((ed) => { s['Équipe · ' + ed.nom] = ed; });
+  return s;
+}
+function diffEquipe(a, b) {
+  const out = [];
+  if (!a) return ['Équipe absente de votre version'];
+  if (!b) return ['Équipe absente de l\'autre version'];
+  const pa = new Map(a.profs.map((p) => [cle(p.nom), p])), pb = new Map(b.profs.map((p) => [cle(p.nom), p]));
+  pb.forEach((p, k) => { if (!pa.has(k)) out.push('+ professeur ' + p.nom); });
+  pa.forEach((p, k) => { if (!pb.has(k)) out.push('− professeur ' + p.nom); else if (JSON.stringify(p) !== JSON.stringify(pb.get(k))) {
+    const q = pb.get(k); const ch = [];
+    if (p.ors !== q.ors) ch.push('ORS ' + fmt(p.ors) + '→' + fmt(q.ors)); if (p.tp !== q.tp) ch.push('temps partiel ' + (p.tp || '—') + '→' + (q.tp || '—'));
+    ['parts', 'allg', 'imp', 'hse', 'hspe', 'is'].forEach((f) => DOTS.forEach((L) => { if (String(p[f][L] ?? '') !== String(q[f][L] ?? '')) ch.push(f + (L !== 'A' ? ' ' + L : '') + ' ' + (p[f][L] ?? '—') + '→' + (q[f][L] ?? '—')); }));
+    if (p.remarque !== q.remarque || p.message !== q.message) ch.push('remarque/message');
+    out.push('≈ ' + p.nom + ' : ' + ch.join(', '));
+  } });
+  const n = Math.max(a.blocs.length, b.blocs.length);
+  for (let i = 0; i < n; i++) {
+    const x = a.blocs[i], y = b.blocs[i];
+    if (!x) { out.push('+ ligne ' + (i + 1) + ' (' + (y.niveau || '?') + ')'); continue; }
+    if (!y) { out.push('− ligne ' + (i + 1) + ' (' + (x.niveau || '?') + ')'); continue; }
+    if (x.niveau !== y.niveau) out.push('ligne ' + (i + 1) + ' : niveau ' + (x.niveau || '—') + '→' + (y.niveau || '—'));
+    const m = Math.max(x.cells.length, y.cells.length);
+    for (let j = 0; j < m; j++) {
+      const c = x.cells[j] || nouvelleCellule(), d = y.cells[j] || nouvelleCellule();
+      const ch = ['division', 'prof', 'matiere', 'hce', 'g1', 'g2', 'pond', 'code'].filter((k) => String(c[k] ?? '') !== String(d[k] ?? '')).map((k) => k + ' ' + (c[k] || '—') + '→' + (d[k] || '—'));
+      if (ch.length) out.push((y.niveau || x.niveau || 'ligne ' + (i + 1)) + ' ' + (d.division || c.division || 'col. ' + (j + 1)) + ' : ' + ch.join(', '));
+    }
+  }
+  if ((a.remarque || '') !== (b.remarque || '')) out.push('remarque de l\'équipe');
+  return out;
+}
+function vueComparaison() {
+  const A = sections(etat), B = sections(autre);
+  const cles = [...new Set(Object.keys(A).concat(Object.keys(B)))];
+  const diffs = cles.filter((k) => JSON.stringify(A[k] ?? null) !== JSON.stringify(B[k] ?? null));
+  const va = autre.version;
+  return h('div', { style: 'margin-top:14px' },
+    h('div', { class: 'info' }, 'Comparé avec : ', h('b', null, va.nom), ' (' + (va.statut === 'officielle' ? 'officielle' : 'brouillon') + (va.auteur ? ', ' + va.auteur : '') + ', ' + dateFr(va.date) + ')', va.note ? h('div', { class: 'small' }, 'Note : ' + va.note) : null,
+      autre.meta.annee !== etat.meta.annee ? h('div', { class: 'neg' }, 'Attention : année différente (' + autre.meta.annee + ').') : null),
+    !diffs.length ? h('p', null, h('span', { class: 'pill ok' }, 'Les deux versions sont identiques.')) : h('div', null,
+      h('div', { class: 'bar' }, h('b', null, diffs.length + ' rubrique(s) différente(s)'), h('span', { class: 'sp' }),
+        h('button', { class: 'btn sm', onclick: () => { diffs.forEach((k) => { choixFusion[k] = true; }); rendre(true); } }, 'Tout cocher'), h('button', { class: 'btn sm', onclick: () => { choixFusion = {}; rendre(true); } }, 'Tout décocher')),
+      h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Reprendre'), h('th', null, 'Rubrique'), h('th', null, 'Différences (votre version → l\'autre)')),
+        diffs.map((k) => {
+          let det = [];
+          if (k.startsWith('Équipe · ')) det = diffEquipe(A[k], B[k]);
+          else if (!A[k]) det = ['absente de votre version']; else if (!B[k]) det = ['absente de l\'autre version'];
+          else if (k === 'Paramètres et dotations') { (etat.dotations || []).forEach((d) => { const o = (autre.dotations || []).find((x) => x.id === d.id); if (o && (o.hp !== d.hp || o.hsa !== d.hsa)) det.push('Dotation ' + d.id + ' : ' + fmt(d.hp) + ' + ' + fmt(d.hsa) + ' → ' + fmt(o.hp) + ' + ' + fmt(o.hsa)); }); if (!det.length) det = ['paramètres modifiés']; }
+          else det = ['contenu modifié'];
+          return h('tr', null, h('td', null, h('input', { type: 'checkbox', checked: !!choixFusion[k], onchange: (e) => { choixFusion[k] = e.target.checked; } })), h('td', { style: 'white-space:nowrap' }, k),
+            h('td', { class: 'small' }, det.slice(0, 12).map((x) => h('div', { class: x.startsWith('+') ? 'pos' : x.startsWith('−') ? 'neg' : '' }, x)), det.length > 12 ? h('div', { class: 'muted' }, '+ ' + (det.length - 12) + ' autre(s)') : null));
+        }))),
+      h('div', { class: 'bar', style: 'margin-top:10px' }, h('button', { class: 'btn pri', disabled: lecture(), onclick: () => appliquerFusion(A, B) }, 'Appliquer : reprendre les rubriques cochées de l\'autre version'),
+        lecture() ? h('span', { class: 'muted small' }, 'Créez d\'abord un brouillon (la version officielle est verrouillée).') : null)));
+}
+function appliquerFusion(A, B) {
+  const ks = Object.keys(choixFusion).filter((k) => choixFusion[k]);
+  if (!ks.length) { toast('Cochez au moins une rubrique.'); return; }
+  change(() => {
+    ks.forEach((k) => {
+      if (k === 'Paramètres et dotations') { const cd = etat.meta.codeDirection; etat.meta = clone(B[k].meta); if (cd) etat.meta.codeDirection = cd; etat.dotations = clone(B[k].dotations); }
+      else if (k === 'Structure') etat.niveaux = clone(autre.niveaux);
+      else if (k === 'Matières') etat.matieres = clone(autre.matieres);
+      else if (k === 'Professeurs principaux') etat.principaux = clone(autre.principaux);
+      else if (k.startsWith('Équipe · ')) {
+        const nom = k.slice(9); const i = etat.equipes.findIndex((e) => e.nom === nom); const o = autre.equipes.find((e) => e.nom === nom);
+        if (o && i >= 0) etat.equipes[i] = clone(o); else if (o) etat.equipes.push(clone(o)); else if (i >= 0) etat.equipes.splice(i, 1);
+      }
+    });
+    etat.equipes.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+    etat.version.historique.push({ date: maintenant(), action: 'Fusion depuis « ' + autre.version.nom + ' »' + (autre.version.auteur ? ' (' + autre.version.auteur + ')' : '') + ' : ' + ks.join(', ') });
+    choixFusion = {};
+  });
+  toast(ks.length + ' rubrique(s) reprise(s). Enregistrez votre version.');
+}
+
+/* ---------- démarrage ---------- */
+window.addEventListener('beforeunload', (e) => { if (modifie) { e.preventDefault(); e.returnValue = ''; } });
+document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); enregistrer(); } });
+appliquerPrefs();
+rendre();
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && document.querySelector('link[rel=manifest]')) {
+  navigator.serviceWorker.register('sw.js').then((r) => {
+    r.addEventListener('updatefound', () => { const w = r.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) toast('Une mise à jour de l\'application est prête : elle sera utilisée au prochain lancement.'); }); });
+  }).catch(() => { /* hors ligne ou non hébergé */ });
+}
+</script>
+</body></html>

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mode d'emploi – Répartition DGH</title>
+<style>
+:root{--ink:#1d2433;--ink2:#5a6478;--line:#e3e6ec;--acc:#2f5bd3;--acc-soft:#e8eefc;--warn-soft:#fff3df;--ok-soft:#e5f5ec}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--ink);background:#f5f6f8}
+.page{max-width:860px;margin:0 auto;background:#fff;padding:40px 56px 60px;min-height:100vh}
+h1{font-size:28px;margin:0 0 4px} .sous{color:var(--ink2);margin:0 0 28px}
+h2{font-size:20px;margin:38px 0 10px;padding-top:14px;border-top:1px solid var(--line);color:var(--acc)}
+h3{font-size:16px;margin:22px 0 6px}
+p,li{margin:6px 0} ol,ul{padding-left:22px}
+.btn{display:inline-block;border:1px solid #cfd4dd;border-radius:6px;padding:0 7px;font-size:13px;background:#fafbfc;white-space:nowrap;font-weight:600}
+.cadre{border-radius:10px;padding:12px 16px;margin:14px 0}
+.info{background:var(--acc-soft)} .attention{background:var(--warn-soft)} .ok{background:var(--ok-soft)}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left;vertical-align:top}
+th{background:#f7f8fa}
+pre{background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:12px;font-size:13px;line-height:1.45;overflow:auto}
+.sommaire{columns:2;font-size:14px} .sommaire a{color:var(--ink);text-decoration:none} .sommaire a:hover{color:var(--acc)}
+.etapes{counter-reset:e;list-style:none;padding:0}
+.etapes>li{counter-increment:e;position:relative;padding-left:38px;margin:10px 0}
+.etapes>li::before{content:counter(e);position:absolute;left:0;top:0;width:26px;height:26px;border-radius:50%;background:var(--acc);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:13px}
+.imprimer{position:fixed;top:16px;right:16px;background:var(--acc);color:#fff;border:0;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}
+@media print{body{background:#fff}.page{padding:0;max-width:none}.imprimer{display:none}h2{break-before:auto}h2,h3{break-after:avoid}table,.cadre,pre{break-inside:avoid}@page{margin:15mm}}
+</style></head>
+<body><button class="imprimer" onclick="window.print()">🖨 Imprimer / PDF</button>
+<div class="page">
+
+<h1>Répartition de la DGH</h1>
+<p class="sous">Mode d'emploi de l'application <b>Répartition DGH</b>, à l'usage de l'équipe de direction et des collègues qui participent à la répartition.</p>
+
+<div class="sommaire">
+<ol>
+<li><a href="#avant">Avant de commencer</a></li>
+<li><a href="#installer">Installer l'application</a></li>
+<li><a href="#onedrive">Le dossier OneDrive</a></li>
+<li><a href="#ouvrir">Ouvrir et enregistrer</a></li>
+<li><a href="#brouillon">Travailler sur son brouillon</a></li>
+<li><a href="#ventil">Ventiler les heures d'une équipe</a></li>
+<li><a href="#profs">Gérer les professeurs</a></li>
+<li><a href="#bilans">Bilans : dotation, TRM, récapitulatif</a></li>
+<li><a href="#fiches">Fiches de poste et autres documents</a></li>
+<li><a href="#direction">Pour la direction : fusionner et valider</a></li>
+<li><a href="#annee">Préparer une nouvelle année</a></li>
+<li><a href="#faq">Questions fréquentes</a></li>
+</ol>
+</div>
+
+<h2 id="avant">1. Avant de commencer</h2>
+<ul>
+<li>L'application fonctionne sur <b>Mac et PC</b>, dans <b>Microsoft Edge ou Google Chrome</b> (conseillés). Safari et Firefox marchent aussi, mais les fichiers arrivent alors dans « Téléchargements » et l'application ne peut pas être installée.</li>
+<li>Deux façons de la lancer :
+  <ul>
+  <li><b>l'application installée</b> (conseillé) : une icône « Répartition DGH » dans le Dock ou le menu Démarrer, une fenêtre à elle, et elle marche sans connexion ;</li>
+  <li><b>le fichier Repartition-DGH.html</b> du dossier OneDrive, ouvert dans le navigateur, si l'installation n'est pas possible.</li>
+  </ul>Les deux sont identiques et ouvrent les mêmes fichiers.</li>
+<li><b>Aucune donnée n'est envoyée sur internet.</b> Même l'application installée n'envoie rien : seul le programme vient d'internet, vos données restent dans vos fichiers.</li>
+<li>Chaque version de la répartition est un fichier <b>.dgh.json</b>. Il contient les noms et les services des collègues : on ne le diffuse qu'aux personnes concernées.</li>
+</ul>
+
+<h2 id="installer">2. Installer l'application</h2>
+<ol class="etapes">
+<li>Dans Edge ou Chrome, ouvrez l'<b>adresse de l'application</b> communiquée par la direction.</li>
+<li>Cliquez sur <span class="btn">⤓ Installer</span> sur l'écran d'accueil de l'application, ou sur l'icône d'installation à droite de la barre d'adresse.</li>
+<li>Confirmez. L'application s'ouvre dans sa propre fenêtre et apparaît dans le <b>Launchpad / Dock</b> (Mac) ou le <b>menu Démarrer</b> (PC). Vous pouvez l'épingler à la barre des tâches.</li>
+</ol>
+<p>Ensuite, lancez-la comme n'importe quel logiciel, avec ou sans connexion. Aucun droit administrateur n'est nécessaire.</p>
+<div class="cadre info">💡 <b>Mises à jour automatiques.</b> Quand une nouvelle version de l'application est mise en ligne, elle se télécharge toute seule ; un message l'indique, et elle s'applique au lancement suivant.</div>
+<div class="cadre info">💡 <b>Désinstaller</b> : dans l'application, menu <b>⋮</b> en haut à droite de la fenêtre › <i>Désinstaller</i>. Vos fichiers .dgh.json ne sont pas touchés.</div>
+
+<h2 id="onedrive">3. Le dossier OneDrive de l'établissement</h2>
+<p>La direction partage un dossier par année scolaire :</p>
+<pre>DGH 2027-2028/
+├── Repartition-DGH.html        ← l'application, version fichier
+├── Mode-d-emploi.html          ← ce document
+├── OFFICIELLE/                 ← la version qui fait foi (seule la direction y écrit)
+├── Brouillons/                 ← un fichier par personne
+└── Archives/                   ← anciennes versions officielles</pre>
+
+<h3>Installation, une seule fois</h3>
+<ol class="etapes">
+<li>Installez l'application <b>OneDrive</b> et connectez-vous avec votre compte de l'établissement. Elle est souvent déjà présente sur les PC ; sur Mac, elle s'installe depuis l'App Store.</li>
+<li>Ouvrez le lien de partage reçu de la direction, puis cliquez sur <span class="btn">Ajouter un raccourci à Mon OneDrive</span>.</li>
+<li>Le dossier apparaît maintenant dans le <b>Finder</b> (Mac) ou l'<b>Explorateur de fichiers</b> (PC), dans OneDrive. C'est depuis là qu'on travaille.</li>
+</ol>
+<div class="cadre attention">⚠ Ne lancez pas l'application depuis OneDrive dans le navigateur (le site web) : il affiche ou télécharge le fichier, mais ne lance pas l'application. Passez toujours par le dossier sur votre ordinateur.</div>
+
+<h2 id="ouvrir">4. Ouvrir, enregistrer, se repérer</h2>
+<ol class="etapes">
+<li>Lancez l'application (ou double-cliquez sur <b>Repartition-DGH.html</b> ; si un autre programme s'ouvre : clic droit › <i>Ouvrir avec</i> › Edge ou Chrome).</li>
+<li>Cliquez sur <span class="btn">📂 Ouvrir une version</span> et choisissez un fichier, par exemple celui du dossier <b>OFFICIELLE</b>. Les fois suivantes, il apparaît dans les <b>Fichiers récents</b> de l'écran d'accueil : un clic suffit.</li>
+<li>Pour enregistrer : bouton <span class="btn">💾 Enregistrer</span> en haut à gauche (il devient bleu quand il y a des changements), ou <b>Ctrl + S</b> (PC) / <b>Cmd + S</b> (Mac).</li>
+</ol>
+<p>Le cadre en haut à gauche indique en permanence le <b>nom de la version</b>, son <b>statut</b> (🔒 Version officielle ou ✎ Brouillon de travail) et s'il reste des <b>modifications non enregistrées</b>.</p>
+<h3>Le menu : les étapes du travail</h3>
+<p>Le menu de gauche suit l'ordre dans lequel on prépare la répartition. Chaque étape a un voyant :</p>
+<table><tr><th>Voyant</th><th>Signification</th></tr>
+<tr><td><b style="color:#1f8a4c">✓ vert</b></td><td>Étape faite, rien à signaler.</td></tr>
+<tr><td><b style="color:#e39a1a">● orange</b></td><td>À revoir : dépassement de dotation, niveau sans division, équipes incohérentes (le nombre d'équipes concernées s'affiche).</td></tr>
+<tr><td><b>○ numéro</b></td><td>Pas encore fait.</td></tr></table>
+<ol>
+<li><b>Établissement et règles</b> : nom, année, messages des fiches de poste, <b>règles de calcul</b>, taux, dotations, code direction.</li>
+<li><b>Niveaux et divisions</b> : la structure de l'année.</li>
+<li><b>Matières</b>.</li>
+<li><b>Dotation</b> : la DGH reçue et son bilan.</li>
+<li><b>Équipes et professeurs</b> : la ventilation des heures et les services.</li>
+<li><b>Fiches de poste</b>.</li>
+<li><b>Versions et validation</b> : note, comparaison, validation officielle.</li>
+</ol>
+<p>En bas de chaque étape, les boutons <span class="btn">← étape précédente</span> et <span class="btn">étape suivante →</span> permettent d'avancer dans l'ordre. Le <b>Tableau de bord</b> résume l'avancement et propose <span class="btn">Continuer : …</span> vers la prochaine étape à faire. Les rubriques <b>Résultats</b> (TRM, récapitulatif, équipes pédagogiques, professeurs principaux) et <b>Outils</b> (simulation, relevé STS Web) se consultent à tout moment.</p>
+<h3>Les règles de calcul</h3>
+<p>Dans <b>Établissement et règles</b>, le cadre <b>Règles de calcul</b> rassemble ce qui était figé dans Ventil'Ho : coefficients de pondération (cycle terminal 0,1 avec un plafond de 10 h, STS 0,25, CPGE 0,5, REP+ 0,1), quotités de temps partiel, tolérance. Les valeurs de départ sont celles de Ventil'Ho. Une règle modifiée apparaît en orange avec sa valeur d'origine, et le bouton <span class="btn">↺ Revenir aux valeurs Ventil'Ho</span> annule tout.</p>
+<p>Les règles sont <b>enregistrées dans le fichier</b> : tout le monde travaille donc avec celles de la version officielle. Seule la direction devrait les changer.</p>
+<h3>Les préférences</h3>
+<p>Menu <b>Préférences</b>, en bas à gauche : votre nom, la <b>taille du texte</b>, des tableaux plus compacts, l'affichage des fichiers récents. Ces réglages ne valent que pour votre ordinateur.</p>
+<div class="cadre info">💡 L'application garde une copie de secours de votre dernier travail. Si l'ordinateur s'éteint avant l'enregistrement, rouvrez l'application : un bouton <span class="btn">La récupérer</span> s'affiche.</div>
+
+<h2 id="brouillon">5. Travailler sur son brouillon</h2>
+<p>La version officielle est <b>verrouillée</b> : on peut la consulter, mais pas la modifier. Pour proposer des changements :</p>
+<ol class="etapes">
+<li>Ouvrez la version du dossier <b>OFFICIELLE</b>.</li>
+<li>Cliquez sur <span class="btn">Créer un brouillon à partir de cette version</span>. La première fois, l'application vous demande votre nom.</li>
+<li>Faites vos modifications : équipes, professeurs, heures…</li>
+<li>Enregistrez dans le dossier <b>Brouillons</b>. Le nom du fichier contient automatiquement votre nom.</li>
+<li>Dans <b>Versions et validation</b>, remplissez la <b>note</b> pour expliquer à la direction ce que vous avez changé, puis enregistrez à nouveau.</li>
+<li>Prévenez la direction que votre brouillon est prêt.</li>
+</ol>
+<div class="cadre attention">⚠ <b>Un fichier par personne.</b> N'ouvrez pas le brouillon d'un collègue pour le modifier : si deux personnes enregistrent le même fichier, OneDrive crée des copies en double.</div>
+
+<h2 id="ventil">6. Ventiler les heures d'une équipe</h2>
+<p>Menu <b>Équipes et professeurs</b>. Choisissez l'équipe dans la liste en haut, puis l'onglet <b>Ventilation des heures</b>.</p>
+<ul>
+<li><b>Une « Ligne » = un niveau</b> (2nde LEGT, Term BP…). Choisissez le niveau dans la liste en haut du bloc.</li>
+<li><b>Une colonne = une division ou un groupe</b>, avec :
+  <ul>
+  <li>le professeur, choisi parmi ceux de l'équipe ;</li>
+  <li>la matière ;</li>
+  <li>les heures en classe entière et en groupes (deux cases de groupes) ;</li>
+  <li>la pondération éventuelle : cycle terminal LGT, STS ou CPGE ;</li>
+  <li>le code discipline.</li>
+  </ul></li>
+<li>Les totaux se recalculent dès que vous quittez une case (touche Tab ou clic ailleurs).</li>
+<li>Boutons de chaque ligne :
+  <ul>
+  <li><span class="btn">+ colonne</span> si plus de 10 divisions ;</li>
+  <li><span class="btn">Dupliquer</span> pour recopier une ligne ;</li>
+  <li><span class="btn">↑</span> pour la remonter ;</li>
+  <li><span class="btn">✕</span> pour la supprimer.</li>
+  </ul></li>
+<li><span class="btn">+ Ajouter une ligne (niveau)</span> en bas de page.</li>
+</ul>
+<div class="cadre info">💡 Un professeur n'apparaît dans la liste de la ventilation que s'il a d'abord été ajouté dans l'onglet <b>Professeurs</b> de l'équipe. Une valeur suivie de ⚠ dans une liste n'existe plus dans les données de l'année (division renommée, professeur parti…) : corrigez-la.</div>
+
+<h2 id="profs">7. Gérer les professeurs</h2>
+<h3>Ajouter un professeur</h3>
+<ol class="etapes">
+<li>Dans l'équipe, onglet <b>Professeurs</b>, cliquez sur <span class="btn">+ Ajouter un professeur</span>.</li>
+<li>Tapez le nom sous la forme <b>NOM Prénom</b>. Les noms déjà connus dans d'autres équipes sont proposés.</li>
+<li>Indiquez son ORS (18 par défaut), puis cliquez sur <span class="btn">Ajouter</span>.</li>
+</ol>
+<p>Un professeur qui enseigne dans <b>deux disciplines</b> figure dans les deux équipes, avec dans chacune la part de son service qui y est prévue. Pour l'ajouter dans une seconde équipe : menu <span class="btn">⋯</span> › <i>Ajouter aussi dans une autre équipe</i>.</p>
+
+<h3>Les colonnes</h3>
+<table>
+<tr><th>Colonne</th><th>À saisir</th></tr>
+<tr><td>Nom</td><td>Le modifier met aussi à jour la ventilation et la liste des professeurs principaux.</td></tr>
+<tr><td>ORS</td><td>Obligation réglementaire de service (18, 15, 20…).</td></tr>
+<tr><td>Tps partiel</td><td><b>TPD</b> (de droit) ou <b>TPA</b> (sur autorisation).</td></tr>
+<tr><td>Part ORS</td><td>Heures de son service prévues dans cette dotation, ou <b>X</b> si la part est variable.</td></tr>
+<tr><td>Allèg. + h div.</td><td>Allégements et heures diverses (AS, minorations…).</td></tr>
+<tr><td>IMP · IS · HSE · H. spé.</td><td>Taux d'IMP, indemnité de sujétion, HSE, heures spécifiques (documentation, chef de travaux…).</td></tr>
+<tr><td>Remarque / Message fiche</td><td>La remarque est interne ; le message peut figurer sur la fiche de poste (réglage dans <i>Établissement et règles</i>).</td></tr>
+</table>
+<p>Les colonnes en gris sont calculées : heures élèves, pondérations, <b>vérification</b>, HSA et total rémunéré. La vérification affiche :</p>
+<ul>
+<li><b>OK</b> : le service est complet ;</li>
+<li><b>un nombre négatif</b> : il manque des heures par rapport à la part d'ORS prévue ;</li>
+<li><b>Temps partiel!</b> ou <b>HUM</b> : la quotité du temps partiel est à revoir.</li>
+</ul>
+
+<h3>Autres actions (menu ⋯ en bout de ligne)</h3>
+<ul>
+<li><b>Fiche de poste</b> : imprime la fiche de ce professeur.</li>
+<li><b>Monter</b> : change l'ordre dans la liste.</li>
+<li><b>Changer d'équipe</b> : déplace le professeur. Ses heures dans l'ancienne équipe sont libérées et restent à réattribuer.</li>
+<li><b>Supprimer</b> : retire le professeur. Ses heures restent dans la ventilation, sans professeur.</li>
+</ul>
+
+<h2 id="bilans">8. Bilans : dotation, TRM, récapitulatif</h2>
+<table>
+<tr><th>Menu</th><th>Contenu</th></tr>
+<tr><td>Tableau de bord</td><td>Soldes de la dotation et contrôle de cohérence de chaque équipe : niveaux ou divisions inconnus, heures sans professeur, services incomplets. Le bouton <span class="btn">Ouvrir</span> mène à l'équipe concernée.</td></tr>
+<tr><td>Dotation</td><td>Saisie de la DGH reçue (heures postes, HSA, IMP, heures spécifiques, HSE) et bilan prévisionnel et réel, avec les soldes et le commentaire automatique.</td></tr>
+<tr><td>Équipes › Bilan</td><td>Bilan de l'équipe, prévisionnel et réalisé, comme en bas des feuilles Ventil'Ho.</td></tr>
+<tr><td>TRM</td><td>Tableau de répartition des moyens par niveau et par discipline. Exports <span class="btn">⬇ Excel (.csv)</span> et <span class="btn">🖨 PDF</span>.</td></tr>
+<tr><td>Récapitulatif</td><td>Tous les professeurs, par équipe ou par ordre alphabétique, avec le bilan par équipe et les soldes.</td></tr>
+<tr><td>Équipes pédagogiques</td><td>Pour chaque division : matières, professeurs, heures et professeur principal.</td></tr>
+</table>
+<p>Tous les bilans se mettent à jour en direct : il n'y a plus de bouton « actualiser ».</p>
+
+<h2 id="fiches">9. Fiches de poste et autres documents</h2>
+<ul>
+<li><b>Fiches de poste</b> : une fiche, celles d'une équipe, ou toutes (par ordre alphabétique ou par équipe). Pour obtenir un PDF, cliquez sur imprimer et choisissez l'imprimante <b>« Enregistrer au format PDF »</b>. Le message général, les messages individuels et la signature se règlent dans <b>Paramètres</b>.</li>
+<li><b>Professeurs principaux</b> : un professeur par division, choisi dans la liste.</li>
+<li><b>Simulation de poste</b> : calcule les pondérations, les HSA et vérifie les temps partiels pour un service fictif. La simulation ne modifie pas la répartition.</li>
+<li><b>Relevé STS Web</b> : tableau prêt pour la saisie STS, trié par division, par code ou par professeur, et exportable.</li>
+</ul>
+
+<h2 id="direction">10. Pour la direction : fusionner et valider</h2>
+<h3>Reprendre le travail des collègues</h3>
+<ol class="etapes">
+<li>Ouvrez la version officielle, puis cliquez sur <span class="btn">Créer un brouillon</span>. Vous pouvez aussi ouvrir votre propre brouillon.</li>
+<li>Menu <b>Versions et validation</b> › <span class="btn">Choisir le fichier à comparer…</span> › choisissez le brouillon d'un collègue dans <b>Brouillons</b>.</li>
+<li>Les différences s'affichent <b>par rubrique</b> : chaque équipe, la structure, les matières, les paramètres, les professeurs principaux. Le détail précise les professeurs ajoutés (+), retirés (−) ou modifiés (≈) et les cases de ventilation changées.</li>
+<li>Cochez les rubriques à reprendre, puis cliquez sur <span class="btn">Appliquer</span>. L'historique garde la trace de la fusion.</li>
+<li>Recommencez avec le brouillon suivant.</li>
+</ol>
+<div class="cadre info">💡 La reprise se fait <b>équipe par équipe</b>. Le plus simple est de répartir le travail pour que deux collègues ne modifient pas la même équipe.</div>
+
+<h3>Valider la version officielle</h3>
+<ol class="etapes">
+<li>Vérifiez le <b>Tableau de bord</b> : soldes et cohérence.</li>
+<li><b>Versions et validation</b> › <span class="btn">✔ Valider comme version officielle</span>. Indiquez votre nom et, s'il existe, le code de validation.</li>
+<li>Enregistrez le fichier « … OFFICIELLE … » dans le dossier <b>OFFICIELLE</b>, après avoir déplacé l'ancienne dans <b>Archives</b>.</li>
+</ol>
+<ul>
+<li><b>Code de validation</b> (<i>Établissement et règles</i>) : il évite qu'un brouillon soit validé par erreur. La vraie protection reste le droit d'écriture sur le dossier OneDrive <b>OFFICIELLE</b>, réservé à la direction.</li>
+<li>Si une version officielle est modifiée en dehors de l'application, un avertissement s'affiche à son ouverture.</li>
+<li>OneDrive garde un <b>historique des versions</b> : clic droit sur un fichier › <i>Historique des versions</i> pour revenir en arrière.</li>
+</ul>
+
+<h2 id="annee">11. Préparer une nouvelle année</h2>
+<ol class="etapes">
+<li>Ouvrez la dernière version officielle, puis <b>Versions et validation</b> › <span class="btn">📅 Préparer l'année suivante</span>.</li>
+<li>Choisissez ce que vous gardez : la ventilation, les professeurs affectés dans les cases. Choisissez aussi ce que vous videz : la dotation, les professeurs principaux, les remarques.</li>
+<li>Un brouillon de la nouvelle année est créé. Mettez à jour, dans cet ordre :
+  <ul>
+  <li><b>Niveaux et divisions</b> : niveaux, divisions et groupes. Un renommage est reporté partout.</li>
+  <li><b>Matières</b> : ajouts et renommages.</li>
+  <li><b>Équipes et professeurs</b> : équipes créées ou supprimées, collègues arrivés ou partis, ORS, temps partiels.</li>
+  <li><b>Dotation</b> : la nouvelle DGH.</li>
+  <li><b>Établissement et règles</b> : année, message de la fiche de poste, taux des indemnités, règles de calcul si elles ont changé.</li>
+  </ul></li>
+<li>Créez le dossier OneDrive de la nouvelle année, enregistrez-y la version, puis suivez le circuit habituel : brouillons, fusion, validation.</li>
+</ol>
+
+<h2 id="faq">12. Questions fréquentes</h2>
+<table>
+<tr><th>Problème</th><th>Solution</th></tr>
+<tr><td>Quand j'ouvre le fichier, je vois du code ou un téléchargement.</td><td>Vous êtes sur OneDrive dans le navigateur. Ouvrez le fichier depuis le dossier OneDrive de votre ordinateur (Finder ou Explorateur), avec Edge ou Chrome.</td></tr>
+<tr><td>Je ne peux rien modifier, les cases sont grisées.</td><td>C'est la version officielle, verrouillée. Cliquez sur <span class="btn">Créer un brouillon</span>.</td></tr>
+<tr><td>Mon enregistrement est dans « Téléchargements ».</td><td>Avec Safari ou Firefox, c'est normal : déplacez le fichier dans le dossier <b>Brouillons</b>. Avec Edge ou Chrome, l'enregistrement va directement au bon endroit.</td></tr>
+<tr><td>Un professeur n'apparaît pas dans la liste de la ventilation.</td><td>Ajoutez-le d'abord dans l'onglet <b>Professeurs</b> de cette équipe.</td></tr>
+<tr><td>« Vérification : NON » sur une équipe.</td><td>Allez dans l'onglet <b>Bilan</b> de l'équipe : la liste « Points d'attention » indique les services incomplets et les heures non attribuées.</td></tr>
+<tr><td>Un fichier « …-NOM-DU-PC.json » est apparu.</td><td>Deux enregistrements simultanés du même fichier : OneDrive a gardé les deux. Comparez-les dans <b>Versions et validation</b> et supprimez le doublon.</td></tr>
+<tr><td>J'ai fermé sans enregistrer.</td><td>Rouvrez l'application sur le même ordinateur et dans le même navigateur, puis cliquez sur <span class="btn">La récupérer</span>.</td></tr>
+</table>
+
+</div></body></html>
