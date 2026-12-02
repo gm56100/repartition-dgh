@@ -61,7 +61,7 @@ pre{background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:12
 
 <h2 id="installer">2. Installer l'application</h2>
 <ol class="etapes">
-<li>Dans Edge ou Chrome, ouvrez l'<b>adresse de l'application</b> communiquée par la direction.</li>
+<li>Dans Edge ou Chrome, ouvrez l'adresse de l'application :<br><b><a href="https://gm56100.github.io/repartition-dgh/">https://gm56100.github.io/repartition-dgh/</a></b></li>
 <li>Cliquez sur <span class="btn">⤓ Installer</span> sur l'écran d'accueil de l'application, ou sur l'icône d'installation à droite de la barre d'adresse.</li>
 <li>Confirmez. L'application s'ouvre dans sa propre fenêtre et apparaît dans le <b>Launchpad / Dock</b> (Mac) ou le <b>menu Démarrer</b> (PC). Vous pouvez l'épingler à la barre des tâches.</li>
 </ol>
@@ -179,12 +179,12 @@ pre{background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:12
 <li><b>Temps partiel!</b> ou <b>HUM</b> : la quotité du temps partiel est à revoir.</li>
 </ul>
 
-<h3>Autres actions (menu ⋯ en bout de ligne)</h3>
+<h3>Autres actions (bouton 🗑 et menu ⋯ en bout de ligne)</h3>
 <ul>
 <li><b>Fiche de poste</b> : imprime la fiche de ce professeur.</li>
 <li><b>Monter</b> : change l'ordre dans la liste.</li>
 <li><b>Changer d'équipe</b> : déplace le professeur. Ses heures dans l'ancienne équipe sont libérées et restent à réattribuer.</li>
-<li><b>Supprimer</b> : retire le professeur. Ses heures restent dans la ventilation, sans professeur.</li>
+<li><b>Supprimer</b> (bouton 🗑, ou menu ⋯ › Supprimer) : une fenêtre demande confirmation, puis le professeur est retiré. Ses heures restent dans la ventilation, sans professeur. Impossible sur une version officielle : créez d'abord un brouillon.</li>
 </ul>
 
 <h2 id="bilans">8. Bilans : dotation, TRM, récapitulatif</h2>
@@ -210,18 +210,27 @@ pre{background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:12
 <h2 id="direction">10. Pour la direction : fusionner et valider</h2>
 <h3>Reprendre le travail des collègues</h3>
 <ol class="etapes">
-<li>Ouvrez la version officielle, puis cliquez sur <span class="btn">Créer un brouillon</span>. Vous pouvez aussi ouvrir votre propre brouillon.</li>
-<li>Menu <b>Versions et validation</b> › <span class="btn">Choisir le fichier à comparer…</span> › choisissez le brouillon d'un collègue dans <b>Brouillons</b>.</li>
-<li>Les différences s'affichent <b>par rubrique</b> : chaque équipe, la structure, les matières, les paramètres, les professeurs principaux. Le détail précise les professeurs ajoutés (+), retirés (−) ou modifiés (≈) et les cases de ventilation changées.</li>
-<li>Cochez les rubriques à reprendre, puis cliquez sur <span class="btn">Appliquer</span>. L'historique garde la trace de la fusion.</li>
-<li>Recommencez avec le brouillon suivant.</li>
+<li>Ouvrez la version officielle, puis cliquez sur <span class="btn">Créer un brouillon</span>. Vous pouvez aussi ouvrir votre propre brouillon. C'est <b>« Ma version »</b>.</li>
+<li>Menu <b>Versions et validation</b> › <span class="btn">📂 Choisir le fichier à comparer…</span> › choisissez le brouillon d'un collègue dans <b>Brouillons</b>. C'est <b>« la proposition »</b>.</li>
+<li>En haut, les deux versions sont présentées côte à côte : à gauche la vôtre, à droite la proposition, avec son auteur, sa date et <b>la note</b> qui explique ce qui a changé.</li>
+<li>Dessous, une carte par rubrique qui diffère : chaque équipe modifiée, les paramètres et dotations, la structure, les matières, les professeurs principaux. Les rubriques identiques n'apparaissent pas.</li>
+<li>Pour chaque carte, cliquez sur <span class="btn">✋ Garder ma version</span> (le choix par défaut) ou sur <span class="btn">✔ Reprendre la proposition</span>. Une carte reprise passe au vert.</li>
+<li>La barre sombre en bas indique combien de rubriques vous reprenez et l'effet sur la dotation (heures attribuées, HSA). Cliquez sur <span class="btn">Appliquer mes choix</span>. Les rubriques reprises disparaissent de la liste : il ne reste que ce que vous avez gardé.</li>
+<li>Enregistrez, puis recommencez avec le brouillon suivant.</li>
 </ol>
-<div class="cadre info">💡 La reprise se fait <b>équipe par équipe</b>. Le plus simple est de répartir le travail pour que deux collègues ne modifient pas la même équipe.</div>
+<h3>Lire une carte d'équipe</h3>
+<ul>
+<li><b>Les pastilles</b> résument : <span style="color:#1f8a4c">+1 professeur</span>, <span style="color:#c0362c">−1 professeur</span>, services modifiés, cases de ventilation changées.</li>
+<li><b>L'encadré d'impact</b> compare, pour l'équipe, les heures attribuées aux professeurs, les HSA et la vérification (OK / NON), avant et après.</li>
+<li><b>Professeurs</b> : les arrivées (＋, en vert), les départs (－, en rouge) et, pour chaque collègue modifié, chaque élément en clair : ORS, part dans l'établissement, allègement, IMP, HSE, temps partiel…</li>
+<li><b>Ventilation des heures</b> : une ligne par case modifiée (niveau, division, matière), avec à gauche « Ma version » et à droite la proposition. <mark style="background:#ffe58a">Ce qui change est surligné en jaune</mark> : heures, professeur ou pondération.</li>
+</ul>
+<div class="cadre info">💡 On reprend <b>une équipe entière ou rien</b>. Le plus simple est de répartir le travail pour que deux collègues ne modifient pas la même équipe. Si c'est le cas, reprenez l'une des propositions, puis corrigez à la main.</div>
 
 <h3>Valider la version officielle</h3>
 <ol class="etapes">
-<li>Vérifiez le <b>Tableau de bord</b> : soldes et cohérence.</li>
-<li><b>Versions et validation</b> › <span class="btn">✔ Valider comme version officielle</span>. Indiquez votre nom et, s'il existe, le code de validation.</li>
+<li>Vérifiez le <b>Tableau de bord</b> : soldes, cohérence, voyants des étapes.</li>
+<li><b>Versions et validation</b> › <span class="btn">✔ Valider comme version officielle</span>. La fenêtre rappelle les équipes encore incohérentes et la liste des reprises faites depuis les brouillons. Indiquez votre nom et, s'il existe, le code de validation.</li>
 <li>Enregistrez le fichier « … OFFICIELLE … » dans le dossier <b>OFFICIELLE</b>, après avoir déplacé l'ancienne dans <b>Archives</b>.</li>
 </ol>
 <ul>

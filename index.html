@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Répartition DGH</title>
-<meta name="application-version" content="c556234c81">
+<meta name="application-version" content="e0f6209eba">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -169,6 +169,34 @@ html[data-densite=compacte] .card{padding:12px;margin-bottom:12px}
 
 #app{min-height:calc(100vh / var(--z,1))}
 #nav{height:calc(100vh / var(--z,1))}
+.btn.dngp{background:var(--bad);border-color:var(--bad)}
+/* Comparaison des versions */
+.versions2{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:stretch}
+.vers{border-radius:10px;padding:10px 14px;border:1px solid var(--line)}
+.vers.a{background:#f6f7f9}.vers.b{background:var(--accent-soft);border-color:#cdd9f6}
+.vers b{display:block;font-size:15px;margin:2px 0}
+.fleche{display:grid;place-items:center;font-size:20px;color:var(--ink2)}
+.note{background:#fffbea;border:1px solid #f1e3a6;border-radius:10px;padding:10px 14px;margin:10px 0;white-space:pre-wrap}
+.cmpcarte{border-left:4px solid var(--line2)}
+.cmpcarte.pris{border-left-color:var(--ok)}
+.cmph{display:flex;gap:10px;align-items:center;padding:10px 12px;flex-wrap:wrap}
+.pli{all:unset;cursor:pointer;width:22px;text-align:center;font-size:14px;color:var(--ink2)}
+.cmpb{padding:4px 14px 14px;border-top:1px solid var(--line)}
+.cmpb h4{margin:14px 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2)}
+.choix{display:flex;border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+.choix button{all:unset;cursor:pointer;padding:6px 12px;font-size:13px;background:#fff}
+.choix button+button{border-left:1px solid var(--line2)}
+.choix button.on.garde{background:#eef0f4;font-weight:650}
+.choix button.on.prend{background:var(--ok);color:#fff;font-weight:650}
+.choix button:disabled{cursor:not-allowed;opacity:.6}
+.impact{display:flex;gap:28px;flex-wrap:wrap;background:#fafbfc;border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin-top:10px}
+table.cmp td.av{background:#fbf7f7;width:32%}
+table.cmp td.ap{background:#f4faf6;width:32%}
+table.cmp mark{background:#ffe58a;border-radius:3px;padding:0 2px}
+.fusionbar{position:sticky;bottom:0;display:flex;gap:12px;align-items:center;flex-wrap:wrap;background:#151b2b;color:#e8ebf2;padding:12px 16px;border-radius:10px;margin-top:14px;box-shadow:0 -4px 16px rgba(0,0,0,.12);z-index:5}
+.fusionbar .muted{color:#aab2c5}.fusionbar .pos{color:#7be0a4}.fusionbar .neg{color:#ff9d94}
+.fusionbar{padding:8px 14px;font-size:13px}
+.fusionbar .small{font-size:12px}
 </style></head>
 <body><div id="app"><aside id="nav"></aside><main id="main"></main></div>
 <div id="modal"></div><div id="toast"></div><div id="print"></div>
@@ -606,18 +634,18 @@ async function enregistrer(sous = false) {
 }
 function lireFichier(cb) {
   const i = h('input', { type: 'file', accept: '.json,.dgh,application/json' });
-  i.onchange = () => { const f = i.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.format !== 'dgh-ventilho') throw new Error('format'); cb(normaliser(d), f.name); } catch (e) { alert("Ce fichier n'est pas une version DGH valide."); } }; r.readAsText(f, 'utf-8'); };
+  i.onchange = () => { const f = i.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.format !== 'dgh-ventilho') throw new Error('format'); cb(normaliser(d), f.name); } catch (e) { toast("Ce fichier n'est pas une version DGH valide."); } }; r.readAsText(f, 'utf-8'); };
   i.click();
 }
 async function ouvrir() {
-  if (modifie && !confirm('Des modifications ne sont pas enregistrées. Ouvrir quand même un autre fichier ?')) return;
+  if (modifie && !(await confirmer('Des modifications ne sont pas enregistrées.\nOuvrir quand même un autre fichier ?', 'Ouvrir sans enregistrer'))) return;
   if (window.showOpenFilePicker) {
     try {
       const [hd] = await showOpenFilePicker({ types: [{ description: 'Version DGH', accept: { 'application/json': ['.json'] } }] });
       const d = JSON.parse(await (await hd.getFile()).text());
       if (d.format !== 'dgh-ventilho') throw new Error();
       fichierHandle = hd; charger(normaliser(d)); recents.ajouter(hd, infoRecent()); return;
-    } catch (e) { if (e.name === 'AbortError') return; if (!(e instanceof SyntaxError) && e.name) { /* repli */ } else { alert("Ce fichier n'est pas une version DGH valide."); return; } }
+    } catch (e) { if (e.name === 'AbortError') return; if (!(e instanceof SyntaxError) && e.name) { /* repli */ } else { toast("Ce fichier n'est pas une version DGH valide."); return; } }
   }
   lireFichier((d) => { fichierHandle = null; charger(d); });
 }
@@ -626,7 +654,7 @@ function charger(d) {
   dotSel = etat.dotations[0] ? etat.dotations[0].id : 'A';
   vue = 'accueil'; rendre();
   if (etat.version.statut === 'officielle' && etat.version.empreinte && etat.version.empreinte !== empreinte(contenu(etat)))
-    alert('Attention : cette version officielle a été modifiée en dehors de l\'application depuis sa validation. Elle ne fait plus foi.');
+    avertir('Cette version officielle a été modifiée en dehors de l\'application depuis sa validation.\nElle ne fait plus foi.');
 }
 function demanderAuteur() {
   return new Promise((ok) => {
@@ -636,6 +664,12 @@ function demanderAuteur() {
     setTimeout(() => inp.focus(), 50);
   });
 }
+/* Boîtes de dialogue internes (les fenêtres confirm/alert du navigateur peuvent être bloquées) */
+function confirmer(message, oui = 'Confirmer', danger = true) {
+  return new Promise((ok) => modal('Confirmation', [h('p', { style: 'white-space:pre-line;font-size:15px;line-height:1.5' }, message)],
+    [['Annuler', () => ok(false)], [oui, () => ok(true), danger ? 'pri dngp' : 'pri']]));
+}
+function avertir(message, titre = 'Attention') { modal(titre, [h('p', { style: 'white-space:pre-line;font-size:15px;line-height:1.5' }, message)], [['Compris', null, 'pri']]); }
 function modal(titre, corps, actions) {
   const m = $('#modal'); m.innerHTML = '';
   const box = h('div', { class: 'box' }, h('h2', null, titre), corps,
@@ -740,8 +774,8 @@ function majNav() {
   document.title = etat ? (modifie ? '● ' : '') + v_nom() + ' – Répartition DGH' : 'Répartition DGH';
 }
 const v_nom = () => etat.version.nom || 'Répartition';
-function fermer() {
-  if (modifie && !confirm('Des modifications ne sont pas enregistrées. Fermer quand même ?')) return;
+async function fermer() {
+  if (modifie && !(await confirmer('Des modifications ne sont pas enregistrées.\nFermer quand même ?', 'Fermer sans enregistrer'))) return;
   etat = null; res = null; fichierHandle = null; modifie = false; autre = null; vue = 'accueil'; rendre();
 }
 
@@ -799,14 +833,14 @@ const recents = (() => {
 })();
 async function ouvrirRecent(i) {
   const l = await recents.liste(); const x = l[i]; if (!x) return;
-  if (modifie && !confirm('Des modifications ne sont pas enregistrées. Ouvrir quand même un autre fichier ?')) return;
+  if (modifie && !(await confirmer('Des modifications ne sont pas enregistrées.\nOuvrir quand même un autre fichier ?', 'Ouvrir sans enregistrer'))) return;
   try {
     if ((await x.handle.queryPermission({ mode: 'readwrite' })) !== 'granted' && (await x.handle.requestPermission({ mode: 'readwrite' })) !== 'granted') return;
     const d = JSON.parse(await (await x.handle.getFile()).text());
     if (d.format !== 'dgh-ventilho') throw new Error('format');
     fichierHandle = x.handle; charger(normaliser(d)); recents.ajouter(x.handle, infoRecent());
   } catch (e) {
-    if (confirm('Impossible de rouvrir « ' + x.nom + ' » : il a peut-être été déplacé, renommé ou supprimé. Le retirer de la liste ?')) { await recents.retirer(i); rendre(); }
+    if (await confirmer('Impossible de rouvrir « ' + x.nom + ' » : il a peut-être été déplacé, renommé ou supprimé.\nLe retirer de la liste ?', 'Retirer', false)) { await recents.retirer(i); rendre(); }
   }
 }
 const infoRecent = () => ({ version: etat.version.nom, statut: etat.version.statut, annee: etat.meta.annee, auteur: etat.version.auteur });
@@ -918,7 +952,7 @@ function vueParam() {
     h('div', { class: 'card' }, h('h3', null, 'Dotations'), h('p', { class: 'muted small' }, 'Jusqu\'à 3 dotations (A, B, C) si une partie de la structure est financée séparément. Chaque niveau est rattaché à une dotation dans « Structure ».'),
       h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Lettre'), h('th', null, 'Nom'), h('th', null, '')),
         etat.dotations.map((d, i) => h('tr', null, h('td', null, d.id), h('td', null, champ(d, 'nom', { fid: 'dn' + i })),
-          h('td', null, i > 0 ? h('button', { class: 'btn sm dng', disabled: lecture(), onclick: () => { if (confirm('Supprimer la dotation ' + d.id + ' ? Les niveaux rattachés ne seront plus comptés.')) change(() => etat.dotations.splice(i, 1)); } }, 'Supprimer') : null))))),
+          h('td', null, i > 0 ? h('button', { class: 'btn sm dng', disabled: lecture(), onclick: async () => { if (await confirmer('Supprimer la dotation ' + d.id + ' ? Les niveaux rattachés ne seront plus comptés.', 'Supprimer')) change(() => etat.dotations.splice(i, 1)); } }, 'Supprimer') : null))))),
       etat.dotations.length < 3 ? h('button', { class: 'btn sm', style: 'margin-top:8px', disabled: lecture(), onclick: () => change(() => { const L = DOTS.find((x) => !etat.dotations.some((d) => d.id === x)); etat.dotations.push({ id: L, nom: 'Dotation ' + L, hp: 0, hsa: 0, imp: 0, hspe: [{ nature: '', nombre: 0 }, { nature: '', nombre: 0 }], hse: [{ nature: '', nombre: 0 }, { nature: '', nombre: 0 }] }); etat.dotations.sort((a, b) => a.id.localeCompare(b.id)); }) }, '+ Ajouter une dotation') : null),
     h('div', { class: 'card' }, h('h3', null, 'Code de validation de la direction'),
       h('p', { class: 'muted small' }, 'Ce code est demandé pour passer une version en « officielle ». Il évite qu\'un brouillon soit validé par erreur. Ce n\'est pas une protection informatique forte : le fichier reste lisible par toute personne qui l\'a.'),
@@ -940,7 +974,7 @@ function carteRegles() {
   };
   return h('div', { class: 'card' },
     h('div', { class: 'row' }, h('h3', { style: 'margin:0' }, 'Règles de calcul'), h('span', { style: 'flex:1' }),
-      modifiees.length ? h('button', { class: 'btn sm', disabled: lecture(), onclick: () => { if (confirm('Remettre toutes les règles aux valeurs de Ventil\'Ho ?')) change(() => { m.regles = {}; }); } }, '↺ Revenir aux valeurs Ventil\'Ho') : null),
+      modifiees.length ? h('button', { class: 'btn sm', disabled: lecture(), onclick: async () => { if (await confirmer('Remettre toutes les règles aux valeurs de Ventil\'Ho ?', 'Revenir aux valeurs Ventil\'Ho', false)) change(() => { m.regles = {}; }); } }, '↺ Revenir aux valeurs Ventil\'Ho') : null),
     h('p', { class: 'muted small' }, 'Ces règles s\'appliquent à toute la répartition (bilans, TRM, récapitulatif, fiches, relevé STS, simulation). Elles sont enregistrées dans le fichier de la version : chacun travaille donc avec les mêmes règles que la version officielle.'),
     modifiees.length ? h('div', { class: 'alerte' }, '⚠ ' + modifiees.length + ' règle(s) différente(s) de Ventil\'Ho : les résultats ne correspondront plus au classeur Excel.') : null,
     h('div', { class: 'grid g2', style: 'margin-bottom:12px' },
@@ -953,8 +987,8 @@ function definirCode() {
   const a = h('input', { type: 'password' }), b = h('input', { type: 'password' }), anc = h('input', { type: 'password' });
   modal('Code de validation de la direction', [etat.meta.codeDirection ? h('label', { class: 'f' }, 'Code actuel', anc) : null, h('label', { class: 'f' }, 'Nouveau code', a), h('label', { class: 'f' }, 'Confirmer', b)],
     [['Annuler'], ['Enregistrer', () => {
-      if (etat.meta.codeDirection && empreinte('dgh:' + anc.value) !== etat.meta.codeDirection) { alert('Code actuel incorrect.'); return false; }
-      if (!a.value || a.value !== b.value) { alert('Les deux codes ne correspondent pas.'); return false; }
+      if (etat.meta.codeDirection && empreinte('dgh:' + anc.value) !== etat.meta.codeDirection) { toast('Code actuel incorrect.'); return false; }
+      if (!a.value || a.value !== b.value) { toast('Les deux codes ne correspondent pas.'); return false; }
       change(() => { etat.meta.codeDirection = empreinte('dgh:' + a.value); });
     }, 'pri']]);
 }
@@ -982,7 +1016,7 @@ function vueStructure() {
         h('div', { class: 'row', style: 'margin-top:10px' },
           h('button', { class: 'btn sm', disabled: lecture(), onclick: () => change(() => n.divisions.push('')) }, '+ Ajouter une division'),
           h('span', { style: 'flex:1' }),
-          h('button', { class: 'btn sm dng', disabled: lecture(), onclick: () => { if (confirm('Supprimer le niveau « ' + n.nom + ' » ? Les heures saisies sur ce niveau ne seront plus comptées.')) change(() => { etat.niveaux.splice(nivSel, 1); nivSel = 0; }); } }, 'Supprimer ce niveau')),
+          h('button', { class: 'btn sm dng', disabled: lecture(), onclick: async () => { if (await confirmer('Supprimer le niveau « ' + n.nom + ' » ?\nLes heures saisies sur ce niveau ne seront plus comptées.', 'Supprimer')) change(() => { etat.niveaux.splice(nivSel, 1); nivSel = 0; }); } }, 'Supprimer ce niveau')),
         h('p', { class: 'muted small' }, 'Renommer un niveau ou une division met à jour automatiquement toutes les équipes.')) : h('div', { class: 'card muted' }, 'Ajoutez un premier niveau.')));
 }
 function renommerNiveau(anc, nv) {
@@ -1007,9 +1041,9 @@ function vueMatieres() {
       h('button', { class: 'btn', disabled: lecture(), onclick: () => change(() => { etat.matieres.unshift({ code: '', libelle: '' }); filtreMat = ''; }) }, '+ Ajouter une matière')),
     h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Code'), h('th', null, 'Libellé'), h('th', { class: 'n' }, 'Utilisations'), h('th', null, '')),
       etat.matieres.map((m, i) => (!q || cle(m.code).includes(q) || cle(m.libelle).includes(q)) ? h('tr', null,
-        h('td', { style: 'width:180px' }, champ(m, 'code', { fid: 'mc' + i, apres: (v, anc) => { if (anc && utilisees[anc] && confirm('Remplacer aussi « ' + anc + ' » par « ' + v + ' » dans les ' + utilisees[anc] + ' cases de ventilation ?')) etat.equipes.forEach((ed) => ed.blocs.forEach((b) => b.cells.forEach((c) => { if (c.matiere === anc) c.matiere = v; }))); } })),
+        h('td', { style: 'width:180px' }, champ(m, 'code', { fid: 'mc' + i, apres: (v, anc) => { if (anc && utilisees[anc]) confirmer('Remplacer aussi « ' + anc + ' » par « ' + v + ' » dans les ' + utilisees[anc] + ' cases de ventilation ?', 'Remplacer partout', false).then((ok) => { if (ok) change(() => etat.equipes.forEach((ed) => ed.blocs.forEach((b) => b.cells.forEach((c) => { if (c.matiere === anc) c.matiere = v; })))); }); } })),
         h('td', null, champ(m, 'libelle', { fid: 'ml' + i })), h('td', { class: 'n muted' }, utilisees[m.code] || ''),
-        h('td', null, h('button', { class: 'btn sm dng', disabled: lecture(), onclick: () => { if (!utilisees[m.code] || confirm('Cette matière est utilisée ' + utilisees[m.code] + ' fois. Supprimer quand même ?')) change(() => etat.matieres.splice(i, 1)); } }, '✕'))) : null))));
+        h('td', null, h('button', { class: 'btn sm dng', disabled: lecture(), onclick: async () => { if (!utilisees[m.code] || await confirmer('Cette matière est utilisée ' + utilisees[m.code] + ' fois.\nSupprimer quand même ?', 'Supprimer')) change(() => etat.matieres.splice(i, 1)); } }, '✕'))) : null))));
 }
 
 /* ---------- équipes disciplinaires ---------- */
@@ -1038,7 +1072,7 @@ function ajouterED() {
   const inp = h('input', { type: 'text', placeholder: 'ex. L1300 Mathématiques' });
   modal('Nouvelle équipe disciplinaire', [h('label', { class: 'f' }, 'Nom (code + discipline)', inp)], [['Annuler'], ['Créer', () => {
     const v = inp.value.trim(); if (!v) return false;
-    if (etat.equipes.some((e) => cle(e.nom) === cle(v))) { alert('Cette équipe existe déjà.'); return false; }
+    if (etat.equipes.some((e) => cle(e.nom) === cle(v))) { toast('Cette équipe existe déjà.'); return false; }
     change(() => { etat.equipes.push({ nom: v, remarque: '', blocs: [{ niveau: '', cells: Array.from({ length: 10 }, nouvelleCellule) }], profs: [] }); etat.equipes.sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); edSel = etat.equipes.findIndex((e) => e.nom === v); vue = 'equipes'; });
   }, 'pri']]);
   setTimeout(() => inp.focus(), 50);
@@ -1047,9 +1081,9 @@ function renommerED(i) {
   const inp = h('input', { type: 'text', value: etat.equipes[i].nom });
   modal('Renommer l\'équipe', [inp], [['Annuler'], ['Renommer', () => { const v = inp.value.trim(); if (!v) return false; change(() => { etat.equipes[i].nom = v; }); }, 'pri']]);
 }
-function supprimerED(i) {
+async function supprimerED(i) {
   const ed = etat.equipes[i];
-  if (!confirm('Supprimer l\'équipe « ' + ed.nom + ' » avec ses ' + ed.profs.length + ' professeurs et toute sa ventilation ?')) return;
+  if (!(await confirmer('Supprimer l\'équipe « ' + ed.nom + ' » avec ses ' + ed.profs.length + ' professeurs et toute sa ventilation ?', 'Supprimer l\'équipe'))) return;
   change(() => { etat.equipes.splice(i, 1); edSel = 0; });
 }
 
@@ -1077,7 +1111,7 @@ function vueVentil(ed, r) {
           h('button', { class: 'btn sm', disabled: lecture(), onclick: () => change(() => b.cells.push(nouvelleCellule())) }, '+ colonne'),
           h('button', { class: 'btn sm', disabled: lecture(), onclick: () => change(() => ed.blocs.splice(bi + 1, 0, clone(b))) }, 'Dupliquer'),
           h('button', { class: 'btn sm', disabled: lecture() || bi === 0, onclick: () => change(() => { const t = ed.blocs.splice(bi, 1)[0]; ed.blocs.splice(bi - 1, 0, t); }) }, '↑'),
-          h('button', { class: 'btn sm dng', disabled: lecture(), onclick: () => { if (cb.X === 0 || confirm('Supprimer cette ligne et ses ' + fmt(cb.X) + ' h ?')) change(() => ed.blocs.splice(bi, 1)); } }, '✕')),
+          h('button', { class: 'btn sm dng', disabled: lecture(), onclick: async () => { if (cb.X === 0 || await confirmer('Supprimer cette ligne et ses ' + fmt(cb.X) + ' h ?', 'Supprimer')) change(() => ed.blocs.splice(bi, 1)); } }, '✕')),
         h('div', { class: 'bloc-b' }, h('table', { class: 'vt' },
           h('tr', null, h('th', null, 'Division / groupe'), b.cells.map((c, ci) => h('td', { class: c.prof || c.hce || c.g1 || c.g2 ? '' : 'vide' }, f('division', ci, { options: divs })))),
           h('tr', null, h('th', null, 'Professeur'), b.cells.map((c, ci) => h('td', null, f('prof', ci, { options: profs })))),
@@ -1121,7 +1155,7 @@ function vueProfsED(ed, r) {
         first ? h('td', Object.assign({ class: 'n' }, span), h('b', null, fmt(c.N))) : null,
         first ? h('td', Object.assign({ style: 'min-width:160px' }, span), champ(p, 'remarque', { fid: 'p' + j + 'rem', ph: 'Remarque interne' })) : null,
         first ? h('td', Object.assign({ style: 'min-width:160px' }, span), champ(p, 'message', { fid: 'p' + j + 'msg', ph: 'Message sur la fiche' })) : null,
-        first ? h('td', span, menuProf(ed, j)) : null));
+        first ? h('td', Object.assign({ style: 'white-space:nowrap' }, span), menuProf(ed, j), ' ', h('button', { class: 'btn sm dng', title: 'Supprimer ce professeur de l\'équipe', disabled: lecture(), onclick: () => supprimerProf(ed, j) }, '🗑')) : null));
     });
   });
   return h('div', null,
@@ -1154,7 +1188,7 @@ function ajouterProf(ed) {
     h('p', { class: 'muted small' }, 'Un professeur partagé entre deux disciplines figure dans chacune des équipes, avec la part de son service qui y est prévue.')],
   [['Annuler'], ['Ajouter', () => {
     const v = nom.value.trim(); if (!v) return false;
-    if (ed.profs.some((p) => cle(p.nom) === cle(v))) { alert('Ce nom existe déjà dans l\'équipe.'); return false; }
+    if (ed.profs.some((p) => cle(p.nom) === cle(v))) { toast('Ce nom existe déjà dans l\'équipe.'); return false; }
     change(() => { const p = nouveauProf(v, code); p.ors = num(ors.value); p.parts.A = p.ors; ed.profs.push(p); ongletED = 'profs'; });
   }, 'pri']]);
   setTimeout(() => nom.focus(), 50);
@@ -1164,10 +1198,10 @@ function renommerProf(ed, anc, nv) {
   ed.blocs.forEach((b) => b.cells.forEach((c) => { if (cle(c.prof) === cle(anc)) c.prof = nv; }));
   etat.principaux.forEach((p) => { if (cle(p.prof) === cle(anc)) p.prof = nv; });
 }
-function supprimerProf(ed, j) {
+async function supprimerProf(ed, j) {
   const p = ed.profs[j];
   const n = ed.blocs.reduce((a, b) => a + b.cells.filter((c) => cle(c.prof) === cle(p.nom)).length, 0);
-  if (!confirm('Supprimer ' + p.nom + ' de l\'équipe ?' + (n ? '\nSes ' + n + ' affectation(s) dans la ventilation seront libérées (les heures restent, sans professeur).' : ''))) return;
+  if (!(await confirmer('Supprimer ' + (p.nom || 'cette ligne') + ' de l\'équipe « ' + ed.nom + ' » ?' + (n ? '\n\nSes ' + n + ' affectation(s) dans la ventilation seront libérées : les heures restent, sans professeur.' : ''), 'Supprimer'))) return;
   change(() => { ed.blocs.forEach((b) => b.cells.forEach((c) => { if (cle(c.prof) === cle(p.nom)) c.prof = ''; })); ed.profs.splice(j, 1); });
 }
 function choisirEquipe(titre, sauf, cb) {
@@ -1186,7 +1220,7 @@ function copierProf(ed, j) {
   const i0 = etat.equipes.indexOf(ed);
   choisirEquipe('Ajouter ' + ed.profs[j].nom + ' aussi dans…', i0, (i) => change(() => {
     const p = clone(ed.profs[j]); const cible = etat.equipes[i];
-    if (cible.profs.some((x) => cle(x.nom) === cle(p.nom))) { alert('Déjà présent dans cette équipe.'); return; }
+    if (cible.profs.some((x) => cle(x.nom) === cle(p.nom))) { toast('Déjà présent dans cette équipe.'); return; }
     DOTS.forEach((L) => { p.parts[L] = L === 'A' ? 0 : null; p.allg[L] = 0; p.imp[L] = 0; p.is[L] = ''; p.hse[L] = 0; p.hspe[L] = 0; });
     cible.profs.push(p); toast('Ajouté dans ' + cible.nom + ' : pensez à répartir la part de son ORS entre les deux équipes.');
   }));
@@ -1446,7 +1480,7 @@ function creerBrouillon() {
 }
 function vueVersions() {
   const v = etat.version;
-  return h('div', null, h('h1', null, 'Versions & validation'),
+  return h('div', null, h('h1', null, 'Versions et validation'),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Version ouverte'),
       h('div', { class: 'grid g3' }, h('label', { class: 'f' }, 'Nom de la version', champ(v, 'nom', { fid: 'vnom', disabled: lecture() })), h('label', { class: 'f' }, 'Préparée par', champ(v, 'auteur', { fid: 'vaut', disabled: lecture() })),
         h('div', null, h('div', { class: 'small muted' }, 'Statut'), v.statut === 'officielle' ? h('span', { class: 'pill ok' }, '✔ Officielle – validée par ' + v.valideePar + ' le ' + dateFr(v.valideeLe)) : h('span', { class: 'pill warn' }, 'Brouillon de travail'))),
@@ -1457,7 +1491,7 @@ function vueVersions() {
         h('button', { class: 'btn', onclick: nouvelleAnnee }, '📅 Préparer l\'année suivante'))),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Comparer avec une autre version et fusionner'),
       h('p', { class: 'muted small' }, 'Ouvrez le brouillon d\'un collègue (ou la version officielle) : les différences s\'affichent par équipe et par rubrique. Cochez ce que vous voulez reprendre, puis « Appliquer ».'),
-      h('button', { class: 'btn', onclick: () => lireFichier((d, nom) => { autre = d; autre._fichier = nom; choixFusion = {}; rendre(); }) }, '📂 Choisir le fichier à comparer…'),
+      h('button', { class: 'btn', onclick: () => lireFichier((d, nom) => { autre = d; autre._fichier = nom; choixFusion = {}; ouvertsComp = null; rendre(); }) }, '📂 Choisir le fichier à comparer…'),
       autre ? vueComparaison() : null),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Historique'),
       h('div', { class: 'tbl' }, h('table', null, (v.historique || []).slice().reverse().map((x) => h('tr', null, h('td', { class: 'small muted', style: 'width:150px' }, dateFr(x.date)), h('td', { class: 'small' }, x.action)))))));
@@ -1468,11 +1502,12 @@ function valider() {
   modal('Valider comme version officielle', [
     h('p', null, 'La version deviendra la référence qui fait foi. Elle sera verrouillée : toute modification ultérieure se fera dans un nouveau brouillon.'),
     coh.length ? h('div', { class: 'alerte' }, coh.length + ' équipe(s) présentent encore des incohérences (voir le tableau de bord). Vous pouvez valider quand même.') : null,
+    (() => { const rep = (etat.version.historique || []).filter((x) => /^(Repris de|Fusion depuis)/.test(x.action)); return rep.length ? h('div', { class: 'info small' }, h('b', null, 'Reprises faites dans cette version :'), rep.map((x) => h('div', null, '• ' + dateFr(x.date) + ' – ' + x.action))) : h('p', { class: 'muted small' }, 'Aucune reprise depuis une autre version.'); })(),
     h('label', { class: 'f' }, 'Validée par (nom, fonction)', nom),
-    etat.meta.codeDirection ? h('label', { class: 'f', style: 'margin-top:8px' }, 'Code de validation de la direction', code) : h('p', { class: 'muted small' }, 'Aucun code de validation n\'est défini (Paramètres). Conseillé pour éviter les validations par erreur.')],
+    etat.meta.codeDirection ? h('label', { class: 'f', style: 'margin-top:8px' }, 'Code de validation de la direction', code) : h('p', { class: 'muted small' }, 'Aucun code de validation n\'est défini (Établissement et règles). Conseillé pour éviter les validations par erreur.')],
   [['Annuler'], ['Valider', () => {
-    if (!nom.value.trim()) { alert('Indiquez qui valide.'); return false; }
-    if (etat.meta.codeDirection && empreinte('dgh:' + code.value) !== etat.meta.codeDirection) { alert('Code de validation incorrect.'); return false; }
+    if (!nom.value.trim()) { toast('Indiquez qui valide.'); return false; }
+    if (etat.meta.codeDirection && empreinte('dgh:' + code.value) !== etat.meta.codeDirection) { toast('Code de validation incorrect.'); return false; }
     const v = etat.version;
     v.statut = 'officielle'; v.valideePar = nom.value.trim(); v.valideeLe = maintenant(); v.date = v.valideeLe;
     if (!/officielle/i.test(v.nom)) v.nom = 'Version officielle du ' + new Date().toLocaleDateString('fr-FR');
@@ -1507,86 +1542,242 @@ function nouvelleAnnee() {
     fichierHandle = null; etat = n; modifie = true; recalc(); vue = 'accueil'; rendre(); toast('Brouillon ' + n.meta.annee + ' créé. Pensez à l\'enregistrer.');
   }, 'pri']]);
 }
-/* comparaison */
+/* ---------- comparaison et fusion ---------- */
+const TP_LIB = { '': 'aucun', TPD: 'de droit', TPA: 'sur autorisation' };
+const CHAMPS_PROF = [['ors', 'ORS', 'h'], ['tp', 'Temps partiel'], ['parts', 'Part de l\'ORS dans l\'établissement', 'h'], ['allg', 'Allègement de service', 'h'],
+  ['imp', 'IMP'], ['is', 'Indemnité IS'], ['hse', 'HSE', 'h'], ['hspe', 'Heures spécifiques', 'h'], ['code', 'Code discipline'], ['remarque', 'Remarque'], ['message', 'Message sur la fiche de poste']];
+let ouvertsComp = null; // rubriques dépliées
+function valTxt(x, unite) {
+  if (x === null || x === undefined || x === '') return '—';
+  if (typeof x === 'boolean') return x ? 'oui' : 'non';
+  if (typeof x === 'number') return fmt(x) + (unite ? ' ' + unite : '');
+  return String(x);
+}
 function sections(e) {
   const s = {};
-  s['Paramètres et dotations'] = { meta: Object.assign({}, e.meta), dotations: e.dotations };
-  s['Structure'] = e.niveaux; s['Matières'] = e.matieres; s['Professeurs principaux'] = e.principaux.filter((p) => p.prof);
+  s['Paramètres et dotations'] = { meta: Object.assign({}, e.meta, { codeDirection: undefined }), dotations: e.dotations };
+  s['Structure'] = e.niveaux; s['Matières'] = e.matieres;
   e.equipes.forEach((ed) => { s['Équipe · ' + ed.nom] = ed; });
+  s['Professeurs principaux'] = e.principaux.filter((p) => p.prof);
   return s;
 }
-function diffEquipe(a, b) {
-  const out = [];
-  if (!a) return ['Équipe absente de votre version'];
-  if (!b) return ['Équipe absente de l\'autre version'];
+function diffProfs(a, b, multiDot) {
   const pa = new Map(a.profs.map((p) => [cle(p.nom), p])), pb = new Map(b.profs.map((p) => [cle(p.nom), p]));
-  pb.forEach((p, k) => { if (!pa.has(k)) out.push('+ professeur ' + p.nom); });
-  pa.forEach((p, k) => { if (!pb.has(k)) out.push('− professeur ' + p.nom); else if (JSON.stringify(p) !== JSON.stringify(pb.get(k))) {
-    const q = pb.get(k); const ch = [];
-    if (p.ors !== q.ors) ch.push('ORS ' + fmt(p.ors) + '→' + fmt(q.ors)); if (p.tp !== q.tp) ch.push('temps partiel ' + (p.tp || '—') + '→' + (q.tp || '—'));
-    ['parts', 'allg', 'imp', 'hse', 'hspe', 'is'].forEach((f) => DOTS.forEach((L) => { if (String(p[f][L] ?? '') !== String(q[f][L] ?? '')) ch.push(f + (L !== 'A' ? ' ' + L : '') + ' ' + (p[f][L] ?? '—') + '→' + (q[f][L] ?? '—')); }));
-    if (p.remarque !== q.remarque || p.message !== q.message) ch.push('remarque/message');
-    out.push('≈ ' + p.nom + ' : ' + ch.join(', '));
-  } });
-  const n = Math.max(a.blocs.length, b.blocs.length);
-  for (let i = 0; i < n; i++) {
-    const x = a.blocs[i], y = b.blocs[i];
-    if (!x) { out.push('+ ligne ' + (i + 1) + ' (' + (y.niveau || '?') + ')'); continue; }
-    if (!y) { out.push('− ligne ' + (i + 1) + ' (' + (x.niveau || '?') + ')'); continue; }
-    if (x.niveau !== y.niveau) out.push('ligne ' + (i + 1) + ' : niveau ' + (x.niveau || '—') + '→' + (y.niveau || '—'));
-    const m = Math.max(x.cells.length, y.cells.length);
-    for (let j = 0; j < m; j++) {
-      const c = x.cells[j] || nouvelleCellule(), d = y.cells[j] || nouvelleCellule();
-      const ch = ['division', 'prof', 'matiere', 'hce', 'g1', 'g2', 'pond', 'code'].filter((k) => String(c[k] ?? '') !== String(d[k] ?? '')).map((k) => k + ' ' + (c[k] || '—') + '→' + (d[k] || '—'));
-      if (ch.length) out.push((y.niveau || x.niveau || 'ligne ' + (i + 1)) + ' ' + (d.division || c.division || 'col. ' + (j + 1)) + ' : ' + ch.join(', '));
+  const ajouts = [], departs = [], modifs = [];
+  pb.forEach((p, k) => { if (!pa.has(k)) ajouts.push(p); });
+  pa.forEach((p, k) => {
+    const q = pb.get(k);
+    if (!q) { departs.push(p); return; }
+    const ch = [];
+    CHAMPS_PROF.forEach(([f, lib, u]) => {
+      if (p[f] !== null && typeof p[f] === 'object') DOTS.forEach((L) => {
+        const x = p[f][L], y = q[f] ? q[f][L] : undefined;
+        if (String(x ?? '') !== String(y ?? '') && !((x === 0 || x === null || x === '') && (y === 0 || y === null || y === '' || y === undefined)))
+          ch.push([lib + (multiDot ? ' (dotation ' + L + ')' : ''), isX(x) ? 'ORS complet' : valTxt(x, u), isX(y) ? 'ORS complet' : valTxt(y, u)]);
+      });
+      else if (String(p[f] ?? '') !== String(q[f] ?? '')) ch.push([lib, f === 'tp' ? TP_LIB[p[f] || ''] || p[f] : valTxt(p[f], u), f === 'tp' ? TP_LIB[q[f] || ''] || q[f] : valTxt(q[f], u)]);
+    });
+    if (ch.length) modifs.push({ nom: p.nom, ch });
+  });
+  return { ajouts, departs, modifs };
+}
+function cellulesParCle(ed) {
+  const m = new Map(), occ = {};
+  ed.blocs.forEach((b) => b.cells.forEach((c) => {
+    const t = num(c.hce) + num(c.g1) + num(c.g2);
+    if (!t && !c.prof && !c.matiere && !c.division) return;
+    let k = cle(b.niveau) + '|' + cle(c.division) + '|' + cle(c.matiere);
+    occ[k] = (occ[k] || 0) + 1; if (occ[k] > 1) k += '#' + occ[k];
+    m.set(k, { niveau: b.niveau, division: c.division, matiere: c.matiere, c });
+  }));
+  return m;
+}
+function diffVentil(a, b) {
+  const ma = cellulesParCle(a), mb = cellulesParCle(b), out = [];
+  const champs = ['hce', 'g1', 'g2', 'prof', 'pond', 'code'];
+  new Set([...ma.keys(), ...mb.keys()]).forEach((k) => {
+    const x = ma.get(k), y = mb.get(k);
+    const cx = x ? x.c : null, cy = y ? y.c : null;
+    const diff = champs.filter((f) => String((cx || {})[f] ?? '') !== String((cy || {})[f] ?? '') && !(['hce', 'g1', 'g2'].includes(f) && num((cx || {})[f]) === num((cy || {})[f])));
+    if (!diff.length) return;
+    const r = x || y;
+    out.push({ niveau: r.niveau, division: r.division, matiere: r.matiere, avant: cx, apres: cy, diff });
+  });
+  const ordreNiv = (n) => { const i = etat.niveaux.findIndex((z) => cle(z.nom) === cle(n)); return i < 0 ? 999 : i; };
+  return out.sort((p, q) => ordreNiv(p.niveau) - ordreNiv(q.niveau) || String(p.division).localeCompare(String(q.division), 'fr') || String(p.matiere).localeCompare(String(q.matiere), 'fr'));
+}
+function celluleTxt(c, diff, cote) {
+  if (!c) return h('span', { class: 'muted' }, cote === 'avant' ? '(n\'existe pas)' : '(supprimé)');
+  const m = (f, contenu) => diff.includes(f) ? h('mark', null, contenu) : contenu;
+  const hrs = [m('hce', fmt(num(c.hce)) + ' h')];
+  if (num(c.g1) || num(c.g2) || diff.includes('g1') || diff.includes('g2')) hrs.push(' + groupes ', m('g1', fmt(num(c.g1))), ' / ', m('g2', fmt(num(c.g2))), ' h');
+  return h('div', null, h('div', null, hrs), h('div', { class: 'small' }, m('prof', c.prof || h('i', { class: 'muted' }, 'sans professeur'))),
+    c.pond || diff.includes('pond') ? h('div', { class: 'small muted' }, m('pond', c.pond || 'sans pondération')) : null);
+}
+function diffParam(A, B) {
+  const ch = [];
+  const cmp = (lib, x, y, u) => { if (JSON.stringify(x ?? null) !== JSON.stringify(y ?? null)) ch.push([lib, valTxt(x, u), valTxt(y, u)]); };
+  const ma = A.meta, mb = B.meta;
+  cmp('Année scolaire', ma.annee, mb.annee);
+  [['nom', 'Nom de l\'établissement'], ['adresse', 'Adresse'], ['cp', 'Code postal'], ['ville', 'Ville'], ['tel', 'Téléphone'], ['mail', 'Mail'], ['fax', 'Fax']].forEach(([k, l]) => cmp(l, (ma.etab || {})[k], (mb.etab || {})[k]));
+  cmp('Chef d\'établissement', ma.chef, mb.chef); cmp('Établissement REP+', !!ma.rep, !!mb.rep); cmp('Tolérance temps partiels', ma.ttpa, mb.ttpa);
+  const ra = regles({ meta: ma }), rb = regles({ meta: mb });
+  Object.keys(REGLES_DEFAUT).forEach((k) => cmp('Règle : ' + REGLES_LIB[k][0], ra[k], rb[k]));
+  [['imp', 'Taux IMP'], ['is_lp', 'Taux IS LP/CAP'], ['is_35', 'Taux IS effectif > 35'], ['is_eps', 'Taux IS EPS']].forEach(([k, l]) => cmp(l, (ma.taux || {})[k], (mb.taux || {})[k], '€'));
+  cmp('Message général des fiches', (ma.message || {}).texte, (mb.message || {}).texte);
+  [['general', 'Afficher le message général'], ['individuel', 'Afficher les messages individuels'], ['signature', 'Signature du chef']].forEach(([k, l]) => cmp(l, !!(ma.message || {})[k], !!(mb.message || {})[k]));
+  const ids = [...new Set(A.dotations.map((d) => d.id).concat(B.dotations.map((d) => d.id)))];
+  ids.forEach((id) => {
+    const x = A.dotations.find((d) => d.id === id), y = B.dotations.find((d) => d.id === id);
+    const pre = ids.length > 1 ? 'Dotation ' + id + ' : ' : 'Dotation : ';
+    if (!x || !y) { ch.push([pre.replace(/ : $/, ''), x ? x.nom : '(absente)', y ? y.nom : '(absente)']); return; }
+    cmp(pre + 'nom', x.nom, y.nom); cmp(pre + 'heures postes', num(x.hp), num(y.hp), 'h'); cmp(pre + 'HSA', num(x.hsa), num(y.hsa), 'h'); cmp(pre + 'IMP', num(x.imp), num(y.imp));
+    [0, 1].forEach((i) => { cmp(pre + 'heures spécifiques ' + (i + 1), (x.hspe[i] || {}).nature + ' ' + fmt((x.hspe[i] || {}).nombre), (y.hspe[i] || {}).nature + ' ' + fmt((y.hspe[i] || {}).nombre)); cmp(pre + 'HSE ' + (i + 1), (x.hse[i] || {}).nature + ' ' + fmt((x.hse[i] || {}).nombre), (y.hse[i] || {}).nature + ' ' + fmt((y.hse[i] || {}).nombre)); });
+  });
+  return ch;
+}
+function diffStructure(a, b) {
+  const ch = [];
+  const ma = new Map(a.map((n) => [cle(n.nom), n])), mb = new Map(b.map((n) => [cle(n.nom), n]));
+  mb.forEach((n, k) => { if (!ma.has(k)) ch.push(['Niveau ajouté : ' + n.nom, '—', n.divisions.filter(Boolean).join(', ') || '(aucune division)']); });
+  ma.forEach((n, k) => {
+    const m = mb.get(k);
+    if (!m) { ch.push(['Niveau supprimé : ' + n.nom, n.divisions.filter(Boolean).join(', '), '—']); return; }
+    if (n.dotation !== m.dotation) ch.push([n.nom + ' : dotation', n.dotation, m.dotation]);
+    const da = n.divisions.filter(Boolean), db = m.divisions.filter(Boolean);
+    const plus = db.filter((d) => !da.some((x) => cle(x) === cle(d))), moins = da.filter((d) => !db.some((x) => cle(x) === cle(d)));
+    if (plus.length || moins.length) ch.push([n.nom + ' : divisions', moins.length ? 'retirées : ' + moins.join(', ') : '—', plus.length ? 'ajoutées : ' + plus.join(', ') : '—']);
+  });
+  if (!ch.length) ch.push(['Ordre des niveaux', a.map((n) => n.nom).join(', '), b.map((n) => n.nom).join(', ')]);
+  return ch;
+}
+function diffMatieres(a, b) {
+  const ch = [], ma = new Map(a.map((m) => [m.code, m])), mb = new Map(b.map((m) => [m.code, m]));
+  mb.forEach((m, k) => { if (!ma.has(k)) ch.push(['Matière ajoutée', '—', m.code + ' – ' + (m.libelle || '')]); });
+  ma.forEach((m, k) => { const n = mb.get(k); if (!n) ch.push(['Matière supprimée', m.code + ' – ' + (m.libelle || ''), '—']); else if (JSON.stringify(m) !== JSON.stringify(n)) ch.push(['Matière ' + m.code, m.libelle || '—', n.libelle || '—']); });
+  if (!ch.length) ch.push(['Ordre des matières', 'modifié', '']);
+  return ch;
+}
+function diffPP(a, b) {
+  const ch = [], k = (p) => cle(p.niveau) + '|' + cle(p.division);
+  const ma = new Map(a.map((p) => [k(p), p])), mb = new Map(b.map((p) => [k(p), p]));
+  new Set([...ma.keys(), ...mb.keys()]).forEach((x) => { const p = ma.get(x), q = mb.get(x); const r = p || q; if ((p && p.prof) !== (q && q.prof)) ch.push([(r.niveau || '') + ' ' + (r.division || ''), (p && p.prof) || '—', (q && q.prof) || '—']); });
+  return ch;
+}
+function fusionner(base, other, ks) {
+  const e = clone(base), B = sections(other);
+  ks.forEach((k) => {
+    if (k === 'Paramètres et dotations') { const cd = e.meta.codeDirection; e.meta = clone(other.meta); if (cd) e.meta.codeDirection = cd; else delete e.meta.codeDirection; e.dotations = clone(other.dotations); }
+    else if (k === 'Structure') e.niveaux = clone(other.niveaux);
+    else if (k === 'Matières') e.matieres = clone(other.matieres);
+    else if (k === 'Professeurs principaux') e.principaux = clone(other.principaux);
+    else if (k.startsWith('Équipe · ')) {
+      const nom = k.slice(9), i = e.equipes.findIndex((x) => x.nom === nom), o = B[k];
+      if (o && i >= 0) e.equipes[i] = clone(o); else if (o) e.equipes.push(clone(o)); else if (i >= 0) e.equipes.splice(i, 1);
     }
-  }
-  if ((a.remarque || '') !== (b.remarque || '')) out.push('remarque de l\'équipe');
-  return out;
+  });
+  e.equipes.sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
+  return e;
+}
+const tableChang = (rows, libA, libB) => h('div', { class: 'tbl' }, h('table', { class: 'cmp' }, h('tr', null, h('th', null, 'Élément'), h('th', null, libA), h('th', null, libB)),
+  rows.map(([l, x, y]) => h('tr', null, h('td', null, l), h('td', { class: 'av' }, x), h('td', { class: 'ap' }, y)))));
+function delta(x, y, u = 'h') {
+  const d = r2(y - x);
+  return h('span', null, fmt(x) + ' → ', h('b', null, fmt(y) + ' ' + u), Math.abs(d) > 0.004 ? h('span', { class: d > 0 ? 'neg' : 'pos', style: 'margin-left:6px' }, '(' + (d > 0 ? '+' : '') + fmt(d) + ')') : h('span', { class: 'muted', style: 'margin-left:6px' }, '(inchangé)'));
 }
 function vueComparaison() {
   const A = sections(etat), B = sections(autre);
   const cles = [...new Set(Object.keys(A).concat(Object.keys(B)))];
   const diffs = cles.filter((k) => JSON.stringify(A[k] ?? null) !== JSON.stringify(B[k] ?? null));
-  const va = autre.version;
-  return h('div', { style: 'margin-top:14px' },
-    h('div', { class: 'info' }, 'Comparé avec : ', h('b', null, va.nom), ' (' + (va.statut === 'officielle' ? 'officielle' : 'brouillon') + (va.auteur ? ', ' + va.auteur : '') + ', ' + dateFr(va.date) + ')', va.note ? h('div', { class: 'small' }, 'Note : ' + va.note) : null,
-      autre.meta.annee !== etat.meta.annee ? h('div', { class: 'neg' }, 'Attention : année différente (' + autre.meta.annee + ').') : null),
-    !diffs.length ? h('p', null, h('span', { class: 'pill ok' }, 'Les deux versions sont identiques.')) : h('div', null,
-      h('div', { class: 'bar' }, h('b', null, diffs.length + ' rubrique(s) différente(s)'), h('span', { class: 'sp' }),
-        h('button', { class: 'btn sm', onclick: () => { diffs.forEach((k) => { choixFusion[k] = true; }); rendre(true); } }, 'Tout cocher'), h('button', { class: 'btn sm', onclick: () => { choixFusion = {}; rendre(true); } }, 'Tout décocher')),
-      h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Reprendre'), h('th', null, 'Rubrique'), h('th', null, 'Différences (votre version → l\'autre)')),
-        diffs.map((k) => {
-          let det = [];
-          if (k.startsWith('Équipe · ')) det = diffEquipe(A[k], B[k]);
-          else if (!A[k]) det = ['absente de votre version']; else if (!B[k]) det = ['absente de l\'autre version'];
-          else if (k === 'Paramètres et dotations') { (etat.dotations || []).forEach((d) => { const o = (autre.dotations || []).find((x) => x.id === d.id); if (o && (o.hp !== d.hp || o.hsa !== d.hsa)) det.push('Dotation ' + d.id + ' : ' + fmt(d.hp) + ' + ' + fmt(d.hsa) + ' → ' + fmt(o.hp) + ' + ' + fmt(o.hsa)); }); if (!det.length) det = ['paramètres modifiés']; }
-          else det = ['contenu modifié'];
-          return h('tr', null, h('td', null, h('input', { type: 'checkbox', checked: !!choixFusion[k], onchange: (e) => { choixFusion[k] = e.target.checked; } })), h('td', { style: 'white-space:nowrap' }, k),
-            h('td', { class: 'small' }, det.slice(0, 12).map((x) => h('div', { class: x.startsWith('+') ? 'pos' : x.startsWith('−') ? 'neg' : '' }, x)), det.length > 12 ? h('div', { class: 'muted' }, '+ ' + (det.length - 12) + ' autre(s)') : null));
-        }))),
-      h('div', { class: 'bar', style: 'margin-top:10px' }, h('button', { class: 'btn pri', disabled: lecture(), onclick: () => appliquerFusion(A, B) }, 'Appliquer : reprendre les rubriques cochées de l\'autre version'),
-        lecture() ? h('span', { class: 'muted small' }, 'Créez d\'abord un brouillon (la version officielle est verrouillée).') : null)));
-}
-function appliquerFusion(A, B) {
-  const ks = Object.keys(choixFusion).filter((k) => choixFusion[k]);
-  if (!ks.length) { toast('Cochez au moins une rubrique.'); return; }
-  change(() => {
-    ks.forEach((k) => {
-      if (k === 'Paramètres et dotations') { const cd = etat.meta.codeDirection; etat.meta = clone(B[k].meta); if (cd) etat.meta.codeDirection = cd; etat.dotations = clone(B[k].dotations); }
-      else if (k === 'Structure') etat.niveaux = clone(autre.niveaux);
-      else if (k === 'Matières') etat.matieres = clone(autre.matieres);
-      else if (k === 'Professeurs principaux') etat.principaux = clone(autre.principaux);
-      else if (k.startsWith('Équipe · ')) {
-        const nom = k.slice(9); const i = etat.equipes.findIndex((e) => e.nom === nom); const o = autre.equipes.find((e) => e.nom === nom);
-        if (o && i >= 0) etat.equipes[i] = clone(o); else if (o) etat.equipes.push(clone(o)); else if (i >= 0) etat.equipes.splice(i, 1);
+  const va = autre.version, vm = etat.version;
+  const libA = 'Ma version', libB = va.auteur ? 'Proposition de ' + va.auteur : 'Autre version';
+  if (!ouvertsComp) ouvertsComp = new Set(diffs);
+  const repris = diffs.filter((k) => choixFusion[k]);
+  const multi = etat.dotations.length > 1;
+  // aperçu global si on applique les choix
+  const totalDot = (e, r) => e.dotations.reduce((acc, d) => { const o = r.dot[d.id]; acc.dgh += o.dgh; acc.att += o.realTot; acc.hsa += o.realHSA; acc.hsaDot += o.hsa; return acc; }, { dgh: 0, att: 0, hsa: 0, hsaDot: 0 });
+  const tA = totalDot(etat, res), apres = repris.length ? fusionner(etat, autre, repris) : etat, tR = repris.length ? totalDot(apres, calculTout(apres)) : tA;
+  const entete = (titre, v, cls) => h('div', { class: 'vers ' + cls }, h('div', { class: 'small muted' }, titre), h('b', null, v.nom),
+    h('div', { class: 'small' }, (v.statut === 'officielle' ? '🔒 officielle' : '✎ brouillon') + (v.auteur ? ' · ' + v.auteur : '') + ' · ' + dateFr(v.date)));
+  const carte = (k) => {
+    const x = A[k], y = B[k];
+    let titre = k, badges = [], corps = [], impact = null, sens = null;
+    if (k.startsWith('Équipe · ')) {
+      titre = 'Équipe ' + k.slice(9);
+      if (!x) { sens = 'Reprendre = ajouter cette équipe à ma version'; corps.push(h('p', null, 'Nouvelle équipe proposée, avec ' + y.profs.length + ' professeur(s) : ' + (y.profs.map((p) => p.nom).join(', ') || '—') + '.')); badges.push(['acc', 'nouvelle équipe']); }
+      else if (!y) { sens = 'Reprendre = supprimer cette équipe de ma version'; corps.push(h('p', null, 'Cette équipe n\'existe plus dans la proposition (' + x.profs.length + ' professeur(s) : ' + (x.profs.map((p) => p.nom).join(', ') || '—') + ').')); badges.push(['bad', 'équipe supprimée']); }
+      else {
+        const dp = diffProfs(x, y, multi), dv = diffVentil(x, y);
+        if (dp.ajouts.length) badges.push(['ok', '+' + dp.ajouts.length + ' professeur(s)']);
+        if (dp.departs.length) badges.push(['bad', '−' + dp.departs.length + ' professeur(s)']);
+        if (dp.modifs.length) badges.push(['warn', dp.modifs.length + ' service(s) modifié(s)']);
+        if (dv.length) badges.push(['acc', dv.length + ' case(s) de ventilation']);
+        if (dp.ajouts.length || dp.departs.length || dp.modifs.length) {
+          const rows = [];
+          dp.ajouts.forEach((p) => rows.push([h('span', { class: 'pos' }, '＋ Arrivée : ', h('b', null, p.nom)), '—', 'ORS ' + fmt(num(p.ors)) + ' h · dans l\'établissement : ' + (isX(p.parts.A) ? 'ORS complet' : fmt(DOTS.reduce((a, L) => a + num(p.parts[L]), 0)) + ' h') + (p.tp ? ' · temps partiel ' + TP_LIB[p.tp] : '')]));
+          dp.departs.forEach((p) => rows.push([h('span', { class: 'neg' }, '－ Départ : ', h('b', null, p.nom)), 'ORS ' + fmt(num(p.ors)) + ' h', '—']));
+          dp.modifs.forEach((m) => m.ch.forEach(([l, a, b], i) => rows.push([h('span', null, i === 0 ? h('b', null, m.nom) : '', i === 0 ? h('br') : '', h('span', { class: 'muted' }, l)), a, b])));
+          corps.push(h('h4', null, 'Professeurs'), tableChang(rows, libA, libB));
+        }
+        if (dv.length) corps.push(h('h4', null, 'Ventilation des heures'), h('div', { class: 'tbl' }, h('table', { class: 'cmp' },
+          h('tr', null, h('th', null, 'Niveau'), h('th', null, 'Division'), h('th', null, 'Matière'), h('th', null, libA), h('th', null, libB)),
+          dv.map((d) => h('tr', null, h('td', null, d.niveau || '—'), h('td', null, d.division || '—'), h('td', null, d.matiere || '—'), h('td', { class: 'av' }, celluleTxt(d.avant, d.diff, 'avant')), h('td', { class: 'ap' }, celluleTxt(d.apres, d.diff, 'apres')))))));
+        if ((x.remarque || '') !== (y.remarque || '')) corps.push(h('h4', null, 'Remarque de l\'équipe'), tableChang([['Remarque', x.remarque || '—', y.remarque || '—']], libA, libB));
+        if (!corps.length) corps.push(h('p', { class: 'muted' }, 'Seul l\'ordre des lignes ou des professeurs change.'));
       }
-    });
-    etat.equipes.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
-    etat.version.historique.push({ date: maintenant(), action: 'Fusion depuis « ' + autre.version.nom + ' »' + (autre.version.auteur ? ' (' + autre.version.auteur + ')' : '') + ' : ' + ks.join(', ') });
+      const rx = x ? calculEquipe(etat, x) : null, ry = y ? calculEquipe(autre, y) : null;
+      const hv = (r) => r ? DOTS.reduce((a, L) => a + r.real[L].J, 0) : 0;
+      impact = h('div', { class: 'impact' },
+        h('div', null, h('span', { class: 'muted small' }, 'Heures attribuées aux professeurs'), h('div', null, delta(hv(rx), hv(ry)))),
+        h('div', null, h('span', { class: 'muted small' }, 'HSA de l\'équipe'), h('div', null, delta(rx ? rx.tot.M : 0, ry ? ry.tot.M : 0))),
+        h('div', null, h('span', { class: 'muted small' }, 'Vérification'), h('div', null, rx ? h('span', { class: 'pill ' + (rx.tot.L === 'OK' ? 'ok' : 'bad') }, rx.tot.L) : '—', ' → ', ry ? h('span', { class: 'pill ' + (ry.tot.L === 'OK' ? 'ok' : 'bad') }, ry.tot.L) : '—')));
+    } else {
+      const rows = !x || !y ? [[k, x ? 'présent' : '—', y ? 'présent' : '—']]
+        : k === 'Paramètres et dotations' ? diffParam(x, y) : k === 'Structure' ? diffStructure(x, y) : k === 'Matières' ? diffMatieres(x, y) : diffPP(x, y);
+      badges.push(['acc', rows.length + ' changement(s)']);
+      corps.push(tableChang(rows, libA, libB));
+      if (k === 'Paramètres et dotations') corps.push(h('p', { class: 'muted small' }, 'Le code de validation de la direction n\'est jamais repris d\'une autre version.'));
+    }
+    const pris = !!choixFusion[k];
+    const ouvert = ouvertsComp.has(k);
+    return h('div', { class: 'bloc cmpcarte ' + (pris ? 'pris' : '') },
+      h('div', { class: 'cmph' },
+        h('button', { class: 'pli', onclick: () => { if (ouvert) ouvertsComp.delete(k); else ouvertsComp.add(k); rendre(true); } }, ouvert ? '▾' : '▸'),
+        h('div', { style: 'flex:1;min-width:200px' }, h('b', { style: 'font-size:15px' }, titre), ' ', badges.map(([c, t]) => h('span', { class: 'pill ' + c, style: 'margin-left:4px' }, t)),
+          sens ? h('div', { class: 'small muted' }, sens) : null),
+        h('div', { class: 'choix' },
+          h('button', { class: !pris ? 'on garde' : '', disabled: lecture(), onclick: () => { delete choixFusion[k]; rendre(true); } }, '✋ Garder ma version'),
+          h('button', { class: pris ? 'on prend' : '', disabled: lecture(), onclick: () => { choixFusion[k] = true; rendre(true); } }, '✔ Reprendre la proposition'))),
+      ouvert ? h('div', { class: 'cmpb' }, impact, corps) : null);
+  };
+  return h('div', { style: 'margin-top:14px' },
+    h('div', { class: 'versions2' }, entete('Ma version (ouverte)', vm, 'a'), h('div', { class: 'fleche' }, '⇄'), entete('Version comparée', va, 'b')),
+    va.note ? h('div', { class: 'note' }, h('b', null, '📝 Note de ' + (va.auteur || 'l\'auteur') + ' : '), va.note) : h('div', { class: 'muted small', style: 'margin:8px 0' }, 'Pas de note jointe à la version comparée.'),
+    autre.meta.annee !== etat.meta.annee ? h('div', { class: 'alerte' }, '⚠ Les deux versions ne portent pas sur la même année (' + (etat.meta.annee || '—') + ' / ' + (autre.meta.annee || '—') + ').') : null,
+    !diffs.length ? h('div', { class: 'info' }, '✓ Les deux versions sont identiques : il n\'y a rien à reprendre.') : h('div', null,
+      h('div', { class: 'bar', style: 'margin-top:12px' }, h('b', null, diffs.length + ' rubrique(s) différente(s)'), h('span', { class: 'sp' }),
+        h('button', { class: 'btn sm', onclick: () => { ouvertsComp = new Set(diffs); rendre(true); } }, 'Tout déplier'),
+        h('button', { class: 'btn sm', onclick: () => { ouvertsComp = new Set(); rendre(true); } }, 'Tout replier'),
+        h('button', { class: 'btn sm', disabled: lecture(), onclick: () => { diffs.forEach((k) => { choixFusion[k] = true; }); rendre(true); } }, 'Tout reprendre'),
+        h('button', { class: 'btn sm', disabled: lecture(), onclick: () => { choixFusion = {}; rendre(true); } }, 'Tout garder')),
+      diffs.map(carte),
+      h('div', { class: 'fusionbar' },
+        h('div', null, h('b', null, repris.length ? repris.length + ' rubrique(s) à reprendre sur ' + diffs.length : 'Aucune rubrique choisie'),
+          h('div', { class: 'small' }, 'Après application : DGH ' + fmt(tR.dgh) + ' h · attribué ', delta(tA.att, tR.att), ' · HSA ', delta(tA.hsa, tR.hsa), ' sur ' + fmt(tR.hsaDot))),
+        h('span', { style: 'flex:1' }),
+        lecture() ? h('span', { class: 'small' }, 'Version officielle verrouillée : créez d\'abord un brouillon.') : null,
+        h('button', { class: 'btn pri', disabled: lecture() || !repris.length, onclick: appliquerFusion }, 'Appliquer mes choix'))));
+}
+function appliquerFusion() {
+  const ks = Object.keys(choixFusion).filter((k) => choixFusion[k]);
+  if (!ks.length) { toast('Choisissez au moins une rubrique à reprendre.'); return; }
+  change(() => {
+    const n = fusionner(etat, autre, ks);
+    ['meta', 'dotations', 'niveaux', 'matieres', 'equipes', 'principaux'].forEach((f) => { etat[f] = n[f]; });
+    etat.version.historique.push({ date: maintenant(), action: 'Repris de « ' + autre.version.nom + ' »' + (autre.version.auteur ? ' (' + autre.version.auteur + ')' : '') + ' : ' + ks.join(', ') });
     choixFusion = {};
   });
-  toast(ks.length + ' rubrique(s) reprise(s). Enregistrez votre version.');
+  toast(ks.length + ' rubrique(s) reprise(s). Elles disparaissent de la liste. Pensez à enregistrer.');
 }
 
 /* ---------- démarrage ---------- */
