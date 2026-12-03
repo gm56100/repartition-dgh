@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Répartition DGH</title>
-<meta name="application-version" content="ff8f6138f0">
+<meta name="application-version" content="835a5f1c7e">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -687,7 +687,7 @@ function marquer() {
 }
 function change(fn, rerender = true) {
   if (lecture()) { toast('Version officielle : créez un brouillon pour modifier.'); return; }
-  fn(); marquer(); recalc(); if (rerender) rendre(true);
+  fn(); recalc(); marquer(); if (rerender) rendre(true);
 }
 function nomFichier() {
   const v = etat.version;
@@ -1034,15 +1034,66 @@ function vueParam() {
     carteRegles(),
     h('div', { class: 'card' }, h('h3', null, 'Taux des indemnités (€)'), h('div', { class: 'grid g4' },
       f('IMP (par unité)', m.taux, 'imp', { type: 'num' }), f('IS – 6h+ cycle term. LP/CAP', m.taux, 'is_lp', { type: 'num' }), f('IS – 6h+ effectif > 35', m.taux, 'is_35', { type: 'num' }), f('IS – 6h+ EPS cycle term.', m.taux, 'is_eps', { type: 'num' }))),
-    h('div', { class: 'card' }, h('h3', null, 'Dotations'), h('p', { class: 'muted small' }, 'Jusqu\'à 3 dotations (A, B, C) si une partie de la structure est financée séparément. Chaque niveau est rattaché à une dotation dans « Structure ».'),
-      h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Lettre'), h('th', null, 'Nom'), h('th', null, '')),
-        etat.dotations.map((d, i) => h('tr', null, h('td', null, d.id), h('td', null, champ(d, 'nom', { fid: 'dn' + i })),
+    h('div', { class: 'card' }, h('h3', null, 'Dotations'), h('p', { class: 'muted small' }, 'Une dotation par établissement (RNE) : par exemple A = lycée, B = collège. Chaque niveau est rattaché à une dotation (étape « Niveaux et divisions »). Un professeur qui enseigne dans plusieurs établissements n\'est saisi qu\'une fois : sa part de service est indiquée pour chaque dotation (colonnes A, B, C de l\'onglet Professeurs). Le TRM, le bilan de dotation et le relevé STS sont établis séparément pour chaque dotation.'),
+      h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Lettre'), h('th', null, 'Nom de la dotation'), h('th', null, 'RNE / UAI'), h('th', null, 'Établissement (en tête des fiches)'), h('th', null, '')),
+        etat.dotations.map((d, i) => h('tr', null, h('td', null, h('b', null, d.id)), h('td', null, champ(d, 'nom', { fid: 'dn' + i })), h('td', { style: 'width:130px' }, champ(d, 'rne', { fid: 'drne' + i, ph: '0560000X' })),
+          h('td', null, champ(d, 'etabNom', { fid: 'den' + i, ph: m.etab.nom || 'nom de l\'établissement' })),
           h('td', null, i > 0 ? h('button', { class: 'btn sm dng', disabled: lecture(), onclick: async () => { if (await confirmer('Supprimer la dotation ' + d.id + ' ? Les niveaux rattachés ne seront plus comptés.', 'Supprimer')) change(() => etat.dotations.splice(i, 1)); } }, 'Supprimer') : null))))),
+      etat.dotations.length < 3 ? h('button', { class: 'btn sm pri', style: 'margin:8px 8px 0 0', disabled: lecture(), onclick: () => lireFichier((d) => importerEtablissement(d)) }, '＋ Ajouter un établissement depuis un fichier…') : null,
       etat.dotations.length < 3 ? h('button', { class: 'btn sm', style: 'margin-top:8px', disabled: lecture(), onclick: () => change(() => { const L = DOTS.find((x) => !etat.dotations.some((d) => d.id === x)); etat.dotations.push({ id: L, nom: 'Dotation ' + L, hp: 0, hsa: 0, imp: 0, hspe: [{ nature: '', nombre: 0 }, { nature: '', nombre: 0 }], hse: [{ nature: '', nombre: 0 }, { nature: '', nombre: 0 }] }); etat.dotations.sort((a, b) => a.id.localeCompare(b.id)); }) }, '+ Ajouter une dotation') : null),
     h('div', { class: 'card' }, h('h3', null, 'Code de validation de la direction'),
       h('p', { class: 'muted small' }, 'Ce code est demandé pour passer une version en « officielle ». Il évite qu\'un brouillon soit validé par erreur. Ce n\'est pas une protection informatique forte : le fichier reste lisible par toute personne qui l\'a.'),
       h('div', { class: 'row' }, m.codeDirection ? h('span', { class: 'pill ok' }, 'Code défini') : h('span', { class: 'pill warn' }, 'Aucun code défini'),
         h('button', { class: 'btn sm', disabled: lecture(), onclick: definirCode }, m.codeDirection ? 'Changer le code' : 'Définir le code'))));
+}
+/* Ajoute une autre répartition (ex. le collège, 2e RNE) comme nouvelle dotation */
+async function importerEtablissement(src) {
+  const L = DOTS.find((x) => !etat.dotations.some((d) => d.id === x));
+  if (!L) { toast('Déjà 3 dotations : impossible d\'en ajouter.'); return; }
+  if (src.dotations.length !== 1) { avertir('Ce fichier contient déjà plusieurs dotations : il ne peut pas être ajouté automatiquement.'); return; }
+  const codeED = (n) => (String(n).match(/^[A-Z]\d{4}/) || [''])[0];
+  const cible = (ed) => etat.equipes.find((e) => e.nom === ed.nom) || (codeED(ed.nom) && etat.equipes.find((e) => codeED(e.nom) === codeED(ed.nom)));
+  const communs = [], nouveaux = [];
+  src.equipes.forEach((ed) => { const t = cible(ed); (t ? communs : nouveaux).push(ed.nom + (t && t.nom !== ed.nom ? ' → ' + t.nom : '')); });
+  const partages = [];
+  src.equipes.forEach((ed) => { const t = cible(ed); if (t) ed.profs.forEach((p) => { if (t.profs.some((q) => cle(q.nom) === cle(p.nom))) partages.push(p.nom + ' (' + t.nom + ')'); }); });
+  const nomEtab = (src.meta.etab && src.meta.etab.nom) || 'Établissement ' + L;
+  const ok = await confirmer('Ajouter « ' + (src.version.nom || nomEtab) + ' » comme dotation ' + L + ' ?\n\n'
+    + '• ' + src.niveaux.length + ' niveau(x) : ' + src.niveaux.map((n) => n.nom).join(', ') + '\n'
+    + '• DGH : ' + fmt(num(src.dotations[0].hp)) + ' h postes + ' + fmt(num(src.dotations[0].hsa)) + ' HSA\n'
+    + '• ' + communs.length + ' équipe(s) fusionnée(s) avec une équipe existante, ' + nouveaux.length + ' nouvelle(s)' + (nouveaux.length ? ' : ' + nouveaux.join(', ') : '') + '\n'
+    + '• ' + partages.length + ' professeur(s) déjà présent(s), dont le service sera complété en dotation ' + L + (partages.length ? ' : ' + partages.join(', ') : '') + '\n\n'
+    + 'Les professeurs sont reconnus à l\'identique de leur nom : vérifiez ensuite les doublons éventuels (nom écrit différemment).', 'Ajouter l\'établissement', false);
+  if (!ok) return;
+  change(() => {
+    const ds = clone(src.dotations[0]);
+    etat.dotations.push(Object.assign(ds, { id: L, nom: ds.nom && ds.nom !== 'Unique' ? ds.nom : 'Collège', rne: ds.rne || '', etabNom: '' }));
+    etat.dotations.sort((a, b) => a.id.localeCompare(b.id));
+    const renom = {};
+    src.niveaux.forEach((n) => { let nom = n.nom; while (etat.niveaux.some((x) => cle(x.nom) === cle(nom))) nom += ' (' + L + ')'; renom[cle(n.nom)] = nom; etat.niveaux.push(Object.assign(clone(n), { nom, dotation: L })); });
+    const niv = (x) => renom[cle(x)] || x;
+    src.matieres.forEach((m) => { if (!etat.matieres.some((x) => x.code === m.code)) etat.matieres.push(clone(m)); });
+    (src.codesDisciplines || []).forEach((c) => { if (!(etat.codesDisciplines || []).some((x) => JSON.stringify(x) === JSON.stringify(c))) (etat.codesDisciplines = etat.codesDisciplines || []).push(clone(c)); });
+    const versL = (p) => { const q = clone(p); ['parts', 'allg', 'imp', 'is', 'hse', 'hspe', 'code'].forEach((f) => { const v = (q[f] || {}).A; const vide = f === 'parts' ? null : (f === 'is' || f === 'code' ? '' : 0); q[f] = { A: vide, B: vide, C: vide }; q[f][L] = v === undefined ? vide : v; }); return q; };
+    src.equipes.forEach((ed0) => {
+      const ed = clone(ed0);
+      ed.blocs.forEach((b) => { b.niveau = niv(b.niveau); });
+      let t = cible(ed);
+      if (!t) { t = { nom: ed.nom, remarque: ed.remarque || '', blocs: [], profs: [] }; etat.equipes.push(t); }
+      t.blocs.push(...ed.blocs);
+      ed.profs.forEach((p) => {
+        const q = t.profs.find((x) => cle(x.nom) === cle(p.nom));
+        if (!q) { t.profs.push(versL(p)); return; }
+        ['parts', 'allg', 'imp', 'is', 'hse', 'hspe', 'code'].forEach((f) => { q[f] = q[f] || {}; q[f][L] = (p[f] || {}).A ?? q[f][L]; });
+        if (p.remarque && !String(q.remarque || '').includes(p.remarque)) q.remarque = [q.remarque, p.remarque].filter(Boolean).join(' / ');
+      });
+      if (ed.remarque && t.remarque !== ed.remarque && !String(t.remarque || '').includes(ed.remarque)) t.remarque = [t.remarque, ed.remarque].filter(Boolean).join(' / ');
+    });
+    etat.equipes.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+    (src.principaux || []).forEach((x) => etat.principaux.push(Object.assign(clone(x), { niveau: niv(x.niveau) })));
+    etat.version.historique.push({ date: maintenant(), action: 'Ajout de l\'établissement « ' + (src.version.nom || nomEtab) + ' » comme dotation ' + L });
+  });
+  toast('Établissement ajouté comme dotation ' + L + '. Renseignez son RNE et son nom, puis enregistrez.');
 }
 function choisirLogo() {
   const i = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/svg+xml,image/webp' });
@@ -1420,7 +1471,7 @@ function vueDotation() {
 }
 function choixDot() {
   if (etat.dotations.length < 2) return null;
-  return h('div', { class: 'bar' }, etat.dotations.map((d) => h('button', { class: 'chip' + (d.id === dotSel ? ' on' : ''), onclick: () => { dotSel = d.id; rendre(); } }, d.id + ' – ' + d.nom)));
+  return h('div', { class: 'bar' }, etat.dotations.map((d) => h('button', { class: 'chip' + (d.id === dotSel ? ' on' : ''), onclick: () => { dotSel = d.id; rendre(); } }, d.id + ' – ' + d.nom + (d.rne ? ' · RNE ' + d.rne : ''))));
 }
 
 /* ---------- TRM ---------- */
@@ -1435,7 +1486,7 @@ function vueTRM() {
     h('tr', { class: 'sep' }, h('td', { colspan: t.cols.length + 2 }, 'Bilan des heures effectivement attribuées aux professeurs')),
     ligne('Heures élèves (profs)', (c) => c.Jr), ligne('Pondérations réelles', (c) => c.Kr), ligne('Allégements et h. div.', (c) => c.Ep), ligne('TOTAL PROFESSEURS', (c) => c.Nr, 'tot'));
   return h('div', null, h('h1', null, 'TRM – Tableau de répartition des moyens'), choixDot(),
-    h('div', { class: 'bar' }, h('button', { class: 'btn', onclick: () => exporterCSV('TRM', trmCSV(t)) }, '⬇ Exporter pour Excel (.csv)'), h('button', { class: 'btn', onclick: () => imprimerTable('Tableau de répartition des moyens – Dotation ' + dotSel, tableau, true) }, '🖨 Imprimer / PDF')),
+    h('div', { class: 'bar' }, h('button', { class: 'btn', onclick: () => exporterCSV('TRM', trmCSV(t)) }, '⬇ Exporter pour Excel (.csv)'), h('button', { class: 'btn', onclick: () => imprimerTable('Tableau de répartition des moyens' + (etat.dotations.length > 1 ? ' – ' + (dotInfo(dotSel) || {}).nom : ''), tableau, true, etat.dotations.length > 1 ? dotSel : null) }, '🖨 Imprimer / PDF')),
     t.remarque ? h('div', { class: 'info' }, 'Remarque : ' + t.remarque) : null,
     h('div', { class: 'tbl' }, tableau));
 }
@@ -1452,12 +1503,15 @@ function exporterCSV(nom, rows) {
   document.body.appendChild(a); a.click(); a.remove();
 }
 /* ---------- documents imprimés (PDF) ---------- */
-function entetePDF(titre, sousTitre) {
-  const m = etat.meta, e = m.etab;
+const dotInfo = (L) => etat.dotations.find((d) => d.id === L);
+function entetePDF(titre, sousTitre, L) {
+  const m = etat.meta, d = L ? dotInfo(L) : null;
+  const e = Object.assign({}, m.etab, d && d.etabNom ? { nom: d.etabNom } : {});
+  const rne = d ? d.rne : (etat.dotations.length === 1 ? etat.dotations[0].rne : '');
   return h('div', { class: 'pdf-hd' },
     h('div', { class: 'pdf-etab' }, m.logo ? h('img', { class: 'pdf-logo', src: m.logo, alt: '' }) : null,
       h('div', null, h('div', { class: 'pdf-nom' }, e.nom || ''), h('div', null, e.adresse || ''), h('div', null, [e.cp, e.ville].filter(Boolean).join(' ')),
-        h('div', null, [e.tel ? 'Tél. ' + e.tel : '', e.mail || ''].filter(Boolean).join(' · ')))),
+        h('div', null, [e.tel ? 'Tél. ' + e.tel : '', e.mail || ''].filter(Boolean).join(' · ')), rne ? h('div', null, 'RNE ' + rne) : null)),
     h('div', { class: 'pdf-titre' }, h('div', { class: 'pdf-t' }, titre), sousTitre ? h('div', { class: 'pdf-st' }, sousTitre) : null,
       h('div', { class: 'pdf-an' }, 'Année scolaire ' + (m.annee || '—'))));
 }
@@ -1468,7 +1522,7 @@ function lancerImpression(contenu, paysage) {
   p.append(contenu);
   setTimeout(() => window.print(), 50);
 }
-function imprimerTable(titre, table, paysage) {
+function imprimerTable(titre, table, paysage, L) {
   const t = table.cloneNode(true);
   t.querySelectorAll('button').forEach((x) => x.remove());
   t.querySelectorAll('select').forEach((x) => x.replaceWith(document.createTextNode(x.selectedOptions[0] ? x.selectedOptions[0].textContent : '')));
@@ -1478,7 +1532,7 @@ function imprimerTable(titre, table, paysage) {
   if (ncol > 14) t.querySelectorAll('table').forEach((x) => x.classList.add('large'));
   if (t.tagName === 'TABLE' && ncol > 14) t.classList.add('large');
   const [t1, ...reste] = titre.split(' – ');
-  lancerImpression(h('div', { class: 'ptable' }, entetePDF(t1, reste.filter((x) => x !== etat.meta.annee && x !== etat.meta.etab.nom).join(' – ')), t), paysage);
+  lancerImpression(h('div', { class: 'ptable' }, entetePDF(t1, reste.filter((x) => x !== etat.meta.annee && x !== etat.meta.etab.nom).join(' – '), L), t), paysage);
 }
 
 /* ---------- récapitulatif ---------- */
@@ -1522,11 +1576,14 @@ function vueEqPeda() {
   const parDiv = {};
   etat.equipes.forEach((ed) => ed.blocs.forEach((b) => { if (cle(b.niveau) !== cle(niv.nom)) return; b.cells.forEach((c) => { const t = num(c.hce) + num(c.g1) + num(c.g2); if (!c.division || !t) return; (parDiv[c.division] = parDiv[c.division] || []).push({ ed: ed.nom, ...c, t }); }); }));
   const divs = niv.divisions.filter(Boolean).concat(Object.keys(parDiv).filter((d) => !niv.divisions.includes(d)));
+  const libMat = {}; etat.matieres.forEach((m) => { if (!(m.code in libMat)) libMat[m.code] = m.libelle || ''; });
+  const nomMat = (x) => libMat[x.matiere] || x.matiere || '';
+  Object.values(parDiv).forEach((ls) => ls.sort((a, b) => nomMat(a).localeCompare(nomMat(b), 'fr', { sensitivity: 'base' }) || String(a.matiere).localeCompare(String(b.matiere), 'fr') || String(a.prof).localeCompare(String(b.prof), 'fr')));
   const contenu = h('div', { class: 'grid g2' }, divs.map((d) => { const ls = parDiv[d] || []; const tot = ls.reduce((a, x) => a + x.t, 0); return h('div', { class: 'card' },
     h('div', { class: 'row' }, h('h3', { style: 'margin:0' }, d), h('span', { class: 'muted' }, 'PP : ' + (pp[d] || '—')), h('span', { style: 'flex:1' }), h('b', null, fmt(tot) + ' h')),
-    h('table', { style: 'margin-top:8px' }, ls.map((x) => h('tr', null, h('td', { class: 'small' }, x.matiere), h('td', { class: 'small' }, x.prof || h('span', { class: 'neg' }, 'non attribué')), h('td', { class: 'small n', style: 'text-align:right' }, fmt(num(x.hce)) + (num(x.g1) || num(x.g2) ? ' + gr. ' + fmt(num(x.g1)) + (num(x.g2) ? '/' + fmt(num(x.g2)) : '') : ''))))));
+    h('table', { style: 'margin-top:8px' }, ls.map((x) => h('tr', null, h('td', { class: 'small' }, nomMat(x) && nomMat(x) !== x.matiere ? [nomMat(x), h('span', { class: 'muted' }, ' (' + x.matiere + ')')] : x.matiere), h('td', { class: 'small' }, x.prof || h('span', { class: 'neg' }, 'non attribué')), h('td', { class: 'small n', style: 'text-align:right' }, fmt(num(x.hce)) + (num(x.g1) || num(x.g2) ? ' + gr. ' + fmt(num(x.g1)) + (num(x.g2) ? '/' + fmt(num(x.g2)) : '') : ''))))));
   }));
-  return h('div', null, h('h1', null, 'Équipes pédagogiques'),
+  return h('div', null, h('h1', null, 'Équipes pédagogiques'), h('p', { class: 'lead' }, 'Pour chaque division : les matières (par ordre alphabétique), le professeur et les heures.'),
     h('div', { class: 'bar' }, etat.niveaux.map((n, i) => h('button', { class: 'chip' + (i === nivSel ? ' on' : ''), onclick: () => { nivSel = i; rendre(); } }, n.nom)), h('span', { class: 'sp' }),
       h('button', { class: 'btn', onclick: () => imprimerTable('Équipes pédagogiques – ' + niv.nom, contenu) }, '🖨 Imprimer / PDF')),
     contenu);
@@ -1565,6 +1622,11 @@ function fiche(edi, pi) {
   const isTxt = { 'EPS 6h+ cyc. Term.': [m.taux.is_eps, '6 h ou plus d\'EPS en cycle terminal'], 'LP 6h+ cyc. Term.': [m.taux.is_lp, '6 h ou plus en cycle terminal de LP ou CAP'], 'Eff > 35 él. 6h+': [m.taux.is_35, '6 h ou plus devant un effectif supérieur à 35 élèves'] }[isv];
   const grp = (s) => s.g1 + s.g2 ? (s.g1 && s.g2 ? fmt(s.g1) + ' + ' + fmt(s.g2) : fmt(s.g1 + s.g2)) : '';
   const tot = serv.reduce((a, s) => a + s.hce + s.g1 + s.g2, 0);
+  const multi = etat.dotations.length > 1;
+  const dotsProf = [...new Set(serv.map((x) => dotDuNiveau(etat, x.niveau)).concat(DOTS.filter((L) => isX(p.parts[L]) || num(p.parts[L]) > 0)).filter(Boolean))];
+  const dotEntete = multi && dotsProf.length === 1 ? dotsProf[0] : null;
+  const colEtab = multi && dotsProf.length > 1;
+  const nomEtabDot = (L) => { const d = dotInfo(L); return d ? (d.etabNom || d.nom) : ''; };
   const tp = p.tp === 'TPD' ? 'Temps partiel de droit' : p.tp === 'TPA' ? 'Temps partiel sur autorisation' : 'Temps complet';
   const boite = (lib, val, fort) => h('div', { class: 'fb' + (fort ? ' fort' : '') }, h('div', { class: 'fl' }, lib), h('div', { class: 'fv' }, val));
   const indem = [];
@@ -1574,7 +1636,7 @@ function fiche(edi, pi) {
   if (c.hspe) indem.push(['Heures spécifiques', fmt(c.hspe) + ' h']);
   if (pp) indem.push(['Professeur principal', pp.division + ' (' + pp.niveau + ')']);
   return h('div', { class: 'fiche' },
-    entetePDF('État de poste', 'Fiche de service individuelle'),
+    entetePDF('État de poste', 'Fiche de service individuelle', dotEntete),
     h('div', { class: 'fid' },
       h('div', null, h('div', { class: 'fl' }, 'Professeur'), h('div', { class: 'fnom' }, p.nom)),
       h('div', null, h('div', { class: 'fl' }, 'Discipline'), h('div', null, ed.nom)),
@@ -1582,11 +1644,11 @@ function fiche(edi, pi) {
     m.message.general && m.message.texte ? h('div', { class: 'msg' }, m.message.texte) : null,
     h('div', { class: 'fsec' }, 'Services d\'enseignement'),
     h('table', { class: 'ftab' },
-      h('tr', null, h('th', null, 'Niveau'), h('th', null, 'Classe / groupe'), h('th', null, 'Matière'), h('th', { class: 'n' }, 'Classe entière'), h('th', { class: 'n' }, 'Groupes'), h('th', { class: 'n' }, 'Total')),
-      serv.length ? serv.map((s) => h('tr', null, h('td', null, s.niveau), h('td', null, s.division), h('td', null, h('b', null, s.code), s.libelle && s.libelle !== '—' ? ' – ' + s.libelle : ''),
+      h('tr', null, colEtab ? h('th', null, 'Établissement') : null, h('th', null, 'Niveau'), h('th', null, 'Classe / groupe'), h('th', null, 'Matière'), h('th', { class: 'n' }, 'Classe entière'), h('th', { class: 'n' }, 'Groupes'), h('th', { class: 'n' }, 'Total')),
+      serv.length ? serv.map((s) => h('tr', null, colEtab ? h('td', null, nomEtabDot(dotDuNiveau(etat, s.niveau))) : null, h('td', null, s.niveau), h('td', null, s.division), h('td', null, h('b', null, s.code), s.libelle && s.libelle !== '—' ? ' – ' + s.libelle : ''),
         h('td', { class: 'n' }, s.hce ? fmt(s.hce) : ''), h('td', { class: 'n' }, grp(s)), h('td', { class: 'n' }, fmt(s.hce + s.g1 + s.g2))))
-        : h('tr', null, h('td', { colspan: 6, style: 'text-align:center;color:#667' }, 'Aucune heure d\'enseignement attribuée')),
-      h('tr', { class: 'ftot' }, h('td', { colspan: 5 }, 'Total des heures devant élèves'), h('td', { class: 'n' }, fmt(tot)))),
+        : h('tr', null, h('td', { colspan: colEtab ? 7 : 6, style: 'text-align:center;color:#667' }, 'Aucune heure d\'enseignement attribuée')),
+      h('tr', { class: 'ftot' }, h('td', { colspan: colEtab ? 6 : 5 }, 'Total des heures devant élèves'), h('td', { class: 'n' }, fmt(tot)))),
     h('div', { class: 'fsec' }, 'Récapitulatif du service'),
     h('div', { class: 'fgrid' },
       boite('Heures devant élèves', fmt(c.Jtot) + ' h'), boite('Pondérations', fmt(c.K) + ' h'), boite('Allègements, heures diverses', fmt(c.allg) + ' h'),
@@ -1642,7 +1704,7 @@ function vueSTS() {
   const cols = [['Division', 'division'], ['Code disc.', 'code'], ['Matière', 'matiere'], ['HC', 'hc'], ['Grp 1', 'g1'], ['Grp 2', 'g2'], ['Pond. max', 'pond'], ['Professeur', 'prof']];
   return h('div', null, h('h1', null, 'Relevé pour saisie STS Web'), choixDot(),
     h('div', { class: 'bar' }, [['division', 'Tri par division'], ['code', 'Tri par code disciplinaire'], ['prof', 'Tri par professeur']].map(([v, l]) => h('button', { class: 'chip' + (stsTri === v ? ' on' : ''), onclick: () => { stsTri = v; rendre(); } }, l)),
-      h('span', { class: 'sp' }), h('button', { class: 'btn', onclick: () => exporterCSV('STS Web', [cols.map((c) => c[0])].concat(ls.map((l) => cols.map(([, k2]) => l[k2])))) }, '⬇ Exporter pour Excel (.csv)')),
+      h('span', { class: 'sp' }), h('button', { class: 'btn', onclick: () => exporterCSV('STS Web' + (etat.dotations.length > 1 ? ' ' + ((dotInfo(dotSel) || {}).rne || dotSel) : ''), [cols.map((c) => c[0])].concat(ls.map((l) => cols.map(([, k2]) => l[k2])))) }, '⬇ Exporter pour Excel (.csv)')),
     h('div', { class: 'tbl' }, h('table', null, h('tr', null, cols.map(([l, k2]) => h('th', { class: ['hc', 'g1', 'g2', 'pond'].includes(k2) ? 'n' : '' }, l))),
       ls.map((l) => h('tr', null, cols.map(([, k2]) => h('td', { class: ['hc', 'g1', 'g2', 'pond'].includes(k2) ? 'n' : '' }, typeof l[k2] === 'number' ? fmt(l[k2]) : l[k2])))))));
 }

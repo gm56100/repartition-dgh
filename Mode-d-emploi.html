@@ -114,6 +114,18 @@ pre{background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:12
 <p>Les règles sont <b>enregistrées dans le fichier</b> : tout le monde travaille donc avec celles de la version officielle. Seule la direction devrait les changer.</p>
 <h3>Le logo de l'établissement</h3>
 <p>Dans <b>Établissement et règles</b>, cadre <b>Logo de l'établissement</b> : <span class="btn">Choisir une image…</span> (de préférence un PNG à fond transparent). Le logo s'affiche en haut du menu, sur le tableau de bord et en tête de tous les documents imprimés. Il est enregistré dans le fichier de la version : il suffit que la direction l'ajoute une fois à la version officielle pour que tout le monde l'ait.</p>
+<h3>Lycée et collège dans un même fichier (deux RNE)</h3>
+<p>Le lycée et le collège ont chacun leur RNE et leur dotation. Avant, il fallait deux Ventil'Ho ; ici, <b>un seul fichier</b> contient les deux : dotation <b>A</b> pour le lycée, dotation <b>B</b> pour le collège. Dans <b>Établissement et règles</b>, le tableau <b>Dotations</b> indique pour chacune son nom, son <b>RNE/UAI</b> et le nom de l'établissement.</p>
+<ol class="etapes">
+<li>Ouvrez la version du lycée, puis <b>Établissement et règles</b> › <b>Dotations</b> › <span class="btn">＋ Ajouter un établissement depuis un fichier…</span>.</li>
+<li>Choisissez le fichier du collège (.dgh.json). Un résumé s'affiche : niveaux ajoutés, DGH, équipes fusionnées, professeurs communs.</li>
+<li>Complétez les deux RNE et les noms d'établissement, enregistrez, puis validez comme d'habitude.</li>
+</ol>
+<ul>
+<li>Les équipes de même discipline sont <b>réunies</b> : l'équipe EPS contient les classes du lycée et du collège.</li>
+<li>Un professeur qui enseigne dans les deux établissements n'apparaît <b>qu'une fois</b>, avec ses heures réparties entre A et B. Les professeurs sont reconnus à leur nom exact : vérifiez qu'aucun collègue n'apparaît en double (nom écrit différemment).</li>
+<li>La dotation, le TRM et le relevé STS Web se font <b>par établissement</b> (choix de la dotation en haut de la page). Les documents imprimés portent le nom et le RNE de l'établissement concerné ; la fiche de poste d'un professeur partagé indique l'établissement de chaque service.</li>
+</ul>
 <h3>Les préférences</h3>
 <p>Menu <b>Préférences</b>, en bas à gauche : votre nom, la <b>taille du texte</b>, des tableaux plus compacts, l'affichage des fichiers récents. Ces réglages ne valent que pour votre ordinateur.</p>
 <div class="cadre info">💡 L'application garde une copie de secours de votre dernier travail. Si l'ordinateur s'éteint avant l'enregistrement, rouvrez l'application : un bouton <span class="btn">La récupérer</span> s'affiche.</div>
@@ -194,7 +206,7 @@ pre{background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:12
 <tr><td>Équipes › Bilan</td><td>Bilan de l'équipe, prévisionnel et réalisé, comme en bas des feuilles Ventil'Ho.</td></tr>
 <tr><td>TRM</td><td>Tableau de répartition des moyens par niveau et par discipline. Exports <span class="btn">⬇ Excel (.csv)</span> et <span class="btn">🖨 PDF</span>.</td></tr>
 <tr><td>Récapitulatif</td><td>Tous les professeurs, par équipe ou par ordre alphabétique, avec le bilan par équipe et les soldes.</td></tr>
-<tr><td>Équipes pédagogiques</td><td>Pour chaque division : matières, professeurs, heures et professeur principal.</td></tr>
+<tr><td>Équipes pédagogiques</td><td>Pour chaque division : matières (toujours dans l'ordre alphabétique), professeurs, heures et professeur principal.</td></tr>
 </table>
 <p>Tous les bilans se mettent à jour en direct : il n'y a plus de bouton « actualiser ».</p>
 
