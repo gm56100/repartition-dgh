@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Répartition DGH</title>
-<meta name="application-version" content="e0f6209eba">
+<meta name="application-version" content="ff8f6138f0">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -104,28 +104,55 @@ table{border-collapse:collapse;width:100%}
 /* Impression */
 #print{display:none}
 @media print{
-  @page{size:A4;margin:12mm}
-  body{background:#fff}
+  body{background:#fff;zoom:1!important}
   #app,#modal,#toast{display:none!important}
   #print{display:block}
-  .fiche{page-break-after:always;font-size:11pt;color:#000}
-  .fiche:last-child{page-break-after:auto}
-  .ptable{page-break-after:always}
-  .ptable:last-child{page-break-after:auto}
-  .ptable table{font-size:8pt}
+  .fiche{break-after:page}
+  .fiche:last-child{break-after:auto}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
-.fiche{max-width:180mm;margin:0 auto 10mm}
-.fiche .hd{display:flex;justify-content:space-between;gap:20px;border-bottom:2px solid #000;padding-bottom:8px;margin-bottom:10px}
-.fiche h2{font-size:15pt;margin:0}
-.fiche table{border-collapse:collapse;width:100%;margin:6px 0}
-.fiche th,.fiche td{border:1px solid #888;padding:3px 6px;font-size:10pt;text-align:left}
-.fiche td.n{text-align:right}
-.fiche .blk{margin-top:10px}
-.fiche .msg{border:1px solid #888;padding:6px 8px;white-space:pre-wrap;font-size:10pt}
-.ptable h2{font-size:13pt;margin:0 0 6px}
-.ptable table{border-collapse:collapse;width:100%}
-.ptable th,.ptable td{border:1px solid #999;padding:2px 4px;font-size:9pt}
-.ptable td.n,.ptable th.n{text-align:right}
+/* En-tête commun des documents */
+.pdf-hd{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding-bottom:10px;margin-bottom:14px;border-bottom:3px solid #1f2a44;color:#1d2433}
+.pdf-etab{display:flex;gap:12px;align-items:center;font-size:8.5pt;line-height:1.4;color:#4a5468}
+.pdf-logo{height:62px;max-width:120px;object-fit:contain}
+.pdf-nom{font-weight:700;font-size:10.5pt;color:#1d2433}
+.pdf-titre{text-align:right}
+.pdf-t{font-size:17pt;font-weight:800;letter-spacing:.02em;text-transform:uppercase;color:#1f2a44}
+.pdf-st{font-size:9.5pt;color:#4a5468;margin-top:2px}
+.pdf-an{display:inline-block;margin-top:6px;background:#1f2a44;color:#fff;font-size:9pt;font-weight:600;padding:3px 10px;border-radius:99px}
+/* Fiche de poste */
+.fiche{max-width:186mm;margin:0 auto 10mm;font-size:10pt;color:#1d2433;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.fid{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:12px;background:#f3f5f9;border:1px solid #dfe3eb;border-radius:8px;padding:10px 14px;margin-bottom:12px}
+.fl{font-size:7.5pt;text-transform:uppercase;letter-spacing:.06em;color:#6a7488;margin-bottom:2px}
+.fnom{font-size:13pt;font-weight:800}
+.fsec{font-size:8.5pt;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#2f5bd3;margin:16px 0 6px;padding-bottom:3px;border-bottom:1px solid #dfe3eb}
+.ftab{border-collapse:collapse;width:100%}
+.ftab th{background:#1f2a44;color:#fff;font-size:8pt;font-weight:600;text-transform:uppercase;letter-spacing:.03em;padding:5px 7px;text-align:left}
+.ftab td{padding:4px 7px;border-bottom:1px solid #e6e9ef;font-size:9.5pt}
+.ftab tr:nth-child(odd) td{background:#fafbfd}
+.ftab .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ftab tr.ftot td{background:#eef1f7!important;font-weight:800;border-top:2px solid #1f2a44}
+.ftab.kv td:first-child{width:50%;color:#4a5468}
+.fgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.fb{border:1px solid #dfe3eb;border-radius:8px;padding:8px 10px}
+.fb .fv{font-size:13pt;font-weight:800;font-variant-numeric:tabular-nums}
+.fb.fort{background:#1f2a44;border-color:#1f2a44;color:#fff}.fb.fort .fl{color:#c9d2e6}
+.fiche .msg{border-left:3px solid #2f5bd3;background:#f5f8ff;padding:8px 12px;white-space:pre-wrap;font-size:9.5pt;border-radius:0 6px 6px 0;margin:8px 0}
+.fsign{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:22px}
+.fsign>div{border:1px solid #dfe3eb;border-radius:8px;padding:10px 12px;min-height:80px}
+.apercu{border:1px solid var(--line);padding:18px;max-height:68vh;overflow:auto;background:#fff}
+/* Tableaux imprimés */
+.ptable{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:#1d2433}
+.ptable table{border-collapse:collapse;width:100%;font-size:8pt}
+.ptable th{background:#1f2a44;color:#fff;font-weight:600;padding:4px 5px;border:1px solid #1f2a44;text-align:left}
+.ptable td{padding:3px 5px;border:1px solid #dfe3eb}
+.ptable tr:nth-child(even) td{background:#fafbfd}
+.ptable tr.tot td,.ptable tr.sep td{background:#eef1f7!important;font-weight:700}
+.ptable td.n,.ptable th.n{text-align:right;font-variant-numeric:tabular-nums}
+.ptable .pill{background:none!important;padding:0;font-weight:700}
+.ptable .pill.bad{color:#c0362c}.ptable .pill.ok{color:#1f8a4c}
+.ptable tr{break-inside:avoid}
+.ptable thead,.ptable table tr:first-child{display:table-header-group}
 .tbl table tr.modif td{background:var(--warn-soft)}
 /* --- Application : navigation par étapes, accueil --- */
 #nav .brand{display:flex;align-items:center;gap:10px;padding:0 6px 14px}
@@ -197,6 +224,56 @@ table.cmp mark{background:#ffe58a;border-radius:3px;padding:0 2px}
 .fusionbar .muted{color:#aab2c5}.fusionbar .pos{color:#7be0a4}.fusionbar .neg{color:#ff9d94}
 .fusionbar{padding:8px 14px;font-size:13px}
 .fusionbar .small{font-size:12px}
+/* Ventilation lisible */
+.services{padding:12px 14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);border-radius:99px;padding:4px 10px;font-size:13px;background:#fff}
+.pchip .ph{font-weight:700;font-variant-numeric:tabular-nums}
+.pchip .pd{font-size:11px;color:var(--warn)}
+.pchip.ok{border-color:#bfe3cd;background:var(--ok-soft)}
+.pchip.warn{border-color:#f0d9ae;background:var(--warn-soft)}
+.pchip.sel{outline:2px solid var(--accent);outline-offset:1px}
+.bloc.niveau .bloc-h{gap:10px;padding:10px 12px;background:linear-gradient(#f8f9fc,#f1f3f8)}
+.nivsel select{font-size:15px;font-weight:650;min-width:190px;background:#fff}
+.resume{color:var(--ink2);font-size:13px}.resume b{color:var(--ink);font-size:15px}
+.vt2{border-collapse:collapse;width:100%;min-width:960px}
+.vt2 th{font-size:11px;font-weight:600;color:var(--ink2);text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);background:#fff;text-transform:uppercase;letter-spacing:.03em}
+.vt2 th.n{text-align:right}
+.vt2 td{padding:3px 4px;border-bottom:1px solid #eef0f4}
+.vt2 tr:nth-child(even) td{background:#fbfcfd}
+.vt2 td input,.vt2 td select{width:100%;padding:5px 6px;border:1px solid transparent;border-radius:6px;background:transparent;font-size:13px}
+.vt2 td input:hover,.vt2 td select:hover{border-color:var(--line2);background:#fff}
+.vt2 td input:focus,.vt2 td select:focus{background:#fff}
+.vt2 td input.n{text-align:right}
+.vt2 td.tot{font-weight:700;font-variant-numeric:tabular-nums;padding-right:10px}
+.vt2 td.acts{white-space:nowrap;text-align:right}
+.ib{all:unset;cursor:pointer;width:26px;height:26px;display:inline-grid;place-items:center;border-radius:6px;color:var(--ink2)}
+.ib:hover{background:var(--accent-soft);color:var(--accent)}
+.ib.dng:hover{background:var(--bad-soft);color:var(--bad)}
+.ib:disabled{opacity:.3;cursor:not-allowed}
+.vt2 tr.sansprof td{background:var(--warn-soft)!important}
+.vt2 tr.focus td{background:var(--accent-soft)!important}
+.vt2 tr.estompe td{opacity:.35}
+.vt2 tr.pied td{border-bottom:0;background:#f7f8fa!important;font-weight:600;font-variant-numeric:tabular-nums;padding:6px}
+.vt2 tr.pied td.n{text-align:right;padding-right:10px}
+.logoprev{width:220px;height:110px;border:1px dashed var(--line2);border-radius:10px;display:grid;place-items:center;background:#fff;flex:none}
+.logoprev img{max-width:200px;max-height:96px}
+#nav .navlogo{background:#fff;border-radius:10px;padding:10px;margin:0 0 10px;display:grid;place-items:center}
+#nav .navlogo img{max-width:100%;max-height:80px}
+.titreetab{display:flex;gap:18px;align-items:center;margin-bottom:18px}
+.titreetab img{height:72px;max-width:160px;object-fit:contain}
+.ptable table.large{table-layout:fixed;font-size:6.3pt}
+.ptable table.large td,.ptable table.large th{padding:2px 2px;word-break:break-word}
+.ptable table.large tr>*:first-child{width:24mm}
+.pdf-logo{height:70px}
+.ptable table.large td{white-space:nowrap;word-break:normal;font-size:6pt;letter-spacing:-.01em}
+.ptable table.large td:first-child{white-space:normal}
+.ptable table.large tr>*:last-child{width:13mm}
+.ptable table.large td,.ptable table.large th{padding:2px 1px}
+.ptable table.large td{font-size:5.6pt;letter-spacing:-.02em;text-align:right}
+.ptable table.large td:first-child{text-align:left;padding-left:3px}
+.ptable table.large tr>*:first-child{width:20mm}
+.ptable table.large td{padding:2px 1px 2px 0;font-size:5.4pt}
 </style></head>
 <body><div id="app"><aside id="nav"></aside><main id="main"></main></div>
 <div id="modal"></div><div id="toast"></div><div id="print"></div>
@@ -749,6 +826,7 @@ function majNav() {
   n.append(h('div', { class: 'brand' }, h('img', { class: 'logo', src: ICONE, alt: '' }), 'Répartition DGH'));
   if (etat) {
     const v = etat.version;
+    if (etat.meta.logo) n.append(h('div', { class: 'navlogo', title: etat.meta.etab.nom || '' }, h('img', { src: etat.meta.logo, alt: etat.meta.etab.nom || 'Logo' })));
     n.append(h('div', { class: 'vcard' }, h('b', null, v.nom),
       h('div', null, v.statut === 'officielle' ? h('span', { class: 'pill ok' }, '🔒 Version officielle') : h('span', { class: 'pill warn' }, '✎ Brouillon de travail')),
       h('div', { class: 'muted' }, (etat.meta.annee || '') + (v.auteur ? ' · ' + v.auteur : '')),
@@ -910,7 +988,8 @@ function vueAccueil() {
   const pb = coh.filter((c) => c.msg !== 'Saisie cohérente' || c.statut !== 'OK');
   const et = etapes(), suivante = et.find((e) => e.st !== 'ok');
   return h('div', null,
-    h('h1', null, etat.meta.etab.nom || 'Répartition DGH'), h('p', { class: 'lead' }, 'Année scolaire ' + (etat.meta.annee || '—') + ' · ' + etat.equipes.length + ' équipes · ' + nbProfs + ' lignes professeurs · ' + etat.niveaux.length + ' niveaux'),
+    h('div', { class: 'titreetab' }, etat.meta.logo ? h('img', { src: etat.meta.logo, alt: '' }) : null, h('div', null,
+      h('h1', null, etat.meta.etab.nom || 'Répartition DGH'), h('p', { class: 'lead', style: 'margin:0' }, 'Répartition de la DGH ' + (etat.meta.annee || '') + ' · ' + etat.equipes.length + ' équipes · ' + nbProfs + ' lignes professeurs · ' + etat.niveaux.length + ' niveaux'))),
     h('div', { class: 'card' }, h('div', { class: 'row' }, h('h2', { style: 'margin:0' }, 'Avancement'), h('span', { style: 'flex:1' }),
       suivante ? h('button', { class: 'btn pri', onclick: () => aller(suivante.k) }, 'Continuer : ' + TITRES[suivante.k] + ' →') : h('span', { class: 'pill ok' }, '✓ Tout est prêt')),
       h('div', { class: 'etapes' }, et.map((e, i) => h('button', { class: 'etape ' + e.st, onclick: () => aller(e.k) },
@@ -940,6 +1019,12 @@ function vueParam() {
     h('div', { class: 'card' }, h('h3', null, 'Établissement'), h('div', { class: 'grid g3' },
       f('Nom', m.etab, 'nom'), f('Adresse', m.etab, 'adresse'), f('Code postal', m.etab, 'cp'), f('Ville', m.etab, 'ville'), f('Téléphone', m.etab, 'tel'), f('Mail', m.etab, 'mail'), f('Fax', m.etab, 'fax'),
       f('Année scolaire', m, 'annee', { ph: '2027/2028' }), f('Chef d\'établissement', m, 'chef'))),
+    h('div', { class: 'card' }, h('h3', null, 'Logo de l\'établissement'),
+      h('div', { class: 'row', style: 'gap:18px;align-items:center' },
+        h('div', { class: 'logoprev' }, m.logo ? h('img', { src: m.logo, alt: 'Logo' }) : h('span', { class: 'muted small' }, 'Aucun logo')),
+        h('div', null, h('p', { class: 'muted small', style: 'margin-top:0' }, 'Affiché dans l\'application et en tête de tous les documents imprimés (fiches de poste, TRM, récapitulatif…). Une image PNG à fond transparent donne le meilleur résultat. Le logo est enregistré dans le fichier de la version : chacun le voit en l\'ouvrant.'),
+          h('div', { class: 'row' }, h('button', { class: 'btn', disabled: lecture(), onclick: choisirLogo }, m.logo ? 'Changer le logo…' : 'Choisir une image…'),
+            m.logo ? h('button', { class: 'btn dng', disabled: lecture(), onclick: () => change(() => { delete m.logo; }) }, 'Retirer') : null)))),
     h('div', { class: 'card' }, h('h3', null, 'Fiches de poste'),
       f('Message général', m.message, 'texte', { type: 'area', rows: 4 }),
       h('div', { class: 'grid g3', style: 'margin-top:10px' },
@@ -958,6 +1043,27 @@ function vueParam() {
       h('p', { class: 'muted small' }, 'Ce code est demandé pour passer une version en « officielle ». Il évite qu\'un brouillon soit validé par erreur. Ce n\'est pas une protection informatique forte : le fichier reste lisible par toute personne qui l\'a.'),
       h('div', { class: 'row' }, m.codeDirection ? h('span', { class: 'pill ok' }, 'Code défini') : h('span', { class: 'pill warn' }, 'Aucun code défini'),
         h('button', { class: 'btn sm', disabled: lecture(), onclick: definirCode }, m.codeDirection ? 'Changer le code' : 'Définir le code'))));
+}
+function choisirLogo() {
+  const i = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/svg+xml,image/webp' });
+  i.onchange = () => {
+    const f = i.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, 600 / img.width, 300 / img.height);
+        const cv = document.createElement('canvas'); cv.width = Math.round(img.width * k) || 300; cv.height = Math.round(img.height * k) || 150;
+        cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+        const url = cv.toDataURL('image/png');
+        change(() => { etat.meta.logo = url; }); toast('Logo enregistré dans la version. Pensez à enregistrer le fichier.');
+      };
+      img.onerror = () => toast('Image illisible.');
+      img.src = r.result;
+    };
+    r.readAsDataURL(f);
+  };
+  i.click();
 }
 function carteRegles() {
   const m = etat.meta;
@@ -1087,42 +1193,78 @@ async function supprimerED(i) {
   change(() => { etat.equipes.splice(i, 1); edSel = 0; });
 }
 
+const casesOuvertes = new WeakSet(); // cases vides que l'utilisateur vient d'ajouter
+const blocsFermes = new Set();
+let filtreProf = '';
+const caseVide = (c) => !c.division && !c.prof && !c.matiere && !num(c.hce) && !num(c.g1) && !num(c.g2);
 function vueVentil(ed, r) {
-  const profs = [['', '—']].concat(ed.profs.map((p) => p.nom));
-  const mats = [['', '—']].concat(etat.matieres.map((m) => [m.code, m.code]));
-  const nivs = [['', '— niveau —']].concat(etat.niveaux.map((n) => n.nom));
-  const ponds = [['', '—'], POND.TERM, POND.STS, POND.CPGE];
+  const profs = [['', '— à attribuer —']].concat(ed.profs.map((p) => p.nom));
+  const mats = [['', '—']].concat(etat.matieres.map((m) => [m.code, m.code + (m.libelle ? ' – ' + m.libelle : '')]));
+  const nivs = [['', '— choisir le niveau —']].concat(etat.niveaux.map((n) => n.nom));
+  const ponds = [['', 'aucune'], [POND.TERM, 'Cycle terminal'], [POND.STS, 'STS'], [POND.CPGE, 'CPGE']];
   const codes = [...new Set(ed.profs.flatMap((p) => DOTS.map((L) => p.code[L])).concat(ed.blocs.flatMap((b) => b.cells.map((c) => c.code))).filter(Boolean))];
+  if (filtreProf && !ed.profs.some((p) => p.nom === filtreProf)) filtreProf = '';
+  // bandeau des professeurs de l'équipe
+  const bandeau = h('div', { class: 'card services' },
+    h('div', { class: 'row', style: 'margin-bottom:8px' }, h('b', null, 'Professeurs de l\'équipe'), h('span', { class: 'muted small' }, 'heures devant élèves attribuées · cliquez sur un nom pour repérer ses cases'),
+      filtreProf ? h('button', { class: 'btn sm', onclick: () => { filtreProf = ''; rendre(true); } }, '✕ Tout afficher') : null),
+    ed.profs.length ? h('div', { class: 'chips' }, ed.profs.map((p, j) => {
+      const c = r.profs[j], ok = c.L === 'OK';
+      const det = ok ? 'service complet' : typeof c.L === 'number' ? (c.L < 0 ? 'manque ' + fmt(-c.L) + ' h' : 'excédent ' + fmt(c.L) + ' h') : c.L;
+      return h('button', { class: 'pchip ' + (ok ? 'ok' : 'warn') + (filtreProf === p.nom ? ' sel' : ''), title: det, onclick: () => { filtreProf = filtreProf === p.nom ? '' : p.nom; rendre(true); } },
+        h('span', { class: 'pn' }, p.nom), h('span', { class: 'ph' }, fmt(c.Jtot) + ' h'), ok ? null : h('span', { class: 'pd' }, det));
+    })) : h('div', { class: 'muted' }, 'Aucun professeur : ajoutez-les dans l\'onglet « Professeurs ».'));
+  const sansProf = ed.blocs.reduce((a, b, bi) => a + b.cells.filter((c, ci) => !c.prof && r.blocs[bi].cells[ci].t > 0).reduce((x, c, k) => x + 1, 0), 0);
   return h('div', null,
     h('datalist', { id: 'dl-codes' }, codes.map((c) => h('option', { value: c }))),
-    h('p', { class: 'muted small' }, 'Un bloc = un niveau. Chaque colonne = une division ou un groupe, avec son professeur, sa matière et ses heures. Les totaux se recalculent dès que vous quittez une case.'),
+    bandeau,
+    sansProf ? h('div', { class: 'alerte' }, '⚠ ' + sansProf + ' case(s) ont des heures mais pas de professeur (repérées en orange).') : null,
     ed.blocs.map((b, bi) => {
-      const cb = r.blocs[bi];
+      const cb = r.blocs[bi], cleBloc = edSel + '|' + bi, ferme = blocsFermes.has(cleBloc);
       const niv = etat.niveaux.find((n) => cle(n.nom) === cle(b.niveau));
       const divs = [['', '—']].concat(niv ? niv.divisions.filter(Boolean) : []);
       const f = (key, ci, opt) => champ(b.cells[ci], key, Object.assign({ fid: `b${bi}c${ci}${key}` }, opt));
-      return h('div', { class: 'bloc' },
-        h('div', { class: 'bloc-h' }, h('b', null, 'Ligne ' + (bi + 1)), champ(b, 'niveau', { options: nivs, fid: 'b' + bi + 'niv' }),
+      const visibles = b.cells.map((c, ci) => ci).filter((ci) => !caseVide(b.cells[ci]) || casesOuvertes.has(b.cells[ci]));
+      const grp = cb.cells.reduce((a, cc, ci) => a + num(b.cells[ci].g1) + num(b.cells[ci].g2), 0);
+      const ajouter = () => change(() => {
+        let c = b.cells.find((x) => caseVide(x) && !casesOuvertes.has(x));
+        if (c) b.cells.splice(b.cells.indexOf(c), 1); else c = nouvelleCellule();
+      b.cells.push(c);
+        casesOuvertes.add(c);
+        setTimeout(() => { const el = document.querySelector(`[data-fid="b${bi}c${b.cells.indexOf(c)}division"]`); if (el) el.focus(); }, 30);
+      });
+      return h('div', { class: 'bloc niveau' },
+        h('div', { class: 'bloc-h' },
+          h('button', { class: 'pli', title: ferme ? 'Déplier' : 'Replier', onclick: () => { if (ferme) blocsFermes.delete(cleBloc); else blocsFermes.add(cleBloc); rendre(true); } }, ferme ? '▸' : '▾'),
+          h('div', { class: 'nivsel' }, champ(b, 'niveau', { options: nivs, fid: 'b' + bi + 'niv' })),
           cb.dot && etat.dotations.length > 1 ? h('span', { class: 'dotb' }, 'Dotation ' + cb.dot) : null,
           b.niveau && !cb.dot ? h('span', { class: 'pill bad' }, 'niveau absent de la structure') : null,
-          h('span', { class: 'muted' }, 'Total : ', h('b', null, fmt(cb.X) + ' h')),
-          cb.Y + cb.Z + cb.AA ? h('span', { class: 'muted small' }, 'pondérables : ' + fmt(cb.Y + cb.Z + cb.AA)) : null,
+          h('span', { class: 'resume' }, h('b', null, fmt(cb.X) + ' h'), ' · ' + visibles.length + ' ligne(s)' + (grp ? ' · dont ' + fmt(grp) + ' h en groupes' : '') + (cb.Y + cb.Z + cb.AA ? ' · ' + fmt(cb.Y + cb.Z + cb.AA) + ' h pondérables' : '')),
           h('span', { style: 'flex:1' }),
-          h('button', { class: 'btn sm', disabled: lecture(), onclick: () => change(() => b.cells.push(nouvelleCellule())) }, '+ colonne'),
-          h('button', { class: 'btn sm', disabled: lecture(), onclick: () => change(() => ed.blocs.splice(bi + 1, 0, clone(b))) }, 'Dupliquer'),
-          h('button', { class: 'btn sm', disabled: lecture() || bi === 0, onclick: () => change(() => { const t = ed.blocs.splice(bi, 1)[0]; ed.blocs.splice(bi - 1, 0, t); }) }, '↑'),
-          h('button', { class: 'btn sm dng', disabled: lecture(), onclick: async () => { if (cb.X === 0 || await confirmer('Supprimer cette ligne et ses ' + fmt(cb.X) + ' h ?', 'Supprimer')) change(() => ed.blocs.splice(bi, 1)); } }, '✕')),
-        h('div', { class: 'bloc-b' }, h('table', { class: 'vt' },
-          h('tr', null, h('th', null, 'Division / groupe'), b.cells.map((c, ci) => h('td', { class: c.prof || c.hce || c.g1 || c.g2 ? '' : 'vide' }, f('division', ci, { options: divs })))),
-          h('tr', null, h('th', null, 'Professeur'), b.cells.map((c, ci) => h('td', null, f('prof', ci, { options: profs })))),
-          h('tr', null, h('th', null, 'Matière'), b.cells.map((c, ci) => h('td', null, f('matiere', ci, { options: mats, title: (etat.matieres.find((m) => m.code === c.matiere) || {}).libelle })))),
-          h('tr', null, h('th', null, 'Heures classe entière'), b.cells.map((c, ci) => h('td', null, f('hce', ci, { type: 'num' })))),
-          h('tr', null, h('th', null, 'Heures groupes (1 | 2)'), b.cells.map((c, ci) => h('td', null, h('div', { class: 'gg' }, f('g1', ci, { type: 'num' }), f('g2', ci, { type: 'num' }))))),
-          h('tr', null, h('th', null, 'Pondération'), b.cells.map((c, ci) => h('td', null, f('pond', ci, { options: ponds })))),
-          h('tr', null, h('th', null, 'Code discipline'), b.cells.map((c, ci) => h('td', null, f('code', ci, { list: 'dl-codes' })))),
-          h('tr', { class: 'tt' }, h('th', null, 'Total'), cb.cells.map((cc) => h('td', null, cc.t ? fmt(cc.t) : ''))))));
+          h('button', { class: 'btn sm', title: 'Dupliquer ce niveau', disabled: lecture(), onclick: () => change(() => ed.blocs.splice(bi + 1, 0, clone(b))) }, '⧉ Dupliquer'),
+          h('button', { class: 'btn sm', title: 'Monter', disabled: lecture() || bi === 0, onclick: () => change(() => { const t = ed.blocs.splice(bi, 1)[0]; ed.blocs.splice(bi - 1, 0, t); }) }, '↑'),
+          h('button', { class: 'btn sm dng', title: 'Supprimer ce niveau', disabled: lecture(), onclick: async () => { if (cb.X === 0 || await confirmer('Supprimer ce niveau (' + (b.niveau || 'sans nom') + ') et ses ' + fmt(cb.X) + ' h ?', 'Supprimer')) change(() => ed.blocs.splice(bi, 1)); } }, '🗑')),
+        ferme ? null : h('div', { class: 'bloc-b' }, h('table', { class: 'vt2' },
+          h('tr', null, h('th', { style: 'width:120px' }, 'Division / groupe'), h('th', { style: 'min-width:200px' }, 'Matière'), h('th', { style: 'min-width:190px' }, 'Professeur'),
+            h('th', { class: 'n', style: 'width:78px' }, 'Classe entière'), h('th', { class: 'n', style: 'width:70px' }, 'Groupe 1'), h('th', { class: 'n', style: 'width:70px' }, 'Groupe 2'),
+            h('th', { style: 'width:130px' }, 'Pondération'), h('th', { style: 'width:90px' }, 'Code disc.'), h('th', { class: 'n', style: 'width:60px' }, 'Total'), h('th', { style: 'width:64px' })),
+          visibles.map((ci) => {
+            const c = b.cells[ci], t = cb.cells[ci].t;
+            const cls = [!c.prof && t > 0 ? 'sansprof' : '', filtreProf ? (cle(c.prof) === cle(filtreProf) ? 'focus' : 'estompe') : ''].join(' ');
+            return h('tr', { class: cls },
+              h('td', null, f('division', ci, { options: divs })), h('td', null, f('matiere', ci, { options: mats })), h('td', null, f('prof', ci, { options: profs })),
+              h('td', null, f('hce', ci, { type: 'num' })), h('td', null, f('g1', ci, { type: 'num' })), h('td', null, f('g2', ci, { type: 'num' })),
+              h('td', null, f('pond', ci, { options: ponds })), h('td', null, f('code', ci, { list: 'dl-codes' })),
+              h('td', { class: 'n tot' }, t ? fmt(t) : ''),
+              h('td', { class: 'acts' },
+                h('button', { class: 'ib', title: 'Dupliquer la ligne', disabled: lecture(), onclick: () => change(() => { const n = clone(c); b.cells.splice(ci + 1, 0, n); casesOuvertes.add(n); }) }, '⧉'),
+                h('button', { class: 'ib dng', title: 'Supprimer la ligne', disabled: lecture(), onclick: async () => { if (!t || await confirmer('Supprimer la ligne ' + (c.division || '') + ' ' + (c.matiere || '') + ' (' + fmt(t) + ' h) ?', 'Supprimer')) change(() => b.cells.splice(ci, 1)); } }, '✕')));
+          }),
+          h('tr', { class: 'pied' }, h('td', { colspan: 3 }, h('button', { class: 'btn sm', disabled: lecture(), onclick: ajouter }, '+ Ajouter une division ou un groupe')),
+            h('td', { class: 'n' }, fmt(b.cells.reduce((a, c) => a + num(c.hce), 0))), h('td', { class: 'n' }, fmt(b.cells.reduce((a, c) => a + num(c.g1), 0))), h('td', { class: 'n' }, fmt(b.cells.reduce((a, c) => a + num(c.g2), 0))),
+            h('td', null), h('td', null), h('td', { class: 'n tot' }, fmt(cb.X)), h('td', null)))));
     }),
-    h('button', { class: 'btn', disabled: lecture(), onclick: () => change(() => ed.blocs.push({ niveau: '', cells: Array.from({ length: 10 }, nouvelleCellule) })) }, '+ Ajouter une ligne (niveau)'));
+    h('button', { class: 'btn', disabled: lecture(), onclick: () => change(() => ed.blocs.push({ niveau: '', cells: Array.from({ length: 10 }, nouvelleCellule) })) }, '+ Ajouter un niveau'));
 }
 
 function vueProfsED(ed, r) {
@@ -1293,7 +1435,7 @@ function vueTRM() {
     h('tr', { class: 'sep' }, h('td', { colspan: t.cols.length + 2 }, 'Bilan des heures effectivement attribuées aux professeurs')),
     ligne('Heures élèves (profs)', (c) => c.Jr), ligne('Pondérations réelles', (c) => c.Kr), ligne('Allégements et h. div.', (c) => c.Ep), ligne('TOTAL PROFESSEURS', (c) => c.Nr, 'tot'));
   return h('div', null, h('h1', null, 'TRM – Tableau de répartition des moyens'), choixDot(),
-    h('div', { class: 'bar' }, h('button', { class: 'btn', onclick: () => exporterCSV('TRM', trmCSV(t)) }, '⬇ Exporter pour Excel (.csv)'), h('button', { class: 'btn', onclick: () => imprimerTable('TRM – ' + (etat.meta.etab.nom || '') + ' – ' + etat.meta.annee, tableau) }, '🖨 Imprimer / PDF')),
+    h('div', { class: 'bar' }, h('button', { class: 'btn', onclick: () => exporterCSV('TRM', trmCSV(t)) }, '⬇ Exporter pour Excel (.csv)'), h('button', { class: 'btn', onclick: () => imprimerTable('Tableau de répartition des moyens – Dotation ' + dotSel, tableau, true) }, '🖨 Imprimer / PDF')),
     t.remarque ? h('div', { class: 'info' }, 'Remarque : ' + t.remarque) : null,
     h('div', { class: 'tbl' }, tableau));
 }
@@ -1309,11 +1451,34 @@ function exporterCSV(nom, rows) {
   const a = h('a', { href: URL.createObjectURL(new Blob([txt], { type: 'text/csv;charset=utf-8' })), download: (nom + ' ' + (etat.meta.annee || '')).replace(/[\\/:*?"<>|]/g, '-') + '.csv' });
   document.body.appendChild(a); a.click(); a.remove();
 }
-function imprimerTable(titre, table) {
+/* ---------- documents imprimés (PDF) ---------- */
+function entetePDF(titre, sousTitre) {
+  const m = etat.meta, e = m.etab;
+  return h('div', { class: 'pdf-hd' },
+    h('div', { class: 'pdf-etab' }, m.logo ? h('img', { class: 'pdf-logo', src: m.logo, alt: '' }) : null,
+      h('div', null, h('div', { class: 'pdf-nom' }, e.nom || ''), h('div', null, e.adresse || ''), h('div', null, [e.cp, e.ville].filter(Boolean).join(' ')),
+        h('div', null, [e.tel ? 'Tél. ' + e.tel : '', e.mail || ''].filter(Boolean).join(' · ')))),
+    h('div', { class: 'pdf-titre' }, h('div', { class: 'pdf-t' }, titre), sousTitre ? h('div', { class: 'pdf-st' }, sousTitre) : null,
+      h('div', { class: 'pdf-an' }, 'Année scolaire ' + (m.annee || '—'))));
+}
+function lancerImpression(contenu, paysage) {
   const p = $('#print'); p.innerHTML = '';
-  const t = table.cloneNode(true); t.querySelectorAll('th').forEach((th) => { th.style.cssText = th.style.writingMode ? 'writing-mode:vertical-rl;transform:rotate(180deg);height:110px;text-align:left' : ''; });
-  p.append(h('div', { class: 'ptable' }, h('h2', null, titre), t));
-  window.print();
+  const pied = ((etat.meta.etab.nom || '') + ' · Répartition DGH ' + (etat.meta.annee || '') + ' · édité le ' + new Date().toLocaleDateString('fr-FR')).replace(/["\\]/g, '');
+  p.append(h('style', null, '@page{size:A4 ' + (paysage ? 'landscape' : 'portrait') + ';margin:12mm 12mm 14mm;@bottom-left{content:"' + pied + '";font:8pt -apple-system,Segoe UI,Arial,sans-serif;color:#667}@bottom-right{content:"Page " counter(page) " / " counter(pages);font:8pt -apple-system,Segoe UI,Arial,sans-serif;color:#667}}'));
+  p.append(contenu);
+  setTimeout(() => window.print(), 50);
+}
+function imprimerTable(titre, table, paysage) {
+  const t = table.cloneNode(true);
+  t.querySelectorAll('button').forEach((x) => x.remove());
+  t.querySelectorAll('select').forEach((x) => x.replaceWith(document.createTextNode(x.selectedOptions[0] ? x.selectedOptions[0].textContent : '')));
+  t.querySelectorAll('input').forEach((x) => x.replaceWith(document.createTextNode(x.value)));
+  t.querySelectorAll('th').forEach((th) => { th.style.cssText = th.style.writingMode ? 'writing-mode:vertical-rl;transform:rotate(180deg);height:110px;text-align:left' : ''; });
+  const ncol = Math.max(0, ...[...t.querySelectorAll('tr')].map((tr) => tr.children.length));
+  if (ncol > 14) t.querySelectorAll('table').forEach((x) => x.classList.add('large'));
+  if (t.tagName === 'TABLE' && ncol > 14) t.classList.add('large');
+  const [t1, ...reste] = titre.split(' – ');
+  lancerImpression(h('div', { class: 'ptable' }, entetePDF(t1, reste.filter((x) => x !== etat.meta.annee && x !== etat.meta.etab.nom).join(' – ')), t), paysage);
 }
 
 /* ---------- récapitulatif ---------- */
@@ -1344,7 +1509,7 @@ function vueRecap() {
   return h('div', null, h('h1', null, 'Récapitulatif général'),
     h('div', { class: 'bar' }, h('button', { class: 'chip' + (recapMode === 'ed' ? ' on' : ''), onclick: () => { recapMode = 'ed'; rendre(); } }, 'Par équipe'), h('button', { class: 'chip' + (recapMode === 'alpha' ? ' on' : ''), onclick: () => { recapMode = 'alpha'; rendre(); } }, 'Alphabétique'),
       h('span', { class: 'sp' }), h('button', { class: 'btn', onclick: () => exporterCSV('Récapitulatif', [['Équipe', 'Nom'].concat(cols.map((c) => c[0]), ['Remarques'])].concat(lignes.map((l) => [l.ed, l.nom].concat(cols.map(([, k]) => l[k]), [l.rem])))) }, '⬇ Exporter pour Excel (.csv)'),
-      h('button', { class: 'btn', onclick: () => imprimerTable('Récapitulatif – ' + etat.meta.annee, h('div', null, table.cloneNode(true), h('br'), bilan.cloneNode(true))) }, '🖨 Imprimer / PDF')),
+      h('button', { class: 'btn', onclick: () => imprimerTable('Récapitulatif des services', h('div', null, table.cloneNode(true), h('br'), bilan.cloneNode(true)), true) }, '🖨 Imprimer / PDF')),
     h('div', { class: 'tbl' }, table), h('h2', null, 'Bilan et soldes'), h('div', { class: 'tbl' }, bilan));
 }
 
@@ -1397,35 +1562,46 @@ function fiche(edi, pi) {
   const serv = servicesProf(etat, res, edi, p.nom);
   const pp = etat.principaux.find((x) => cle(x.prof) === cle(p.nom) && x.prof);
   const isv = DOTS.map((L) => p.is[L]).find((x) => x);
-  const isTxt = { 'EPS 6h+ cyc. Term.': [m.taux.is_eps, '6h ou plus d\'EPS en cycle terminal'], 'LP 6h+ cyc. Term.': [m.taux.is_lp, '6h ou plus en cycle terminal de LP ou CAP'], 'Eff > 35 él. 6h+': [m.taux.is_35, '6h ou plus devant un effectif d\'élèves sup. à 35'] }[isv];
-  const rows = [];
-  serv.forEach((s) => {
-    rows.push(h('tr', null, h('td', null, s.niveau), h('td', null, s.division), h('td', null, s.code), h('td', null, s.libelle), h('td', { class: 'n' }, s.hce > 0 ? fmt(s.hce) : (s.g1 + s.g2 ? (s.g1 && s.g2 ? fmt(s.g1) + ' + ' + fmt(s.g2) : fmt(s.g1 + s.g2)) + ' (groupe)' : ''))));
-    if (s.hce > 0 && s.g1 + s.g2 > 0) rows.push(h('tr', null, h('td', null), h('td', null), h('td', null), h('td', { style: 'font-style:italic' }, 'Travail en groupe'), h('td', { class: 'n' }, s.g1 * s.g2 === 0 ? fmt(s.g1 + s.g2) : fmt(s.g1) + ' + ' + fmt(s.g2))));
-  });
+  const isTxt = { 'EPS 6h+ cyc. Term.': [m.taux.is_eps, '6 h ou plus d\'EPS en cycle terminal'], 'LP 6h+ cyc. Term.': [m.taux.is_lp, '6 h ou plus en cycle terminal de LP ou CAP'], 'Eff > 35 él. 6h+': [m.taux.is_35, '6 h ou plus devant un effectif supérieur à 35 élèves'] }[isv];
+  const grp = (s) => s.g1 + s.g2 ? (s.g1 && s.g2 ? fmt(s.g1) + ' + ' + fmt(s.g2) : fmt(s.g1 + s.g2)) : '';
+  const tot = serv.reduce((a, s) => a + s.hce + s.g1 + s.g2, 0);
+  const tp = p.tp === 'TPD' ? 'Temps partiel de droit' : p.tp === 'TPA' ? 'Temps partiel sur autorisation' : 'Temps complet';
+  const boite = (lib, val, fort) => h('div', { class: 'fb' + (fort ? ' fort' : '') }, h('div', { class: 'fl' }, lib), h('div', { class: 'fv' }, val));
+  const indem = [];
+  if (c.imp > 0) indem.push(['Indemnité pour mission particulière (IMP)', fmt(c.imp) + ' unité(s)' + (num(m.taux.imp) ? ' · ' + fmt(c.imp * num(m.taux.imp)) + ' €' : '')]);
+  if (isTxt) indem.push(['Indemnité de sujétion', isTxt[1] + (num(isTxt[0]) ? ' · ' + fmt(num(isTxt[0])) + ' €' : '')]);
+  if (c.hse) indem.push(['Heures supplémentaires effectives (HSE)', fmt(c.hse) + ' h']);
+  if (c.hspe) indem.push(['Heures spécifiques', fmt(c.hspe) + ' h']);
+  if (pp) indem.push(['Professeur principal', pp.division + ' (' + pp.niveau + ')']);
   return h('div', { class: 'fiche' },
-    h('div', { class: 'hd' }, h('div', null, h('b', null, m.etab.nom), h('div', null, m.etab.adresse), h('div', null, m.etab.cp + ' ' + m.etab.ville), m.etab.tel ? h('div', null, 'Tél. ' + m.etab.tel) : null, m.etab.mail ? h('div', null, m.etab.mail) : null),
-      h('div', { style: 'text-align:right' }, h('h2', null, 'État de poste'), h('div', { style: 'font-size:13pt;font-weight:700;margin-top:4px' }, p.nom), h('div', null, 'Année scolaire ' + m.annee), h('div', { class: 'small' }, new Date().toLocaleDateString('fr-FR')))),
+    entetePDF('État de poste', 'Fiche de service individuelle'),
+    h('div', { class: 'fid' },
+      h('div', null, h('div', { class: 'fl' }, 'Professeur'), h('div', { class: 'fnom' }, p.nom)),
+      h('div', null, h('div', { class: 'fl' }, 'Discipline'), h('div', null, ed.nom)),
+      h('div', null, h('div', { class: 'fl' }, 'Obligation de service'), h('div', null, fmt(c.ors) + ' h · ' + tp))),
     m.message.general && m.message.texte ? h('div', { class: 'msg' }, m.message.texte) : null,
-    h('div', { class: 'blk' }, h('b', null, 'SERVICES D\'ENSEIGNEMENT'),
-      h('table', null, h('tr', null, h('th', null, 'Niveau'), h('th', null, 'Classe'), h('th', null, 'Code'), h('th', null, 'Matière'), h('th', { class: 'n' }, 'Heures')), rows)),
-    h('table', { class: 'blk' },
-      h('tr', null, h('td', null, 'Obligation réglementaire de service : ' + fmt(c.ors) + ' h' + (p.tp === 'TPD' ? ' — temps partiel de droit' : p.tp === 'TPA' ? ' — temps partiel sur autorisation' : '')), h('td', null, 'Heures devant élèves'), h('td', { class: 'n' }, fmt(c.Jtot))),
-      h('tr', null, h('td', null, c.imp > 0 ? 'Indemnité pour mission particulière : ' + fmt(c.imp * num(m.taux.imp)) + ' €' : ''), h('td', null, 'Allégements et/ou heures diverses'), h('td', { class: 'n' }, fmt(c.allg))),
-      h('tr', null, h('td', null, isTxt ? 'Indemnité de sujétion : ' + fmt(num(isTxt[0])) + ' € (' + isTxt[1] + ')' : ''), h('td', null, 'Pondérations calculées'), h('td', { class: 'n' }, fmt(c.K))),
-      h('tr', null, h('td', null), h('td', null, 'HSA (heures sup. annuelles)'), h('td', { class: 'n' }, fmt(c.M))),
-      h('tr', null, h('td', null), h('td', null, h('b', null, 'Total heures rémunérées')), h('td', { class: 'n' }, h('b', null, fmt(c.N))))),
-    c.hse ? h('div', { class: 'blk' }, h('b', null, 'HSE (heures sup. effectives) : '), fmt(c.hse)) : null,
-    c.hspe ? h('div', { class: 'blk' }, h('b', null, 'Heures spécifiques : '), fmt(c.hspe)) : null,
-    pp ? h('div', { class: 'blk' }, h('b', null, 'Vous êtes professeur principal de : '), pp.division + ' (' + pp.niveau + ')') : null,
-    m.message.individuel && p.message ? h('div', { class: 'blk' }, h('b', null, 'Message personnel'), h('div', { class: 'msg' }, p.message)) : null,
-    m.message.signature && m.chef ? h('div', { class: 'blk', style: 'text-align:right;margin-top:24px' }, 'Le chef d\'établissement', h('br'), h('b', null, m.chef)) : null);
+    h('div', { class: 'fsec' }, 'Services d\'enseignement'),
+    h('table', { class: 'ftab' },
+      h('tr', null, h('th', null, 'Niveau'), h('th', null, 'Classe / groupe'), h('th', null, 'Matière'), h('th', { class: 'n' }, 'Classe entière'), h('th', { class: 'n' }, 'Groupes'), h('th', { class: 'n' }, 'Total')),
+      serv.length ? serv.map((s) => h('tr', null, h('td', null, s.niveau), h('td', null, s.division), h('td', null, h('b', null, s.code), s.libelle && s.libelle !== '—' ? ' – ' + s.libelle : ''),
+        h('td', { class: 'n' }, s.hce ? fmt(s.hce) : ''), h('td', { class: 'n' }, grp(s)), h('td', { class: 'n' }, fmt(s.hce + s.g1 + s.g2))))
+        : h('tr', null, h('td', { colspan: 6, style: 'text-align:center;color:#667' }, 'Aucune heure d\'enseignement attribuée')),
+      h('tr', { class: 'ftot' }, h('td', { colspan: 5 }, 'Total des heures devant élèves'), h('td', { class: 'n' }, fmt(tot)))),
+    h('div', { class: 'fsec' }, 'Récapitulatif du service'),
+    h('div', { class: 'fgrid' },
+      boite('Heures devant élèves', fmt(c.Jtot) + ' h'), boite('Pondérations', fmt(c.K) + ' h'), boite('Allègements, heures diverses', fmt(c.allg) + ' h'),
+      boite('Heures sup. annuelles (HSA)', fmt(c.M) + ' h'), boite('Total des heures rémunérées', fmt(c.N) + ' h', true)),
+    indem.length ? [h('div', { class: 'fsec' }, 'Indemnités et missions'), h('table', { class: 'ftab kv' }, indem.map(([l, v]) => h('tr', null, h('td', null, l), h('td', null, v))))] : null,
+    m.message.individuel && p.message ? [h('div', { class: 'fsec' }, 'Message personnel'), h('div', { class: 'msg' }, p.message)] : null,
+    h('div', { class: 'fsign' },
+      h('div', null, h('div', { class: 'fl' }, 'Vu et pris connaissance, le professeur'), h('div', { class: 'small' }, 'Date et signature :')),
+      m.message.signature ? h('div', null, h('div', { class: 'fl' }, 'Le chef d\'établissement'), h('div', { class: 'fnom', style: 'font-size:11pt' }, m.chef || '')) : h('div')));
 }
 function imprimerFiches(liste) {
   if (!liste.length) { toast('Aucune fiche à imprimer.'); return; }
-  const p = $('#print'); p.innerHTML = ''; liste.forEach(([i, j]) => p.append(fiche(i, j))); window.print();
+  lancerImpression(h('div', null, liste.map(([i, j]) => fiche(i, j))));
 }
-function apercuFiche(i, j) { modal('Aperçu', [h('div', { style: 'border:1px solid var(--line);padding:16px;max-height:65vh;overflow:auto' }, fiche(i, j))], [['Fermer'], ['Imprimer', () => imprimerFiches([[i, j]]), 'pri']]); }
+function apercuFiche(i, j) { modal('Aperçu', [h('div', { class: 'apercu' }, fiche(i, j))], [['Fermer'], ['Imprimer', () => imprimerFiches([[i, j]]), 'pri']]); }
 
 /* ---------- simulation ---------- */
 function vueSimulation() {
