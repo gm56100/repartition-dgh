@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Répartition DGH</title>
-<meta name="application-version" content="9b23e6f0ee">
+<meta name="application-version" content="0055eac74f">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -274,6 +274,9 @@ table.cmp mark{background:#ffe58a;border-radius:3px;padding:0 2px}
 .ptable table.large td:first-child{text-align:left;padding-left:3px}
 .ptable table.large tr>*:first-child{width:20mm}
 .ptable table.large td{padding:2px 1px 2px 0;font-size:5.4pt}
+
+.transferts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
+.flx{background:var(--warn-soft);color:var(--warn);padding:5px 12px;border-radius:99px;font-size:15px}
 </style></head>
 <body><div id="app"><aside id="nav"></aside><main id="main"></main></div>
 <div id="modal"></div><div id="toast"></div><div id="print"></div>
@@ -285,7 +288,7 @@ const DOTS = ['A', 'B', 'C'];
 const POND = { TERM: 'Cycle TERM (LGT)', STS: 'Classe STS', CPGE: 'Classe CPGE' };
 const IS_OPTS = ['EPS 6h+ cyc. Term.', 'LP 6h+ cyc. Term.', 'Eff > 35 él. 6h+'];
 /* Règles de calcul modifiables dans Paramètres (valeurs par défaut = Ventil'Ho) */
-const REGLES_DEFAUT = { coefTerm: 0.1, plafondTerm: 10, coefSts: 0.25, coefCpge: 0.5, coefRep: 0.1, tpdMin: 0.5, tpdMax: 0.8, tpaMax: 0.9 };
+const REGLES_DEFAUT = { coefTerm: 0.1, plafondTerm: 10, coefSts: 0.25, coefCpge: 0.5, coefRep: 0.1, tpdMin: 0.5, tpdMax: 0.8, tpaMax: 0.9, contratMin: 9 };
 const REGLES_LIB = {
   coefTerm: ['Coefficient cycle terminal (1re / Tle LGT)', 'Pondération par heure enseignée en 1re ou terminale'],
   plafondTerm: ['Plafond d\'heures pondérées en cycle terminal', 'Au-delà, les heures ne sont plus pondérées'],
@@ -294,6 +297,7 @@ const REGLES_LIB = {
   coefRep: ['Coefficient REP+', 'Remplace les pondérations si l\'établissement est REP+'],
   tpdMin: ['Quotité minimale de temps partiel', 'Utilisée par la simulation de poste (ex. 0,5 = 50 %)'],
   tpdMax: ['Quotité maximale – temps partiel de droit', 'Simulation de poste (ex. 0,8 = 80 %)'],
+  contratMin: ['Heures minimales dans la discipline de contrat', 'Professeurs qui enseignent à la fois en P et en L : alerte en dessous de ce minimum'],
   tpaMax: ['Quotité maximale – temps partiel sur autorisation', 'Simulation de poste (ex. 0,9 = 90 %)'],
 };
 function regles(etat) {
@@ -438,8 +442,16 @@ function calculEquipe(etat, ed) {
       AA[L] = AB[L] === 0 ? 0 : Math.max(AB[L] - Y[L], 0);
     });
     const N = AB.A + AB.B + AB.C;
-    const M = anyX ? Math.max(N - ors, 0) : AA.A + AA.B + AA.C;
     const sumY = Y.A + Y.B + Y.C;
+    let M = anyX ? Math.max(N - ors, 0) : AA.A + AA.B + AA.C;
+    // Professeur partagé entre dotations : son service s'additionne. Un manque d'un côté compense
+    // les heures en plus de l'autre avant de compter des HSA ; chaque dotation paie les heures faites chez elle.
+    if (DOTS.filter((L) => AB[L] > 0 || isX(p.parts[L]) || num(p.parts[L]) > 0).length > 1) {
+      const dep = AA.A + AA.B + AA.C;
+      M = Math.max(N - (anyX ? ors : sumY), 0);
+      if (anyX) DOTS.forEach((L) => { AA[L] = N ? M * AB[L] / N : 0; });
+      else if (dep > 0 && M < dep) DOTS.forEach((L) => { AA[L] = AA[L] * M / dep; });
+    }
     const sumD = DOTS.reduce((a, L) => a + (isX(p.parts[L]) ? 0 : num(p.parts[L])), 0);
     const toutVide = DOTS.every((L) => p.parts[L] === null || p.parts[L] === undefined || p.parts[L] === '');
     let Lv;
@@ -522,7 +534,62 @@ function calculTout(etat) {
     o.commReal = commentaireDotation(o.soldeReal.E, o.soldeReal.H, o.soldeReal.K);
     dot[L] = o;
   });
-  return { eds, dot };
+  const personnes = calculPersonnes(etat, eds);
+  return { eds, dot, personnes };
+}
+
+/* ---------- professeurs à cheval : P / L et collège / lycées ---------- */
+function devinerSecteur(nom) {
+  const n = ' ' + cle(nom) + ' ';
+  if (/bts|sts|cpge|prépa sup|\bsup\b|licence|bachelor/.test(n)) return 'SUP';
+  if (/legt|lgt|\bgt\b|générale|techno|sti2d|stmg/.test(n)) return 'LEGT';
+  if (/\bbp\b|\bcap\b|fcil|\bpm\b|\bpro\b|bac pro|\blp\b/.test(n)) return 'LP';
+  return '';
+}
+/* « DUPONT Camille MSE L0202 » et « DUPONT Camille MSE » désignent la même personne */
+function clePersonne(nom) {
+  const k = cle(nom).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^bmp\s+/, '').replace(/\s+/g, ' ');
+  if (/\bvacant/.test(k)) return '';
+  const c = k.replace(/\s*(\(|\b(mse|msl|agreg\w*|college|lycees?|legt|lp|[a-z]\d{4})\b|\d).*$/, '').trim();
+  return c.split(' ').length > 1 ? c : '';
+}
+const codeEquipe = (nom) => (String(nom).match(/^[A-Z]\d{4}/) || [''])[0];
+function calculPersonnes(etat, eds) {
+  const min = regles(etat).contratMin, map = new Map();
+  const nivs = new Map(etat.niveaux.map((n) => [cle(n.nom), { sec: secDuNiveau(etat, n.nom) || devinerSecteur(n.nom), dot: dotDuNiveau(etat, n.nom) }]));
+  etat.equipes.forEach((ed, i) => ed.profs.forEach((p, j) => {
+    if (!cle(p.nom)) return;
+    const c = eds[i].profs[j], k = clePersonne(p.nom) || 'ligne ' + i + '/' + j;
+    if (!map.has(k)) map.set(k, { cle: k, nom: p.nom, vacant: /\bvacant/.test(cle(p.nom)), ors: c.ors, lignes: [], dots: {}, secs: {}, P: 0, L: 0, neutre: 0, N: 0, M: 0, du: 0 });
+    const o = map.get(k), ce = codeEquipe(ed.nom);
+    o.lignes.push({ edi: i, pi: j, J: c.Jtot, saisi: String(p.contrat || '').trim().toUpperCase(), code: DOTS.map((L) => (p.code || {})[L]).find(Boolean) || ce });
+    o.N += c.N; o.M += c.M; o.du += c.anyX ? c.ors : c.sumD; o.ors = Math.max(o.ors, c.ors);
+    DOTS.forEach((L) => { if (c.AB[L] > 0) o.dots[L] = (o.dots[L] || 0) + c.AB[L]; });
+    ed.blocs.forEach((b, bi) => { const n = nivs.get(cle(b.niveau)); if (!n || !n.dot) return; b.cells.forEach((x, ci) => {
+      if (cle(x.prof) !== cle(p.nom)) return;
+      const t = eds[i].blocs[bi].cells[ci].t, code = String(x.code || ce).toUpperCase();
+      const col = n.sec || n.dot; o.secs[col] = (o.secs[col] || 0) + t;
+      // EPS (x1900) : même discipline partout, toujours dans le contrat. Collège : d'après le code (PLP en SEGPA…).
+      if (/1900$/.test(code) || /1900$/.test(ce)) o.neutre += t;
+      else if (n.sec ? n.sec === 'LP' : /^P/.test(code)) o.P += t; else o.L += t;
+    }); });
+  }));
+  const out = [...map.values()];
+  out.forEach((o) => {
+    const princ = o.lignes.slice().sort((a, b) => b.J - a.J);
+    const s = princ.find((l) => l.saisi);
+    o.contrat = s ? s.saisi : String((princ.find((l) => l.code) || {}).code || '').toUpperCase(); o.saisi = !!s;
+    const enP = /^P/.test(o.contrat);
+    o.hors = enP ? o.L : o.P; o.dans = (enP ? o.P : o.L) + o.neutre;
+    o.mixte = !o.vacant && o.hors > 0; o.partage = Object.keys(o.dots).length > 1;
+    if (o.mixte) {
+      const st = o.dans >= min - 0.001 ? 'ok' : o.dans + o.hors < min - 0.001 ? 'warn' : 'bad';
+      const f = (x) => String(r2(x)).replace('.', ',');
+      o.verif = { st, msg: f(o.dans) + ' h en ' + (enP ? 'P' : 'L') + ' pour un contrat ' + o.contrat + (st === 'ok' ? '' : st === 'bad' ? ', minimum ' + f(min) + ' h (manque ' + f(min - o.dans) + ' h)' : ', complément à vérifier dans son autre établissement') };
+      o.lignes.forEach((l) => { eds[l.edi].profs[l.pi].contrat = o.verif; });
+    }
+  });
+  return out;
 }
 
 function calculTRM(etat, res, L, sec) {
@@ -638,15 +705,9 @@ function coherence(etat, res) {
     res.eds[i].profs.forEach((c, j) => {
       if (typeof c.L === 'number') alertes.push(ed.profs[j].nom + ' : service incomplet (' + r2(c.L) + ' h)');
       else if (c.L !== 'OK') alertes.push(ed.profs[j].nom + ' : ' + c.L);
-      // dotations étanches : un manque dans l'une n'est pas compensé par l'autre
-      if (etat.dotations.length > 1) {
-        const p = ed.profs[j], ds = etat.dotations.filter((d) => c.J[d.id] > 0 || isX(p.parts[d.id]) || num(p.parts[d.id]) > 0);
-        if (ds.length > 1) ds.forEach((d) => {
-          if (isX(p.parts[d.id])) alertes.push(p.nom + ' : part « X » en ' + d.nom + ', à remplacer par un nombre d\'heures (dotations étanches)');
-          else if (c.AB[d.id] < c.Y[d.id] - 0.01) alertes.push(p.nom + ' : ' + r2(c.AB[d.id]) + ' h en ' + d.nom + ' pour une part de ' + r2(c.Y[d.id]) + ' h ; le manque n\'est pas compensé par l\'autre dotation');
-          else if (c.J[d.id] > 0 && !c.Y[d.id]) alertes.push(p.nom + ' : ' + r2(c.J[d.id]) + ' h en ' + d.nom + ' sans part de service, donc tout en HSA');
-        });
-      }
+      if (c.contrat && c.contrat.st === 'bad') alertes.unshift(ed.profs[j].nom + ' : ' + c.contrat.msg);
+      const p = ed.profs[j], ds = etat.dotations.filter((d) => c.J[d.id] > 0 || c.Y[d.id] > 0);
+      if (ds.length > 1 && !c.anyX && c.sumD < c.ors - 0.01) ds.forEach((d) => { if (c.J[d.id] > 0 && !c.Y[d.id]) alertes.push(p.nom + ' : ' + r2(c.J[d.id]) + ' h en ' + d.nom + ' sans part de service saisie, comptées en HSA'); });
     });
     out.push({ ed: ed.nom, msg, alertes, statut: res.eds[i].tot.L });
   });
@@ -848,8 +909,8 @@ function ouiNon(o, k) {
 /* ---------- navigation ---------- */
 const TITRES = { accueil: 'Tableau de bord', param: 'Établissement et règles', structure: 'Niveaux et divisions', matieres: 'Matières', dotation: 'Dotation',
   equipes: 'Équipes et professeurs', fiches: 'Fiches de poste', versions: 'Versions et validation', trm: 'TRM', recap: 'Récapitulatif', eqpeda: 'Équipes pédagogiques',
-  principaux: 'Professeurs principaux', simulation: 'Simulation de poste', sts: 'Relevé STS Web' };
-const RESULTATS = ['trm', 'recap', 'eqpeda', 'principaux'];
+  principaux: 'Professeurs principaux', partages: 'Professeurs à cheval', simulation: 'Simulation de poste', sts: 'Relevé STS Web' };
+const RESULTATS = ['trm', 'recap', 'partages', 'eqpeda', 'principaux'];
 const OUTILS = ['simulation', 'sts'];
 /* Étapes du travail, avec leur état : ok (fait), warn (à revoir), todo (à faire) */
 function etapes() {
@@ -989,7 +1050,7 @@ function rendre(garder = false) {
   majNav();
   if (!etat) { main.append(vueDemarrage()); return; }
   if (!res) recalc();
-  const V = { accueil: vueAccueil, param: vueParam, structure: vueStructure, matieres: vueMatieres, equipes: vueEquipes, dotation: vueDotation, trm: vueTRM, recap: vueRecap, eqpeda: vueEqPeda, principaux: vuePrincipaux, fiches: vueFiches, simulation: vueSimulation, sts: vueSTS, versions: vueVersions }[vue];
+  const V = { accueil: vueAccueil, param: vueParam, structure: vueStructure, matieres: vueMatieres, equipes: vueEquipes, dotation: vueDotation, trm: vueTRM, recap: vueRecap, eqpeda: vueEqPeda, partages: vuePartages, principaux: vuePrincipaux, fiches: vueFiches, simulation: vueSimulation, sts: vueSTS, versions: vueVersions }[vue];
   if (lecture() && !['versions', 'simulation'].includes(vue)) main.append(h('div', { class: 'ro' }, '🔒 Version officielle validée par ' + (etat.version.valideePar || '?') + ' le ' + dateFr(etat.version.valideeLe) + '. Elle est en lecture seule.',
     h('button', { class: 'btn sm', onclick: creerBrouillon }, 'Créer un brouillon à partir de cette version')));
   main.append(V());
@@ -1051,6 +1112,7 @@ function vueAccueil() {
       suivante ? h('button', { class: 'btn pri', onclick: () => aller(suivante.k) }, 'Continuer : ' + TITRES[suivante.k] + ' →') : h('span', { class: 'pill ok' }, '✓ Tout est prêt')),
       h('div', { class: 'etapes' }, et.map((e, i) => h('button', { class: 'etape ' + e.st, onclick: () => aller(e.k) },
         h('span', { class: 'num ' + e.st }, e.st === 'ok' ? '✓' : String(i + 1)), h('b', null, TITRES[e.k]), h('span', { class: 'small muted' }, e.det))))),
+    (() => { const k = res.personnes.filter((o) => o.mixte && o.verif.st === 'bad'); return k.length ? h('div', { class: 'alerte' }, h('b', null, '⚠ Contrat : ' + k.length + ' professeur(s) sous le minimum d\'heures'), k.map((o) => h('div', null, o.nom + ' : ' + o.verif.msg)), h('button', { class: 'btn sm', style: 'margin-top:8px', onclick: () => aller('partages') }, 'Voir les professeurs à cheval')) : null; })(),
     etat.dotations.map((d) => { const o = res.dot[d.id]; return h('div', { class: 'card' },
       h('div', { class: 'row' }, h('h2', { style: 'margin:0' }, etat.dotations.length > 1 ? 'Dotation ' + d.id + ' – ' + d.nom : 'Dotation'), h('span', { class: 'sp', style: 'flex:1' }), h('button', { class: 'btn sm', onclick: () => { dotSel = d.id; vue = 'dotation'; rendre(); } }, 'Détail')),
       h('div', { class: 'grid g4', style: 'margin-top:12px' },
@@ -1091,7 +1153,7 @@ function vueParam() {
     carteRegles(),
     h('div', { class: 'card' }, h('h3', null, 'Taux des indemnités (€)'), h('div', { class: 'grid g4' },
       f('IMP (par unité)', m.taux, 'imp', { type: 'num' }), f('IS – 6h+ cycle term. LP/CAP', m.taux, 'is_lp', { type: 'num' }), f('IS – 6h+ effectif > 35', m.taux, 'is_35', { type: 'num' }), f('IS – 6h+ EPS cycle term.', m.taux, 'is_eps', { type: 'num' }))),
-    h('div', { class: 'card' }, h('h3', null, 'Dotations'), h('p', { class: 'muted small' }, 'Les dotations sont étanches : aucune heure ne passe de l\'une à l\'autre (A = lycées, B = collège). Un professeur qui enseigne dans les deux n\'est saisi qu\'une fois, avec sa part de service dans chaque dotation.'),
+    h('div', { class: 'card' }, h('h3', null, 'Dotations'), h('p', { class: 'muted small' }, 'Les dotations sont étanches : aucune heure de DGH ne passe de l\'une à l\'autre (A = lycées, B = collège). Le service d\'un professeur qui enseigne dans les deux s\'additionne : il peut avoir un temps plein sur les deux établissements, et chaque dotation paie les heures faites chez elle.'),
       h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Lettre'), h('th', null, 'Nom de la dotation'), h('th', null, 'RNE / UAI'), h('th', null, 'Établissement (en tête des fiches)'), h('th', null, '')),
         etat.dotations.map((d, i) => h('tr', null, h('td', null, h('b', null, d.id)), h('td', null, champ(d, 'nom', { fid: 'dn' + i })), h('td', { style: 'width:130px' }, champ(d, 'rne', { fid: 'drne' + i, ph: '0560000X' })),
           h('td', null, champ(d, 'etabNom', { fid: 'den' + i, ph: m.etab.nom || 'nom de l\'établissement' })),
@@ -1106,13 +1168,6 @@ function vueParam() {
 }
 /* Ajoute une autre répartition (ex. le collège, 2e RNE) comme nouvelle dotation */
 /* ---------- secteurs (LP, LEGT, SUP) : enveloppes fongibles d'une même dotation ---------- */
-function devinerSecteur(nom) {
-  const n = ' ' + cle(nom) + ' ';
-  if (/bts|sts|cpge|prépa sup|\bsup\b|licence|bachelor/.test(n)) return 'SUP';
-  if (/legt|lgt|\bgt\b|générale|techno|sti2d|stmg/.test(n)) return 'LEGT';
-  if (/\bbp\b|\bcap\b|fcil|\bpm\b|\bpro\b|bac pro|\blp\b/.test(n)) return 'LP';
-  return '';
-}
 function creerSecteurs(d) {
   change(() => {
     if (d.nom === 'Unique') d.nom = 'Lycées';
@@ -1140,7 +1195,7 @@ function tableauSecteurs(d, saisie) {
   const shp = secs.reduce((a, s) => a + num(s.hp), 0), shsa = secs.reduce((a, s) => a + num(s.hsa), 0);
   const ecart = Math.abs(shp - o.hp) > 0.009 || Math.abs(shsa - o.hsa) > 0.009, rempli = secs.every((s) => num(s.hp) + num(s.hsa) > 0);
   const n = (x) => h('td', { class: 'n' }, x), nc = c[''];
-  return h('div', { style: 'margin-top:14px' },
+  return h('div', { style: 'margin-top:14px' }, bandeTransferts(d),
     h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Secteur'), ['Postes reçues', 'HSA reçues', 'Postes attribuées', 'HSA attribuées', 'Total attribué', 'Solde', 'Sans professeur'].map((x) => h('th', { class: 'n' }, x))),
       secs.map((s, i) => { const k = c[s.id], recu = num(s.hp) + num(s.hsa); return h('tr', null, h('td', null, h('b', null, s.nom)),
         n(saisie ? champ(s, 'hp', { type: 'num', fid: 'shp' + i }) : fmt(num(s.hp))), n(saisie ? champ(s, 'hsa', { type: 'num', fid: 'shsa' + i }) : fmt(num(s.hsa))),
@@ -1149,7 +1204,27 @@ function tableauSecteurs(d, saisie) {
       h('tr', { class: 'tot' }, h('td', null, 'Total ' + d.nom), n(fmt(o.hp)), n(fmt(o.hsa)), n(fmt(o.realHP)), n(fmt(o.realHSA)), n(fmt(o.realTot)), n(fmtS(o.soldeReal.K)), n(fmt(r2(Object.values(c).reduce((a, k) => a + k.Jp - k.J, 0))))))),
     ecart ? h('div', { class: 'info', style: 'margin-top:8px' }, rempli ? 'La somme des secteurs (' + fmt(shp) + ' h postes + ' + fmt(shsa) + ' HSA) ne correspond pas au total de la dotation (' + fmt(o.hp) + ' + ' + fmt(o.hsa) + '). ' : 'Saisissez la DGH reçue pour chaque secteur' + (saisie ? '. ' : ' à l\'étape Dotation. '),
       saisie && rempli ? h('button', { class: 'btn sm', disabled: lecture(), onclick: () => change(() => { d.hp = r2(shp); d.hsa = r2(shsa); }) }, 'Prendre la somme comme total') : null) : null,
-    saisie ? h('p', { class: 'muted small' }, 'Secteurs fongibles : un solde négatif dans l\'un est couvert par les autres, seul le total compte. Pour un professeur présent dans plusieurs secteurs, ses HSA et allègements sont répartis au prorata de ses heures. « Non rattaché » : allègements de professeurs sans classe, ou niveaux sans secteur.') : null);
+    saisie ? h('p', { class: 'muted small' }, 'Secteurs fongibles : un solde négatif dans l\'un est couvert par les autres, au prorata de ce qu\'il leur reste ; seul le total compte. Pour un professeur présent dans plusieurs secteurs, ses HSA et allègements sont répartis au prorata de ses heures. « Non rattaché » : allègements de professeurs sans classe, ou niveaux sans secteur.') : null);
+}
+/* Qui donne à qui : les dépassements sont couverts par les secteurs excédentaires, au prorata de ce qu'il leur reste */
+function transferts(d) {
+  const secs = d.secteurs || [];
+  if (!secs.length || !secs.every((s) => num(s.hp) + num(s.hsa) > 0)) return null;
+  const c = calculSecteurs(etat, res, d.id).total;
+  const so = secs.map((s) => ({ s, v: num(s.hp) + num(s.hsa) - c[s.id].tot }));
+  const plus = so.filter((x) => x.v > 0.009), moins = so.filter((x) => x.v < -0.009);
+  const dispo = plus.reduce((a, x) => a + x.v, 0), besoin = -moins.reduce((a, x) => a + x.v, 0), taux = besoin ? Math.min(1, dispo / besoin) : 0;
+  const flux = [];
+  moins.forEach((m) => plus.forEach((q) => { const v = r2(-m.v * taux * q.v / dispo); if (v > 0) flux.push({ de: q.s.nom, vers: m.s.nom, v }); }));
+  const net = (x) => x > 0.02 ? r2(x) : 0;
+  return { flux, manque: net(besoin - dispo), reste: net(dispo - besoin) };
+}
+function bandeTransferts(d) {
+  const t = transferts(d); if (!t) return null;
+  return h('div', { class: 'transferts' }, h('b', null, t.flux.length ? 'Heures prises :' : 'Aucun transfert entre secteurs'),
+    t.flux.map((f) => h('span', { class: 'flx' }, h('b', null, f.de), ' → ', h('b', null, f.vers), ' ' + fmt(f.v) + ' h')),
+    t.manque ? h('span', { class: 'pill bad' }, 'Non couvert : ' + fmt(t.manque) + ' h') : null,
+    t.reste ? h('span', { class: 'pill ok' }, 'Reste disponible : ' + fmt(t.reste) + ' h') : null);
 }
 const secInfo = (L, id) => ((dotInfo(L) || {}).secteurs || []).find((s) => s.id === id) || null;
 function choixSec(L) {
@@ -1167,21 +1242,26 @@ async function importerEtablissement(src) {
   const communs = [], nouveaux = [];
   src.equipes.forEach((ed) => { const t = cible(ed); (t ? communs : nouveaux).push(ed.nom + (t && t.nom !== ed.nom ? ' → ' + t.nom : '')); });
   const partages = [];
-  src.equipes.forEach((ed) => { const t = cible(ed); if (t) ed.profs.forEach((p) => { if (t.profs.some((q) => cle(q.nom) === cle(p.nom))) partages.push(p.nom + ' (' + t.nom + ')'); }); });
+  const trouver = (t, ed, p) => { // même nom, ou même personne écrite différemment (si aucune ambiguïté)
+    const q = t.profs.find((x) => cle(x.nom) === cle(p.nom)); if (q) return q;
+    const k = clePersonne(p.nom); if (!k || ed.profs.filter((x) => clePersonne(x.nom) === k).length > 1) return undefined;
+    const m = t.profs.filter((x) => clePersonne(x.nom) === k); return m.length === 1 ? m[0] : undefined;
+  };
+  src.equipes.forEach((ed) => { const t = cible(ed); if (t) ed.profs.forEach((p) => { const q = trouver(t, ed, p); if (q) partages.push(p.nom + (cle(q.nom) !== cle(p.nom) ? ' = ' + q.nom : '') + ' (' + t.nom + ')'); }); });
   const nomEtab = (src.meta.etab && src.meta.etab.nom) || 'Établissement ' + L;
   const ok = await confirmer('Ajouter « ' + (src.version.nom || nomEtab) + ' » comme dotation ' + L + ' ?\n\n'
     + '• ' + src.niveaux.length + ' niveau(x) : ' + src.niveaux.map((n) => n.nom).join(', ') + '\n'
     + '• DGH : ' + fmt(num(src.dotations[0].hp)) + ' h postes + ' + fmt(num(src.dotations[0].hsa)) + ' HSA\n'
     + '• ' + communs.length + ' équipe(s) fusionnée(s) avec une équipe existante, ' + nouveaux.length + ' nouvelle(s)' + (nouveaux.length ? ' : ' + nouveaux.join(', ') : '') + '\n'
     + '• ' + partages.length + ' professeur(s) déjà présent(s), dont le service sera complété en dotation ' + L + (partages.length ? ' : ' + partages.join(', ') : '') + '\n\n'
-    + 'Les professeurs sont reconnus à l\'identique de leur nom : vérifiez ensuite les doublons éventuels (nom écrit différemment).', 'Ajouter l\'établissement', false);
+    + 'Vérifiez ensuite la page « Professeurs à cheval ».', 'Ajouter l\'établissement', false);
   if (!ok) return;
   change(() => {
     const ds = clone(src.dotations[0]);
     etat.dotations.push(Object.assign(ds, { id: L, nom: ds.nom && ds.nom !== 'Unique' ? ds.nom : 'Collège', rne: ds.rne || '', etabNom: '' }));
     etat.dotations.sort((a, b) => a.id.localeCompare(b.id));
     if (etat.dotations[0].nom === 'Unique') etat.dotations[0].nom = 'Lycées';
-    const renom = {};
+    const renom = {}, renomP = {};
     src.niveaux.forEach((n) => { let nom = n.nom; while (etat.niveaux.some((x) => cle(x.nom) === cle(nom))) nom += ' (' + L + ')'; renom[cle(n.nom)] = nom; etat.niveaux.push(Object.assign(clone(n), { nom, dotation: L })); });
     const niv = (x) => renom[cle(x)] || x;
     src.matieres.forEach((m) => { if (!etat.matieres.some((x) => x.code === m.code)) etat.matieres.push(clone(m)); });
@@ -1193,8 +1273,10 @@ async function importerEtablissement(src) {
       let t = cible(ed);
       if (!t) { t = { nom: ed.nom, remarque: ed.remarque || '', blocs: [], profs: [] }; etat.equipes.push(t); }
       t.blocs.push(...ed.blocs);
+      const corr = new Map(ed.profs.map((p) => [p, trouver(t, ed, p)]));
       ed.profs.forEach((p) => {
-        const q = t.profs.find((x) => cle(x.nom) === cle(p.nom));
+        const q = corr.get(p);
+        if (q && cle(q.nom) !== cle(p.nom)) { ed.blocs.forEach((b) => b.cells.forEach((c) => { if (cle(c.prof) === cle(p.nom)) c.prof = q.nom; })); renomP[cle(p.nom)] = q.nom; }
         if (!q) { t.profs.push(versL(p)); return; }
         ['parts', 'allg', 'imp', 'is', 'hse', 'hspe', 'code'].forEach((f) => { q[f] = q[f] || {}; q[f][L] = (p[f] || {}).A ?? q[f][L]; });
         if (p.remarque && !String(q.remarque || '').includes(p.remarque)) q.remarque = [q.remarque, p.remarque].filter(Boolean).join(' / ');
@@ -1202,7 +1284,7 @@ async function importerEtablissement(src) {
       if (ed.remarque && t.remarque !== ed.remarque && !String(t.remarque || '').includes(ed.remarque)) t.remarque = [t.remarque, ed.remarque].filter(Boolean).join(' / ');
     });
     etat.equipes.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
-    (src.principaux || []).forEach((x) => etat.principaux.push(Object.assign(clone(x), { niveau: niv(x.niveau) })));
+    (src.principaux || []).forEach((x) => etat.principaux.push(Object.assign(clone(x), { niveau: niv(x.niveau), prof: renomP[cle(x.prof)] || x.prof })));
     etat.version.historique.push({ date: maintenant(), action: 'Ajout de l\'établissement « ' + (src.version.nom || nomEtab) + ' » comme dotation ' + L });
   });
   toast('Établissement ajouté comme dotation ' + L + '. Renseignez son RNE et son nom, puis enregistrez.');
@@ -1335,6 +1417,7 @@ function vueEquipes() {
     h('div', { class: 'grid g4', style: 'margin-bottom:14px' },
       kpi('Heures élèves prévues', fmt(DOTS.reduce((a, L) => a + r.prev[L].J, 0))), kpi('Attribuées aux profs', fmt(r.tot.J), r.tot.J !== DOTS.reduce((a, L) => a + r.prev[L].J, 0) ? h('span', { class: 'neg' }, 'écart ' + fmt(r.tot.J - DOTS.reduce((a, L) => a + r.prev[L].J, 0))) : 'tout est attribué'),
       kpi('Heures postes / HSA', fmt(r.tot.N - r.tot.M) + ' / ' + fmt(r.tot.M)), kpi('Total rémunéré', fmt(r.tot.N), 'pondérations ' + fmt(r.tot.K))),
+    etat.dotations.map(bandeTransferts),
     h('div', { class: 'tabs' }, [['ventil', 'Ventilation des heures'], ['profs', 'Professeurs (' + ed.profs.length + ')'], ['bilan', 'Bilan de l\'équipe']].map(([k, l]) => h('button', { class: ongletED === k ? 'on' : '', onclick: () => { ongletED = k; rendre(); } }, l))),
     ongletED === 'ventil' ? vueVentil(ed, r) : ongletED === 'profs' ? vueProfsED(ed, r) : vueBilanED(ed, r, coh));
 }
@@ -1376,7 +1459,7 @@ function vueVentil(ed, r) {
       const c = r.profs[j], ok = c.L === 'OK';
       const det = ok ? 'service complet' : typeof c.L === 'number' ? (c.L < 0 ? 'manque ' + fmt(-c.L) + ' h' : 'excédent ' + fmt(c.L) + ' h') : c.L;
       return h('button', { class: 'pchip ' + (ok ? 'ok' : 'warn') + (filtreProf === p.nom ? ' sel' : ''), title: det, onclick: () => { filtreProf = filtreProf === p.nom ? '' : p.nom; rendre(true); } },
-        h('span', { class: 'pn' }, p.nom), h('span', { class: 'ph' }, fmt(c.Jtot) + ' h'), ok ? null : h('span', { class: 'pd' }, det));
+        h('span', { class: 'pn' }, p.nom), h('span', { class: 'ph' }, fmt(c.Jtot) + ' h'), ok ? null : h('span', { class: 'pd' }, det), c.contrat && c.contrat.st === 'bad' ? h('span', { class: 'pd neg' }, '⚠ contrat : ' + c.contrat.msg) : null);
     })) : h('div', { class: 'muted' }, 'Aucun professeur : ajoutez-les dans l\'onglet « Professeurs ».'));
   const sansProf = ed.blocs.reduce((a, b, bi) => a + b.cells.filter((c, ci) => !c.prof && r.blocs[bi].cells[ci].t > 0).reduce((x, c, k) => x + 1, 0), 0);
   return h('div', null,
@@ -1444,8 +1527,10 @@ function vueProfsED(ed, r) {
       const first = k === 0;
       const span = { rowspan: dots.length };
       lignes.push(h('tr', null,
-        first ? h('td', Object.assign({ style: 'min-width:210px' }, span), champ(p, 'nom', { fid: 'p' + j + 'nom', apres: (v, anc) => renommerProf(ed, anc, v) })) : null,
-        first ? h('td', Object.assign({ style: 'width:64px' }, span), champ(p, 'ors', { type: 'num', fid: 'p' + j + 'ors' })) : null,
+        first ? h('td', Object.assign({ style: 'min-width:210px' }, span), champ(p, 'nom', { fid: 'p' + j + 'nom', apres: (v, anc) => renommerProf(ed, anc, v) }),
+          c.contrat ? h('div', { class: 'small', style: 'margin-top:4px' }, h('span', { class: 'pill ' + c.contrat.st }, (c.contrat.st === 'bad' ? '⚠ ' : '') + c.contrat.msg)) : null) : null,
+        first ? h('td', Object.assign({ style: 'min-width:88px' }, span), champContrat(p, ed, 'p' + j + 'contrat', (res.personnes.find((o) => o.lignes.some((x) => x.pi === j && etat.equipes[x.edi] === ed)) || {}).contrat)) : null,
+        first ? h('td', Object.assign({ style: 'min-width:60px' }, span), champ(p, 'ors', { type: 'num', fid: 'p' + j + 'ors' })) : null,
         first ? h('td', Object.assign({ style: 'width:76px' }, span), champ(p, 'tp', { options: tps, fid: 'p' + j + 'tp' })) : null,
         multi ? h('td', null, h('span', { class: 'dotb' }, L)) : null,
         h('td', { style: 'width:70px' }, f('parts', { type: 'part', title: 'Nombre d\'heures, ou X si la part est variable' })),
@@ -1468,11 +1553,60 @@ function vueProfsED(ed, r) {
     h('div', { class: 'bar' }, h('button', { class: 'btn pri', disabled: lecture(), onclick: () => ajouterProf(ed) }, '+ Ajouter un professeur'),
       h('span', { class: 'muted small' }, 'Part de l\'ORS : heures prévues dans la dotation, ou X si variable. Vérification : OK, écart d\'heures ou alerte temps partiel.')),
     h('div', { class: 'tbl' }, h('table', null,
-      h('tr', null, h('th', null, 'Nom'), h('th', null, 'ORS'), h('th', null, 'Tps partiel'), multi ? h('th', null, 'Dot.') : null, h('th', null, 'Part ORS'), h('th', null, 'Allèg. + h div.'), h('th', null, 'IMP'), h('th', null, 'IS'), h('th', null, 'HSE'), h('th', null, 'H. spé.'),
+      h('tr', null, h('th', null, 'Nom'), h('th', null, 'Contrat'), h('th', null, 'ORS'), h('th', null, 'Tps partiel'), multi ? h('th', null, 'Dot.') : null, h('th', null, 'Part ORS'), h('th', null, 'Allèg. + h div.'), h('th', null, 'IMP'), h('th', null, 'IS'), h('th', null, 'HSE'), h('th', null, 'H. spé.'),
         h('th', { class: 'n' }, 'H. élèves'), h('th', { class: 'n' }, 'Pondér.'), h('th', { class: 'n' }, 'Vérif.'), h('th', { class: 'n' }, 'HSA'), h('th', { class: 'n' }, 'Total'), h('th', null, 'Remarque'), h('th', null, 'Message fiche'), h('th', null, '')),
       lignes,
-      h('tr', { class: 'tot' }, h('td', null, 'Total équipe'), h('td', null), h('td', null), multi ? h('td', null) : null, h('td', { class: 'n' }, fmt(DOTS.reduce((a, L) => a + r.prev[L].D, 0))), h('td', { class: 'n' }, fmt(r.tot.E)), h('td', { class: 'n' }, fmt(r.tot.R)), h('td', null), h('td', { class: 'n' }, fmt(r.tot.T)), h('td', { class: 'n' }, fmt(r.tot.U)),
+      h('tr', { class: 'tot' }, h('td', null, 'Total équipe'), h('td', null), h('td', null), h('td', null), multi ? h('td', null) : null, h('td', { class: 'n' }, fmt(DOTS.reduce((a, L) => a + r.prev[L].D, 0))), h('td', { class: 'n' }, fmt(r.tot.E)), h('td', { class: 'n' }, fmt(r.tot.R)), h('td', null), h('td', { class: 'n' }, fmt(r.tot.T)), h('td', { class: 'n' }, fmt(r.tot.U)),
         h('td', { class: 'n' }, fmt(r.tot.J)), h('td', { class: 'n' }, fmt(r.tot.K)), h('td', { class: 'n' }, r.tot.L), h('td', { class: 'n' }, fmt(r.tot.M)), h('td', { class: 'n' }, fmt(r.tot.N)), h('td', null), h('td', null), h('td', null)))));
+}
+/* Discipline de contrat : saisie une fois, reportée sur toutes les lignes de la même personne */
+function champContrat(p, ed, fid, deduit) {
+  const o = { v: p.contrat || '' }, k = clePersonne(p.nom);
+  const defaut = deduit || DOTS.map((L) => (p.code || {})[L]).find(Boolean) || codeEquipe(ed.nom);
+  return champ(o, 'v', { fid, ph: defaut, title: 'Discipline de contrat (ex. P0222 ou L0422). Vide : ' + (defaut || 'non définie'),
+    valider: (v) => { if (v && !/^[A-Za-z]\d{4}$/.test(v)) { toast('Code attendu : une lettre et 4 chiffres, par exemple P0222.'); return false; } },
+    apres: (v) => { const val = v.toUpperCase(); p.contrat = val; if (k) etat.equipes.forEach((e) => e.profs.forEach((q) => { if (clePersonne(q.nom) === k) q.contrat = val; })); } });
+}
+/* ---------- professeurs à cheval (P / L, collège / lycées) ---------- */
+const jumelles = (o) => { // deux lignes de la même équipe, dans des dotations différentes
+  for (const a of o.lignes) for (const b of o.lignes) if (a.edi === b.edi && a.pi < b.pi) {
+    const pa = etat.equipes[a.edi].profs[a.pi], pb = etat.equipes[b.edi].profs[b.pi], ca = res.eds[a.edi].profs[a.pi], cb = res.eds[b.edi].profs[b.pi];
+    if (DOTS.every((L) => !((ca.AB[L] || ca.Y[L]) && (cb.AB[L] || cb.Y[L])))) return { ed: etat.equipes[a.edi], pa, pb, cb };
+  }
+  return null;
+};
+const CH_DOT = ['parts', 'allg', 'imp', 'is', 'hse', 'hspe', 'code'];
+function reunirLignes(x) {
+  const ed = x.ed, anc = x.pb.nom;
+  DOTS.forEach((L) => { if (x.cb.AB[L] || x.cb.Y[L]) CH_DOT.forEach((f) => { x.pa[f][L] = x.pb[f][L]; }); });
+  ['remarque', 'message'].forEach((f) => { if (x.pb[f] && !String(x.pa[f] || '').includes(x.pb[f])) x.pa[f] = [x.pa[f], x.pb[f]].filter(Boolean).join(' / '); });
+  x.pa.contrat = x.pa.contrat || x.pb.contrat || '';
+  ed.profs.splice(ed.profs.indexOf(x.pb), 1);
+  if (cle(anc) !== cle(x.pa.nom)) {
+    ed.blocs.forEach((b) => b.cells.forEach((c) => { if (cle(c.prof) === cle(anc)) c.prof = x.pa.nom; }));
+    if (!etat.equipes.some((e) => e.profs.some((q) => cle(q.nom) === cle(anc)))) etat.principaux.forEach((q) => { if (cle(q.prof) === cle(anc)) q.prof = x.pa.nom; });
+  }
+}
+function vuePartages() {
+  const l = res.personnes.filter((o) => o.mixte || o.partage).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  const dA = etat.dotations, min = regles(etat).contratMin;
+  const n = (x, cls) => h('td', { class: 'n ' + (cls || '') }, x ? fmt(x) : '');
+  const ouvrir = (x) => { edSel = x.edi; ongletED = 'profs'; vue = 'equipes'; rendre(); };
+  const table = (ls, tete, ligne, vide) => ls.length ? h('div', { class: 'tbl' }, h('table', null, h('tr', null, tete.map(([t, c]) => h('th', { class: c || '' }, t))), ls.map(ligne))) : h('p', { class: 'muted' }, vide);
+  const nomTd = (o) => h('td', null, h('b', null, o.nom), o.lignes.map((x) => h('div', { class: 'small' }, h('a', { href: '#', onclick: (e) => { e.preventDefault(); ouvrir(x); } }, etat.equipes[x.edi].nom))));
+  const partages = l.filter((o) => o.partage), mixtes = l.filter((o) => o.mixte), aReunir = partages.filter(jumelles);
+  return h('div', null, h('h1', null, 'Professeurs à cheval'),
+    h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'En P et en L : minimum ' + fmt(min) + ' h dans la discipline de contrat'),
+      h('p', { class: 'muted small' }, 'Heures au LP = P ; heures au LEGT et au SUP = L ; au collège, d\'après le code discipline. L\'EPS compte toujours dans le contrat.'),
+      table(mixtes, [['Professeur'], ['Contrat'], ['Heures en P', 'n'], ['Heures en L', 'n'], ['Vérification']], (o) => { const x = o.lignes[0], p = etat.equipes[x.edi].profs[x.pi];
+        return h('tr', null, nomTd(o), h('td', { style: 'width:100px' }, champContrat(p, etat.equipes[x.edi], 'ct-' + o.cle, o.contrat)), n(o.P), n(o.L), h('td', null, h('span', { class: 'pill ' + o.verif.st }, (o.verif.st === 'bad' ? '⚠ ' : '') + o.verif.msg), o.saisi ? null : h('div', { class: 'small muted' }, 'contrat déduit des codes, à confirmer'))); }, 'Aucun professeur n\'a d\'heures hors de son contrat.')),
+    dA.length > 1 ? h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', { style: 'margin:0' }, 'Sur plusieurs établissements : service total'), h('span', { style: 'flex:1' }),
+      aReunir.length ? h('button', { class: 'btn pri sm', disabled: lecture(), onclick: async () => { if (await confirmer('Réunir en une seule ligne ces professeurs, présents deux fois dans leur équipe ?\n\n' + aReunir.map((o) => { const x = jumelles(o); return '• ' + x.pa.nom + '  +  ' + x.pb.nom; }).join('\n'), 'Réunir', false)) change(() => aReunir.map(jumelles).forEach(reunirLignes)); } }, 'Réunir les ' + aReunir.length + ' doublon(s)') : null),
+      h('p', { class: 'muted small' }, 'Les heures s\'additionnent pour faire le service. La DGH, elle, reste séparée : chaque établissement paie les heures faites chez lui.'),
+      table(partages, [['Professeur']].concat(dA.map((d) => [d.nom, 'n']), [['Total', 'n'], ['ORS', 'n'], ['HSA', 'n'], ['Service']]), (o) => { const plein = o.N >= o.ors - 0.009, fait = o.N >= o.du - 0.009, tp = o.lignes.some((x) => etat.equipes[x.edi].profs[x.pi].tp);
+        return h('tr', null, nomTd(o), dA.map((d) => n(o.dots[d.id])), h('td', { class: 'n' }, h('b', null, fmt(o.N))), n(o.ors), n(o.M),
+          h('td', null, h('span', { class: 'pill ' + (plein || fait ? 'ok' : 'warn') }, plein ? 'temps plein' : fait ? 'service prévu ici fait (' + fmt(o.du) + ' h)' : 'manque ' + fmt(o.du - o.N) + ' h sur ' + fmt(o.du)),
+            plein && !tp && o.du < o.ors - 0.009 ? h('div', { class: 'small neg' }, 'parts saisies : ' + fmt(o.du) + ' h sur ' + fmt(o.ors) + ', donc ' + fmt(Math.min(o.M, o.ors - o.du)) + ' HSA de trop') : null, jumelles(o) ? h('div', { class: 'small muted' }, 'deux lignes à réunir') : null)); }, 'Aucun professeur partagé.')) : null);
 }
 function menuProf(ed, j) {
   const sel = h('select', { class: 'btn sm', style: 'width:auto', disabled: lecture(), onchange: (e) => {
@@ -1899,7 +2033,7 @@ function nouvelleAnnee() {
 }
 /* ---------- comparaison et fusion ---------- */
 const TP_LIB = { '': 'aucun', TPD: 'de droit', TPA: 'sur autorisation' };
-const CHAMPS_PROF = [['ors', 'ORS', 'h'], ['tp', 'Temps partiel'], ['parts', 'Part de l\'ORS dans l\'établissement', 'h'], ['allg', 'Allègement de service', 'h'],
+const CHAMPS_PROF = [['ors', 'ORS', 'h'], ['tp', 'Temps partiel'], ['contrat', 'Discipline de contrat'], ['parts', 'Part de l\'ORS dans l\'établissement', 'h'], ['allg', 'Allègement de service', 'h'],
   ['imp', 'IMP'], ['is', 'Indemnité IS'], ['hse', 'HSE', 'h'], ['hspe', 'Heures spécifiques', 'h'], ['code', 'Code discipline'], ['remarque', 'Remarque'], ['message', 'Message sur la fiche de poste']];
 let ouvertsComp = null; // rubriques dépliées
 function valTxt(x, unite) {
