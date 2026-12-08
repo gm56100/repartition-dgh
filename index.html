@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Répartition DGH</title>
-<meta name="application-version" content="0055eac74f">
+<meta name="application-version" content="1ff06113b6">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -277,6 +277,15 @@ table.cmp mark{background:#ffe58a;border-radius:3px;padding:0 2px}
 
 .transferts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}
 .flx{background:var(--warn-soft);color:var(--warn);padding:5px 12px;border-radius:99px;font-size:15px}
+
+.fchoix{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+@media (max-width:1000px){.fchoix{grid-template-columns:1fr}.fliste{max-height:260px!important}}
+.fliste{max-height:62vh;overflow:auto;margin-top:6px}
+.fitem{display:flex;gap:8px;align-items:center;border-radius:8px;padding:0 8px}
+.fitem input{width:auto;flex:none}
+.fitem button{flex:1;text-align:left;background:none;border:0;padding:7px 0;cursor:pointer;display:flex;flex-direction:column;font:inherit;color:inherit}
+.fitem:hover{background:var(--line)}.fitem.on{background:var(--accent-soft);color:var(--accent)}
+.fapercu{overflow:auto}.fzoom{zoom:.86;background:#fff}
 </style></head>
 <body><div id="app"><aside id="nav"></aside><main id="main"></main></div>
 <div id="modal"></div><div id="toast"></div><div id="print"></div>
@@ -548,9 +557,9 @@ function devinerSecteur(nom) {
 }
 /* « DUPONT Camille MSE L0202 » et « DUPONT Camille MSE » désignent la même personne */
 function clePersonne(nom) {
-  const k = cle(nom).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^bmp\s+/, '').replace(/\s+/g, ' ');
+  const k = cle(nom).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^bmp\s+/, '').replace(/[\s-]+/g, ' ');
   if (/\bvacant/.test(k)) return '';
-  const c = k.replace(/\s*(\(|\b(mse|msl|agreg\w*|college|lycees?|legt|lp|[a-z]\d{4})\b|\d).*$/, '').trim();
+  const c = k.replace(/\s*(\(|\b(mse|msl|tpa|tpd|agreg\w*|college|lycees?|legt|lp|[a-z]\d{4})\b|\d).*$/, '').trim();
   return c.split(' ').length > 1 ? c : '';
 }
 const codeEquipe = (nom) => (String(nom).match(/^[A-Z]\d{4}/) || [''])[0];
@@ -559,9 +568,10 @@ function calculPersonnes(etat, eds) {
   const nivs = new Map(etat.niveaux.map((n) => [cle(n.nom), { sec: secDuNiveau(etat, n.nom) || devinerSecteur(n.nom), dot: dotDuNiveau(etat, n.nom) }]));
   etat.equipes.forEach((ed, i) => ed.profs.forEach((p, j) => {
     if (!cle(p.nom)) return;
-    const c = eds[i].profs[j], k = clePersonne(p.nom) || 'ligne ' + i + '/' + j;
+    const c = eds[i].profs[j], k = p.lien || clePersonne(p.nom) || 'ligne ' + i + '/' + j;
     if (!map.has(k)) map.set(k, { cle: k, nom: p.nom, vacant: /\bvacant/.test(cle(p.nom)), ors: c.ors, lignes: [], dots: {}, secs: {}, P: 0, L: 0, neutre: 0, N: 0, M: 0, du: 0 });
     const o = map.get(k), ce = codeEquipe(ed.nom);
+    if (!clePersonne(o.nom) && clePersonne(p.nom)) o.nom = p.nom;
     o.lignes.push({ edi: i, pi: j, J: c.Jtot, saisi: String(p.contrat || '').trim().toUpperCase(), code: DOTS.map((L) => (p.code || {})[L]).find(Boolean) || ce });
     o.N += c.N; o.M += c.M; o.du += c.anyX ? c.ors : c.sumD; o.ors = Math.max(o.ors, c.ors);
     DOTS.forEach((L) => { if (c.AB[L] > 0) o.dots[L] = (o.dots[L] || 0) + c.AB[L]; });
@@ -1561,11 +1571,11 @@ function vueProfsED(ed, r) {
 }
 /* Discipline de contrat : saisie une fois, reportée sur toutes les lignes de la même personne */
 function champContrat(p, ed, fid, deduit) {
-  const o = { v: p.contrat || '' }, k = clePersonne(p.nom);
+  const o = { v: p.contrat || '' }, moi = personneDe(etat.equipes.indexOf(ed), ed.profs.indexOf(p));
   const defaut = deduit || DOTS.map((L) => (p.code || {})[L]).find(Boolean) || codeEquipe(ed.nom);
   return champ(o, 'v', { fid, ph: defaut, title: 'Discipline de contrat (ex. P0222 ou L0422). Vide : ' + (defaut || 'non définie'),
     valider: (v) => { if (v && !/^[A-Za-z]\d{4}$/.test(v)) { toast('Code attendu : une lettre et 4 chiffres, par exemple P0222.'); return false; } },
-    apres: (v) => { const val = v.toUpperCase(); p.contrat = val; if (k) etat.equipes.forEach((e) => e.profs.forEach((q) => { if (clePersonne(q.nom) === k) q.contrat = val; })); } });
+    apres: (v) => { const val = v.toUpperCase(); p.contrat = val; if (moi) moi.lignes.forEach((l) => { etat.equipes[l.edi].profs[l.pi].contrat = val; }); } });
 }
 /* ---------- professeurs à cheval (P / L, collège / lycées) ---------- */
 const jumelles = (o) => { // deux lignes de la même équipe, dans des dotations différentes
@@ -1614,7 +1624,7 @@ function menuProf(ed, j) {
     if (a === 'up' && j > 0) change(() => { const t = ed.profs.splice(j, 1)[0]; ed.profs.splice(j - 1, 0, t); });
     if (a === 'move') deplacerProf(ed, j);
     if (a === 'copy') copierProf(ed, j);
-    if (a === 'fiche') imprimerFiches([[etat.equipes.indexOf(ed), j]]);
+    if (a === 'fiche') { const o = personneDe(etat.equipes.indexOf(ed), j); if (o) { ficheSel = o.cle; ficheQ = ficheEd = ficheDot = ''; aller('fiches'); } }
     if (a === 'del') supprimerProf(ed, j);
   } }, h('option', { value: '' }, '⋯'), h('option', { value: 'fiche' }, 'Fiche de poste'), h('option', { value: 'up' }, 'Monter'), h('option', { value: 'move' }, 'Changer d\'équipe'), h('option', { value: 'copy' }, 'Ajouter aussi dans une autre équipe'), h('option', { value: 'del' }, 'Supprimer'));
   return sel;
@@ -1852,68 +1862,135 @@ function vuePrincipaux() {
 }
 
 /* ---------- fiches de poste ---------- */
-function vueFiches() {
-  const lignes = lignesRecap(etat, res).filter((l) => l.N > 0);
-  return h('div', null, h('h1', null, 'Fiches de poste des professeurs'), h('p', { class: 'lead' }, 'Pour enregistrer en PDF : « Imprimer », puis choisir « Enregistrer au format PDF » comme imprimante.'),
-    h('div', { class: 'bar' }, h('button', { class: 'btn pri', onclick: () => imprimerFiches(lignes.slice().sort((a, b) => a.nom.localeCompare(b.nom, 'fr')).map((l) => [l.edi, l.pi])) }, '🖨 Toutes les fiches (ordre alphabétique)'),
-      h('button', { class: 'btn', onclick: () => imprimerFiches(lignes.map((l) => [l.edi, l.pi])) }, '🖨 Toutes les fiches (par équipe)'),
-      h('button', { class: 'btn', onclick: () => choisirEquipe('Fiches de quelle équipe ?', -1, (i) => imprimerFiches(lignes.filter((l) => l.edi === i).map((l) => [l.edi, l.pi]))) }, '🖨 Une équipe…')),
-    h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Professeur'), h('th', null, 'Équipe'), h('th', { class: 'n' }, 'Total'), h('th', null, '')),
-      lignes.map((l) => h('tr', null, h('td', null, l.nom), h('td', { class: 'muted' }, l.ed), h('td', { class: 'n' }, fmt(l.N)),
-        h('td', null, h('button', { class: 'btn sm', onclick: () => imprimerFiches([[l.edi, l.pi]]) }, 'Fiche'), ' ', h('button', { class: 'btn sm', onclick: () => apercuFiche(l.edi, l.pi) }, 'Aperçu')))))));
+/* Une personne = une fiche, même si elle a plusieurs lignes (équipes, collège et lycées) */
+const personneDe = (edi, pi) => res.personnes.find((o) => o.lignes.some((l) => l.edi === edi && l.pi === pi));
+/* Nom sans les mentions internes : « DUPONT Camille MSE L0202 » → « DUPONT Camille » */
+function nomFiche(nom) {
+  if (!clePersonne(nom)) return nom;
+  return String(nom).normalize('NFC').trim().replace(/^bmp\s+/i, '').replace(/\s*(\(|\b(mse|msl|tpa|tpd|agr[eé]g\w*|coll[eè]ge|lyc[eé]es?|legt|lp|[a-z]\d{4})\b|\d).*$/i, '').replace(/\s+/g, ' ').trim() || nom;
 }
-function fiche(edi, pi) {
-  const m = etat.meta, ed = etat.equipes[edi], p = ed.profs[pi], c = res.eds[edi].profs[pi];
-  const serv = servicesProf(etat, res, edi, p.nom);
-  const pp = etat.principaux.find((x) => cle(x.prof) === cle(p.nom) && x.prof);
-  const isv = DOTS.map((L) => p.is[L]).find((x) => x);
-  const isTxt = { 'EPS 6h+ cyc. Term.': [m.taux.is_eps, '6 h ou plus d\'EPS en cycle terminal'], 'LP 6h+ cyc. Term.': [m.taux.is_lp, '6 h ou plus en cycle terminal de LP ou CAP'], 'Eff > 35 él. 6h+': [m.taux.is_35, '6 h ou plus devant un effectif supérieur à 35 élèves'] }[isv];
+const sansAccent = (x) => cle(x).normalize('NFD').replace(/[̀-ͯ]/g, '');
+let ficheSel = '', ficheQ = '', ficheEd = '', ficheDot = '';
+const ficheCoches = new Set();
+function vueFiches() {
+  const tous = res.personnes.filter((o) => o.N > 0).map((o) => ({ o, nom: nomFiche(o.nom) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }));
+  if (!tous.length) return h('div', null, h('h1', null, 'Fiches de poste'), h('p', null, 'Aucun professeur n\'a d\'heures pour le moment.'));
+  const impr = (l) => imprimerFiches(l.map((x) => x.o));
+  const cibles = () => { const q = sansAccent(ficheQ).split(/\s+/).filter(Boolean); return tous.filter(({ o }) => (!ficheDot || o.dots[ficheDot] > 0) && (!ficheEd || o.lignes.some((l) => etat.equipes[l.edi].nom === ficheEd))
+    && q.every((m) => sansAccent(o.lignes.map((l) => etat.equipes[l.edi].profs[l.pi].nom + ' ' + etat.equipes[l.edi].nom).join(' ')).includes(m))); };
+  const liste = h('div', { class: 'fliste' }), vueF = h('div', { class: 'card fapercu' }), nb = h('span', { class: 'muted small' });
+  const bSel = h('button', { class: 'btn', onclick: () => impr(tous.filter((x) => ficheCoches.has(x.o.cle))) });
+  const bListe = h('button', { class: 'btn', onclick: () => impr(cibles()) });
+  const majBoutons = () => { const n = tous.filter((x) => ficheCoches.has(x.o.cle)).length; bSel.textContent = '🖨 Imprimer les cochés (' + n + ')'; bSel.disabled = !n; const c = cibles().length; bListe.textContent = c === tous.length ? '🖨 Toutes les fiches (' + c + ')' : '🖨 Imprimer la liste affichée (' + c + ')'; bListe.disabled = !c; };
+  const montrer = (x) => {
+    ficheSel = x ? x.o.cle : ''; vueF.innerHTML = '';
+    liste.querySelectorAll('.fitem').forEach((e) => e.classList.toggle('on', e.dataset.cle === ficheSel));
+    if (!x) { vueF.append(h('p', { class: 'muted' }, 'Aucun professeur ne correspond à la recherche.')); return; }
+    vueF.append(h('div', { class: 'row', style: 'margin-bottom:12px' }, h('h3', { style: 'margin:0' }, x.nom), h('span', { style: 'flex:1' }),
+      x.o.lignes.some((l) => etat.equipes[l.edi].profs[l.pi].lien) ? h('button', { class: 'btn sm', disabled: lecture(), onclick: () => change(() => x.o.lignes.forEach((l) => { delete etat.equipes[l.edi].profs[l.pi].lien; })) }, 'Délier') : null,
+      h('button', { class: 'btn sm', disabled: lecture(), title: 'Le nom est écrit différemment ailleurs : réunir les deux sur une seule fiche', onclick: () => relierPersonne(x.o, tous) }, 'Relier à un autre nom…'), h('button', { class: 'btn pri', onclick: () => impr([x]) }, '🖨 Imprimer / PDF')), h('div', { class: 'fzoom' }, fichePersonne(x.o)));
+  };
+  const remplir = () => {
+    const l = cibles(); liste.innerHTML = ''; nb.textContent = l.length + ' professeur(s)';
+    l.forEach((x) => liste.append(h('div', { class: 'fitem', 'data-cle': x.o.cle },
+      h('input', { type: 'checkbox', title: 'Cocher pour imprimer plusieurs fiches', checked: ficheCoches.has(x.o.cle) ? 'checked' : null, onchange: (e) => { if (e.target.checked) ficheCoches.add(x.o.cle); else ficheCoches.delete(x.o.cle); majBoutons(); } }),
+      h('button', { onclick: () => montrer(x) }, h('b', null, x.nom), h('span', { class: 'small muted' }, [...new Set(x.o.lignes.map((k) => etat.equipes[k.edi].nom))].join(' + ') + ' · ' + fmt(x.o.N) + ' h')))));
+    montrer(l.find((x) => x.o.cle === ficheSel) || l[0]); majBoutons();
+  };
+  const choix = (val, opts, f) => h('select', { style: 'width:100%', onchange: (e) => { f(e.target.value); remplir(); } }, opts.map(([v, t]) => h('option', { value: v, selected: v === val ? 'selected' : null }, t)));
+  if (!etat.equipes.some((e) => e.nom === ficheEd)) ficheEd = '';
+  if (!dotInfo(ficheDot)) ficheDot = '';
+  const rech = h('input', { type: 'search', placeholder: 'Rechercher un professeur…', style: 'width:100%;font-size:15px', oninput: (e) => { ficheQ = e.target.value; remplir(); } }); rech.value = ficheQ;
+  const page = h('div', null, h('h1', null, 'Fiches de poste'), h('p', { class: 'lead' }, 'Une seule fiche par professeur, avec tous ses services. Choisissez un nom pour voir sa fiche ; pour un PDF, « Imprimer » puis « Enregistrer au format PDF ».'),
+    h('div', { class: 'bar' }, bSel, bListe),
+    h('div', { class: 'fchoix' }, h('div', { class: 'card' }, rech,
+      h('div', { style: 'display:grid;gap:8px;margin:8px 0' }, etat.dotations.length > 1 ? choix(ficheDot, [['', 'Tous les établissements']].concat(etat.dotations.map((d) => [d.id, d.nom])), (v) => { ficheDot = v; }) : null,
+        choix(ficheEd, [['', 'Toutes les équipes']].concat(etat.equipes.map((e) => [e.nom, e.nom])), (v) => { ficheEd = v; })), nb, liste), vueF));
+  remplir();
+  return page;
+}
+function relierPersonne(o, tous) {
+  const sel = h('select', { style: 'width:100%' }, h('option', { value: '' }, '— choisir —'), tous.filter((x) => x.o !== o).map((x) => h('option', { value: x.o.cle }, x.o.nom + ' – ' + [...new Set(x.o.lignes.map((l) => etat.equipes[l.edi].nom))].join(' + ') + ' (' + fmt(x.o.N) + ' h)')));
+  const deb = (n) => sansAccent(nomFiche(n)).replace(/^bmp\s+/, '').replace(/[\s-]+/g, ' ');
+  const commun = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
+  const moi = deb(o.nom), proche = tous.filter((x) => x.o !== o).map((x) => ({ o: x.o, n: commun(moi, deb(x.o.nom)) })).filter((x) => x.n >= 5).sort((a, b) => b.n - a.n)[0]; if (proche) sel.value = proche.o.cle;
+  modal('Même personne que ' + o.nom, [h('p', null, 'Choisissez l\'autre ligne de ce professeur. Les deux services seront additionnés, sur une seule fiche de poste.'), sel], [['Annuler'], ['Relier', () => {
+    const b = res.personnes.find((x) => x.cle === sel.value); if (!b) return false;
+    const id = 'lien ' + uid();
+    change(() => { o.lignes.concat(b.lignes).forEach((l) => { etat.equipes[l.edi].profs[l.pi].lien = id; }); ficheSel = id; ficheQ = ''; });
+  }, 'pri']]);
+}
+function fichePersonne(o) {
+  const m = etat.meta, vus = new Set();
+  const L0 = o.lignes.map((l) => ({ edi: l.edi, ed: etat.equipes[l.edi], p: etat.equipes[l.edi].profs[l.pi], c: res.eds[l.edi].profs[l.pi] }));
+  const S = (f) => L0.reduce((a, x) => a + f(x), 0);
+  const c = { imp: S((x) => x.c.imp), hse: S((x) => x.c.hse), hspe: S((x) => x.c.hspe), Jtot: S((x) => x.c.Jtot), K: S((x) => x.c.K), allg: S((x) => x.c.allg), M: o.M, N: o.N };
+  const ordreN = (n) => etat.niveaux.findIndex((x) => cle(x.nom) === cle(n));
+  const serv = L0.flatMap((x) => { const k = x.edi + '|' + cle(x.p.nom); if (vus.has(k)) return []; vus.add(k); return servicesProf(etat, res, x.edi, x.p.nom); })
+    .map((x) => Object.assign(x, { dot: dotDuNiveau(etat, x.niveau), sec: secDuNiveau(etat, x.niveau) }));
+  const iDot = (L) => etat.dotations.findIndex((d) => d.id === L);
+  serv.sort((a, b) => iDot(a.dot) - iDot(b.dot) || ordreN(a.niveau) - ordreN(b.niveau));
+  const noms = new Set(L0.map((x) => cle(x.p.nom)));
+  const pps = etat.principaux.filter((x) => x.prof && noms.has(cle(x.prof)));
+  const IST = { 'EPS 6h+ cyc. Term.': [m.taux.is_eps, '6 h ou plus d\'EPS en cycle terminal'], 'LP 6h+ cyc. Term.': [m.taux.is_lp, '6 h ou plus en cycle terminal de LP ou CAP'], 'Eff > 35 él. 6h+': [m.taux.is_35, '6 h ou plus devant un effectif supérieur à 35 élèves'] };
+  const isl = [...new Set(L0.flatMap((x) => DOTS.map((L) => x.p.is[L])))].map((x) => IST[x]).filter(Boolean);
   const grp = (s) => s.g1 + s.g2 ? (s.g1 && s.g2 ? fmt(s.g1) + ' + ' + fmt(s.g2) : fmt(s.g1 + s.g2)) : '';
   const tot = serv.reduce((a, s) => a + s.hce + s.g1 + s.g2, 0);
   const multi = etat.dotations.length > 1;
-  const dotsProf = [...new Set(serv.map((x) => dotDuNiveau(etat, x.niveau)).concat(DOTS.filter((L) => isX(p.parts[L]) || num(p.parts[L]) > 0)).filter(Boolean))];
+  const dotsProf = etat.dotations.map((d) => d.id).filter((L) => serv.some((x) => x.dot === L) || L0.some((x) => x.c.AB[L] > 0 || isX(x.p.parts[L]) || num(x.p.parts[L]) > 0));
   const dotEntete = multi && dotsProf.length === 1 ? dotsProf[0] : null;
-  const colEtab = multi && dotsProf.length > 1;
-  const secsProf = [...new Set(serv.map((x) => secDuNiveau(etat, x.niveau)))];
-  const secEntete = dotsProf.length === 1 && secsProf.length === 1 ? secInfo(dotsProf[0], secsProf[0]) : null;
-  const nomEtabDot = (L) => { const d = dotInfo(L); return d ? (d.etabNom || d.nom) : ''; };
-  const tp = p.tp === 'TPD' ? 'Temps partiel de droit' : p.tp === 'TPA' ? 'Temps partiel sur autorisation' : 'Temps complet';
+  const secsProf = [...new Set(serv.map((x) => x.dot + '|' + x.sec))];
+  const secEntete = dotsProf.length === 1 && secsProf.length === 1 ? secInfo(dotsProf[0], serv[0].sec) : null;
+  const colEtab = dotsProf.length > 1 || secsProf.length > 1;
+  const nomDot = (L) => { const d = dotInfo(L); return d ? (d.etabNom || d.nom) : ''; };
+  const nomEtab = (x) => { const sc = secInfo(x.dot, x.sec); return sc ? (dotsProf.length > 1 ? dotInfo(x.dot).nom + ' · ' : '') + sc.nom : nomDot(x.dot); };
+  const tps = L0.map((x) => x.p.tp).find(Boolean);
+  const tp = tps === 'TPD' ? 'Temps partiel de droit' : tps === 'TPA' ? 'Temps partiel sur autorisation' : 'Temps complet';
+  const messages = [...new Set(L0.map((x) => x.p.message).filter(Boolean))];
+  const repart = dotsProf.map((L) => { const parSec = {}; serv.filter((x) => x.dot === L && x.sec).forEach((x) => { parSec[x.sec] = (parSec[x.sec] || 0) + x.hce + x.g1 + x.g2; });
+    return { L, J: S((x) => x.c.J[L]), K: L === 'A' ? c.K : 0, E: S((x) => num(x.p.allg[L])), N: S((x) => x.c.AB[L]), det: Object.keys(parSec).map((k) => secInfo(L, k).nom + ' ' + fmt(parSec[k]) + ' h').join(' · ') }; });
   const boite = (lib, val, fort) => h('div', { class: 'fb' + (fort ? ' fort' : '') }, h('div', { class: 'fl' }, lib), h('div', { class: 'fv' }, val));
   const indem = [];
   if (c.imp > 0) indem.push(['Indemnité pour mission particulière (IMP)', fmt(c.imp) + ' unité(s)' + (num(m.taux.imp) ? ' · ' + fmt(c.imp * num(m.taux.imp)) + ' €' : '')]);
-  if (isTxt) indem.push(['Indemnité de sujétion', isTxt[1] + (num(isTxt[0]) ? ' · ' + fmt(num(isTxt[0])) + ' €' : '')]);
+  isl.forEach((isTxt) => indem.push(['Indemnité de sujétion', isTxt[1] + (num(isTxt[0]) ? ' · ' + fmt(num(isTxt[0])) + ' €' : '')]));
   if (c.hse) indem.push(['Heures supplémentaires effectives (HSE)', fmt(c.hse) + ' h']);
   if (c.hspe) indem.push(['Heures spécifiques', fmt(c.hspe) + ' h']);
-  if (pp) indem.push(['Professeur principal', pp.division + ' (' + pp.niveau + ')']);
+  pps.forEach((pp) => indem.push(['Professeur principal', pp.division + ' (' + pp.niveau + ')']));
   return h('div', { class: 'fiche' },
     entetePDF('État de poste', 'Fiche de service individuelle', dotEntete, secEntete),
     h('div', { class: 'fid' },
-      h('div', null, h('div', { class: 'fl' }, 'Professeur'), h('div', { class: 'fnom' }, p.nom)),
-      h('div', null, h('div', { class: 'fl' }, 'Discipline'), h('div', null, ed.nom)),
-      h('div', null, h('div', { class: 'fl' }, 'Obligation de service'), h('div', null, fmt(c.ors) + ' h · ' + tp))),
+      h('div', null, h('div', { class: 'fl' }, 'Professeur'), h('div', { class: 'fnom' }, nomFiche(o.nom))),
+      h('div', null, h('div', { class: 'fl' }, 'Discipline'), [...new Set(L0.map((x) => x.ed.nom))].map((x) => h('div', null, x))),
+      h('div', null, h('div', { class: 'fl' }, 'Obligation de service'), h('div', null, fmt(o.ors) + ' h · ' + tp))),
     m.message.general && m.message.texte ? h('div', { class: 'msg' }, m.message.texte) : null,
     h('div', { class: 'fsec' }, 'Services d\'enseignement'),
     h('table', { class: 'ftab' },
       h('tr', null, colEtab ? h('th', null, 'Établissement') : null, h('th', null, 'Niveau'), h('th', null, 'Classe / groupe'), h('th', null, 'Matière'), h('th', { class: 'n' }, 'Classe entière'), h('th', { class: 'n' }, 'Groupes'), h('th', { class: 'n' }, 'Total')),
-      serv.length ? serv.map((s) => h('tr', null, colEtab ? h('td', null, nomEtabDot(dotDuNiveau(etat, s.niveau))) : null, h('td', null, s.niveau), h('td', null, s.division), h('td', null, h('b', null, s.code), s.libelle && s.libelle !== '—' ? ' – ' + s.libelle : ''),
+      serv.length ? serv.map((s) => h('tr', null, colEtab ? h('td', null, nomEtab(s)) : null, h('td', null, s.niveau), h('td', null, s.division), h('td', null, h('b', null, s.code), s.libelle && s.libelle !== '—' ? ' – ' + s.libelle : ''),
         h('td', { class: 'n' }, s.hce ? fmt(s.hce) : ''), h('td', { class: 'n' }, grp(s)), h('td', { class: 'n' }, fmt(s.hce + s.g1 + s.g2))))
         : h('tr', null, h('td', { colspan: colEtab ? 7 : 6, style: 'text-align:center;color:#667' }, 'Aucune heure d\'enseignement attribuée')),
       h('tr', { class: 'ftot' }, h('td', { colspan: colEtab ? 6 : 5 }, 'Total des heures devant élèves'), h('td', { class: 'n' }, fmt(tot)))),
+    colEtab ? [h('div', { class: 'fsec' }, 'Répartition par établissement'), h('table', { class: 'ftab' },
+      h('tr', null, h('th', null, 'Établissement'), ['Heures élèves', 'Pondérations', 'Allègements', 'Total'].map((x) => h('th', { class: 'n' }, x))),
+      repart.map((x) => h('tr', null, h('td', null, h('b', null, nomDot(x.L)), dotInfo(x.L).rne ? ' · RNE ' + dotInfo(x.L).rne : '', x.det ? h('div', { style: 'color:#667;font-size:8.5pt' }, x.det) : null), [x.J, x.K, x.E, x.N].map((v) => h('td', { class: 'n' }, v ? fmt(v) : '')))))] : null,
     h('div', { class: 'fsec' }, 'Récapitulatif du service'),
     h('div', { class: 'fgrid' },
       boite('Heures devant élèves', fmt(c.Jtot) + ' h'), boite('Pondérations', fmt(c.K) + ' h'), boite('Allègements, heures diverses', fmt(c.allg) + ' h'),
       boite('Heures sup. annuelles (HSA)', fmt(c.M) + ' h'), boite('Total des heures rémunérées', fmt(c.N) + ' h', true)),
     indem.length ? [h('div', { class: 'fsec' }, 'Indemnités et missions'), h('table', { class: 'ftab kv' }, indem.map(([l, v]) => h('tr', null, h('td', null, l), h('td', null, v))))] : null,
-    m.message.individuel && p.message ? [h('div', { class: 'fsec' }, 'Message personnel'), h('div', { class: 'msg' }, p.message)] : null,
+    m.message.individuel && messages.length ? [h('div', { class: 'fsec' }, 'Message personnel'), h('div', { class: 'msg' }, messages.join('\n'))] : null,
     h('div', { class: 'fsign' },
       h('div', null, h('div', { class: 'fl' }, 'Vu et pris connaissance, le professeur'), h('div', { class: 'small' }, 'Date et signature :')),
       m.message.signature ? h('div', null, h('div', { class: 'fl' }, 'Le chef d\'établissement'), h('div', { class: 'fnom', style: 'font-size:11pt' }, m.chef || '')) : h('div')));
 }
 function imprimerFiches(liste) {
   if (!liste.length) { toast('Aucune fiche à imprimer.'); return; }
-  lancerImpression(h('div', null, liste.map(([i, j]) => fiche(i, j))));
+  // une fiche = une page : les services très longs sont légèrement réduits
+  const mesure = h('div', { style: 'position:absolute;left:-9999px;top:0;width:186mm' }); document.body.append(mesure);
+  const fiches = liste.map((o) => { const f = fichePersonne(o); mesure.append(f); const ht = f.offsetHeight, max = 980; if (ht > max) f.style.zoom = Math.max(0.68, max / ht).toFixed(3); f.remove(); return f; });
+  mesure.remove();
+  lancerImpression(h('div', null, fiches));
 }
-function apercuFiche(i, j) { modal('Aperçu', [h('div', { class: 'apercu' }, fiche(i, j))], [['Fermer'], ['Imprimer', () => imprimerFiches([[i, j]]), 'pri']]); }
 
 /* ---------- simulation ---------- */
 function vueSimulation() {
@@ -2033,7 +2110,7 @@ function nouvelleAnnee() {
 }
 /* ---------- comparaison et fusion ---------- */
 const TP_LIB = { '': 'aucun', TPD: 'de droit', TPA: 'sur autorisation' };
-const CHAMPS_PROF = [['ors', 'ORS', 'h'], ['tp', 'Temps partiel'], ['contrat', 'Discipline de contrat'], ['parts', 'Part de l\'ORS dans l\'établissement', 'h'], ['allg', 'Allègement de service', 'h'],
+const CHAMPS_PROF = [['ors', 'ORS', 'h'], ['tp', 'Temps partiel'], ['contrat', 'Discipline de contrat'], ['lien', 'Relié à un autre nom'], ['parts', 'Part de l\'ORS dans l\'établissement', 'h'], ['allg', 'Allègement de service', 'h'],
   ['imp', 'IMP'], ['is', 'Indemnité IS'], ['hse', 'HSE', 'h'], ['hspe', 'Heures spécifiques', 'h'], ['code', 'Code discipline'], ['remarque', 'Remarque'], ['message', 'Message sur la fiche de poste']];
 let ouvertsComp = null; // rubriques dépliées
 function valTxt(x, unite) {
