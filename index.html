@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Répartition DGH</title>
-<meta name="application-version" content="1ff06113b6">
+<meta name="application-version" content="abe44b023d">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -286,6 +286,60 @@ table.cmp mark{background:#ffe58a;border-radius:3px;padding:0 2px}
 .fitem button{flex:1;text-align:left;background:none;border:0;padding:7px 0;cursor:pointer;display:flex;flex-direction:column;font:inherit;color:inherit}
 .fitem:hover{background:var(--line)}.fitem.on{background:var(--accent-soft);color:var(--accent)}
 .fapercu{overflow:auto}.fzoom{zoom:.86;background:#fff}
+
+/* ===== Thème Saint Joseph – La Salle (couleurs du logo) ===== */
+:root{--sj-mag:#D7136F;--sj-jau:#F2B416;--sj-ver:#94C11F;--sj-ble:#0065A6;--sj-nuit:#0a2540;
+  --accent:#0065A6;--accent-soft:#e3f0fa;--bg:#f3f6fa;--ink:#16243b;
+  --ruban:linear-gradient(90deg,var(--sj-mag) 0 25%,var(--sj-jau) 25% 50%,var(--sj-ver) 50% 75%,#2C9AE0 75% 100%)}
+#nav{background:linear-gradient(180deg,#0b3a63 0%,var(--sj-nuit) 55%);border-top:5px solid transparent;border-image:var(--ruban) 1;color:#c9d6e6}
+#nav button:hover{background:rgba(255,255,255,.08)}
+#nav button.on{background:#fff;color:var(--sj-ble);font-weight:650;box-shadow:inset 4px 0 0 var(--sj-jau)}
+#nav button.on .num{border-color:var(--sj-ble);color:var(--sj-ble)}
+#nav button.on .num.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+#nav .vcard{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.08)}
+#nav .grp{color:#8fb0d0}
+#nav .navlogo{box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.logo{background:none;width:30px;height:30px}
+main{background:radial-gradient(1200px 300px at 100% -120px,rgba(44,154,224,.10),transparent),var(--bg)}
+h1{position:relative;padding-bottom:8px;margin-bottom:10px}
+h1::after{content:"";position:absolute;left:0;bottom:0;width:72px;height:4px;border-radius:4px;background:var(--ruban)}
+.card{border-color:#e1e7ef}
+.btn.pri{background:var(--sj-ble);border-color:var(--sj-ble)}
+.btn:hover{border-color:var(--sj-ble);color:var(--sj-ble)}
+.chip.on{background:var(--sj-ble);border-color:var(--sj-ble);color:#fff}
+.tabs button.on{border-color:var(--sj-ble);color:var(--sj-ble)}
+/* chiffres clés : un liseré de couleur par carte */
+.grid>.kpi,.grid>.card>.kpi{position:relative}
+.grid.g4>.kpi{background:#fff;border:1px solid #e1e7ef;border-radius:10px;padding:12px 14px 12px 16px;box-shadow:var(--sh)}
+.grid.g4>.kpi::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:0 4px 4px 0;background:var(--sj-ble)}
+.grid.g4>.kpi:nth-child(4n+1)::before{background:var(--sj-mag)} .grid.g4>.kpi:nth-child(4n+2)::before{background:var(--sj-jau)}
+.grid.g4>.kpi:nth-child(4n+3)::before{background:var(--sj-ver)} .grid.g4>.kpi:nth-child(4n+4)::before{background:#2C9AE0}
+.kpi .val{color:var(--sj-nuit)}
+/* écran d'accueil */
+.hero{background:#fff;border:1px solid #e1e7ef;border-radius:16px;padding:22px 24px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;left:0;right:0;top:0;height:6px;background:var(--ruban)}
+.hero h1::after{display:none}
+.herologo{height:84px;max-width:180px;object-fit:contain;flex:none}
+.card.gros{border-top:4px solid var(--sj-ble)}
+.grid.g2>.card.gros:nth-child(2){border-top-color:var(--sj-mag)}
+.card.gros .gi{font-size:30px}
+.installer{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#0b4f86,var(--sj-nuit));color:#fff;border:0}
+.installer .gi{font-size:30px;width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.12);flex:none}
+.installer .btn.pri{background:var(--sj-jau);border-color:var(--sj-jau);color:var(--sj-nuit);font-weight:700}
+.titreetab{background:#fff;border:1px solid #e1e7ef;border-radius:14px;padding:16px 20px;box-shadow:var(--sh);position:relative;overflow:hidden}
+.titreetab::before{content:"";position:absolute;left:0;top:0;bottom:0;width:6px;background:linear-gradient(180deg,var(--sj-mag),var(--sj-jau),var(--sj-ver),#2C9AE0)}
+.titreetab h1::after{display:none}
+.etape.ok .num.ok{box-shadow:0 0 0 3px #e5f5ec}
+.flx{background:#fff6dc;color:#8a5a00}
+/* bandeau de mise à jour */
+#maj{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:60;display:flex;gap:10px;align-items:center;background:var(--sj-nuit);color:#fff;padding:10px 14px;border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.25);border-top:4px solid transparent;border-image:var(--ruban) 1}
+/* documents imprimés */
+.pdf-hd{border-bottom:0;position:relative;padding-bottom:14px}
+.pdf-hd::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--ruban);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pdf-t,.pdf-nom{color:var(--sj-nuit)} .pdf-an{background:var(--sj-ble)}
+.fsec{color:var(--sj-ble)} .fiche .msg{border-left-color:var(--sj-mag);background:#fdf3f8}
+.fb.fort{background:var(--sj-nuit);border-color:var(--sj-nuit)}
+#maj .btn:not(.pri){background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
 </style></head>
 <body><div id="app"><aside id="nav"></aside><main id="main"></main></div>
 <div id="modal"></div><div id="toast"></div><div id="print"></div>
@@ -738,7 +792,7 @@ let vue = 'accueil';
 let edSel = 0, ongletED = 'ventil', dotSel = 'A', secSel = '', recapMode = 'ed', stsTri = 'division', nivSel = 0;
 let autre = null;         // version comparée
 let choixFusion = {};
-const ICONE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"> <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f7cff"/><stop offset="1" stop-color="#1f3f9e"/></linearGradient></defs> <rect width="512" height="512" rx="112" fill="url(#g)"/> <g fill="#fff">  <rect x="120" y="300" width="56" height="100" rx="12" opacity=".75"/>  <rect x="196" y="230" width="56" height="170" rx="12" opacity=".85"/>  <rect x="272" y="170" width="56" height="230" rx="12"/>  <rect x="348" y="120" width="56" height="280" rx="12" opacity=".95"/> </g> <path d="M120 250 L224 180 L300 128 L392 84" stroke="#ffd36b" stroke-width="18" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+const ICONE = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b4f86"/><stop offset="1" stop-color="#0a2540"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="url(#g)"/><rect x="112" y="292" width="58" height="112" rx="14" fill="#D7136F"/><rect x="190" y="224" width="58" height="180" rx="14" fill="#F2B416"/><rect x="268" y="166" width="58" height="238" rx="14" fill="#94C11F"/><rect x="346" y="112" width="58" height="292" rx="14" fill="#2C9AE0"/><rect x="104" y="420" width="304" height="10" rx="5" fill="#fff" opacity=".9"/></svg>');
 const sim = { ors: 18, part: 18, allg: 0, h: [[0,0,0],[0,0,0],[0,0,0],[0,0,0],[0,0,0]], w: [[36,36,36],[36,36,36],[36,36,36],[36,36,36],[36,36,36]], tpd: ['', ''], tpa: ['', ''] };
 
 /* ---------- utilitaires ---------- */
@@ -807,7 +861,7 @@ function normaliser(e) {
 }
 
 /* ---------- état, sauvegarde ---------- */
-function recalc() { res = calculTout(etat); }
+function recalc() { res = calculTout(etat); try { if (etat.meta.logo && localStorage.getItem('dgh-logo') !== etat.meta.logo) localStorage.setItem('dgh-logo', etat.meta.logo); } catch (e) { /* */ } }
 function marquer() {
   modifie = true; etat.version.date = maintenant();
   try { localStorage.setItem('dgh-autosave', JSON.stringify(etat)); } catch (e) { /* quota */ }
@@ -1008,8 +1062,9 @@ function preferences() {
       h('label', { class: 'f' }, 'Taille du texte', taille),
       h('label', { class: 'f' }, 'Présentation des tableaux', densite),
       h('label', { class: 'f' }, 'Proposer les fichiers récents au démarrage', rouvrir)),
-    h('div', { class: 'row', style: 'margin-top:14px' },
-      h('button', { class: 'btn sm', onclick: async () => { await recents.vider(); localStorage.removeItem('dgh-autosave'); toast('Liste des fichiers récents et copie de secours effacées.'); if (!etat) rendre(); } }, 'Effacer les fichiers récents et la copie de secours'))],
+    h('div', { class: 'row', style: 'margin-top:14px' }, h('span', { class: 'muted small' }, 'Version de l\'application : ' + (VERSION_APP || '—')), h('button', { class: 'btn sm', onclick: () => chercherMAJ(true) }, 'Rechercher une mise à jour')),
+    h('div', { class: 'row', style: 'margin-top:8px' },
+      h('button', { class: 'btn sm', onclick: async () => { await recents.vider(); localStorage.removeItem('dgh-autosave'); localStorage.removeItem('dgh-logo'); toast('Liste des fichiers récents et copie de secours effacées.'); if (!etat) rendre(); } }, 'Effacer les fichiers récents et la copie de secours'))],
     [['Annuler'], ['Enregistrer', () => {
       localStorage.setItem('dgh-auteur', nom.value.trim());
       localStorage.setItem('dgh-prefs', JSON.stringify({ taille: taille.value, densite: densite.value, rouvrir: rouvrir.value === '1' }));
@@ -1077,6 +1132,17 @@ function rendre(garder = false) {
 }
 
 /* ---------- écran de démarrage ---------- */
+const logoLocal = () => { try { return localStorage.getItem('dgh-logo') || ''; } catch (e) { return ''; } };
+/* Installation : Chrome / Edge proposent un bouton ; Safari passe par « Ajouter au Dock » */
+function aideInstallation() {
+  if (estInstallee() || !/^https?:$/.test(location.protocol) || !document.querySelector('link[rel=manifest]')) return null;
+  const ua = navigator.userAgent, safari = /Safari/.test(ua) && !/Chrome|Chromium|Edg|OPR|Firefox/.test(ua), firefox = /Firefox/.test(ua);
+  return h('div', { class: 'card installer' }, h('div', { class: 'gi' }, '⤓'), h('div', { style: 'flex:1' },
+    h('b', null, 'Installer l\'application sur cet ordinateur'),
+    h('div', { class: 'small' }, 'Elle aura son icône et sa fenêtre, fonctionnera sans connexion et se mettra à jour toute seule dès qu\'internet est disponible.'),
+    installer ? null : h('div', { class: 'small', style: 'margin-top:6px' }, safari ? ['Dans Safari : menu ', h('b', null, 'Fichier › Ajouter au Dock…'), '.'] : firefox ? 'Firefox ne sait pas installer d\'application : ouvrez cette page avec Chrome, Edge ou Safari.' : ['Cliquez sur l\'icône ', h('b', null, '⤓'), ' à droite de la barre d\'adresse, ou menu ', h('b', null, '⋮ › Installer Répartition DGH'), '.'])),
+    installer ? h('button', { class: 'btn pri', onclick: lancerInstallation }, 'Installer') : null);
+}
 function vueDemarrage() {
   const sauve = localStorage.getItem('dgh-autosave');
   let infoSauve = null;
@@ -1093,10 +1159,9 @@ function vueDemarrage() {
       h('span', { class: 'muted small' }, (x.annee || '') + (x.auteur ? ' · ' + x.auteur : '') + ' · ' + dateFr(x.date)))));
   });
   return h('div', { class: 'demarrage' },
-    h('div', { class: 'hero' }, h('img', { class: 'logo big', src: ICONE, alt: '' }), h('div', null, h('h1', null, 'Répartition de la DGH'),
+    h('div', { class: 'hero' }, logoLocal() ? h('img', { class: 'herologo', src: logoLocal(), alt: '' }) : h('img', { class: 'logo big', src: ICONE, alt: '' }), h('div', null, h('h1', null, 'Répartition de la DGH'),
       h('p', { class: 'lead', style: 'margin:0' }, 'Ventilation des moyens, équipes disciplinaires, TRM et fiches de poste. Tout reste sur votre ordinateur : aucune donnée n\'est envoyée sur internet.'))),
-    installer && !estInstallee() ? h('div', { class: 'info row' }, h('span', { style: 'flex:1' }, h('b', null, 'Installer l\'application : '), 'elle aura son icône dans le Dock ou le menu Démarrer, sa propre fenêtre, et fonctionnera sans connexion.'),
-      h('button', { class: 'btn pri', onclick: lancerInstallation }, '⤓ Installer')) : null,
+    aideInstallation(),
     h('div', { class: 'grid g2' },
       h('button', { class: 'card gros', onclick: ouvrir }, h('div', { class: 'gi' }, '📂'), h('div', null, h('b', null, 'Ouvrir une version'), h('div', { class: 'muted small' }, 'La version officielle de la direction, votre brouillon ou celui d\'un collègue (fichier .dgh.json).'))),
       h('button', { class: 'card gros', onclick: () => { charger(etatVide()); vue = 'param'; rendre(); } }, h('div', { class: 'gi' }, '✨'), h('div', null, h('b', null, 'Nouvelle répartition vide'), h('div', { class: 'muted small' }, 'Tout saisir à partir de zéro, étape par étape.')))),
@@ -2355,10 +2420,24 @@ window.addEventListener('beforeunload', (e) => { if (modifie) { e.preventDefault
 document.addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); enregistrer(); } });
 appliquerPrefs();
 rendre();
+/* Hors ligne et mises à jour : l'application est gardée sur l'ordinateur ; à chaque lancement avec internet
+   (puis toutes les heures), elle vérifie s'il existe une nouvelle version et l'installe. */
+let swReg = null;
+const VERSION_APP = (document.querySelector('meta[name=application-version]') || {}).content || '';
+function bandeauMAJ() {
+  if ($('#maj')) return;
+  document.body.append(h('div', { id: 'maj' }, h('span', null, '✨ Une nouvelle version de l\'application est installée.'),
+    h('button', { class: 'btn sm pri', onclick: async () => { if (modifie && !(await confirmer('Des modifications ne sont pas enregistrées. Recharger quand même ?', 'Recharger sans enregistrer'))) return; modifie = false; location.reload(); } }, 'Utiliser la nouvelle version'),
+    h('button', { class: 'btn sm', onclick: () => $('#maj').remove() }, 'Plus tard')));
+}
+async function chercherMAJ(manuel) {
+  if (!swReg) { if (manuel) toast('Mises à jour automatiques indisponibles ici (fichier ouvert hors de l\'application installée).'); return; }
+  try { await swReg.update(); if (manuel && !swReg.installing && !swReg.waiting) toast('L\'application est à jour.'); } catch (e) { if (manuel) toast('Pas de connexion : nouvelle tentative au prochain lancement.'); }
+}
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && document.querySelector('link[rel=manifest]')) {
-  navigator.serviceWorker.register('sw.js').then((r) => {
-    r.addEventListener('updatefound', () => { const w = r.installing; w && w.addEventListener('statechange', () => { if (w.state === 'installed' && navigator.serviceWorker.controller) toast('Une mise à jour de l\'application est prête : elle sera utilisée au prochain lancement.'); }); });
-  }).catch(() => { /* hors ligne ou non hébergé */ });
+  const avaitControleur = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (avaitControleur) bandeauMAJ(); });
+  navigator.serviceWorker.register('sw.js').then((r) => { swReg = r; setInterval(() => chercherMAJ(false), 3600 * 1000); }).catch(() => { /* hors ligne */ });
 }
 </script>
 </body></html>
