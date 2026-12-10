@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Répartition DGH</title>
-<meta name="application-version" content="abe44b023d">
+<meta name="application-version" content="795f6c42d6">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -871,18 +871,24 @@ function change(fn, rerender = true) {
   if (lecture()) { toast('Version officielle : créez un brouillon pour modifier.'); return; }
   fn(); recalc(); marquer(); if (rerender) rendre(true);
 }
+/* Règle de nommage de la direction :
+   officielle → 2026_12_10_DGH OFFICIELLE_2026_2027 ; autres → 2026_12_10_DGH_VERSION_NOM DE LA PERSONNE_2026_2027 */
 function nomFichier() {
-  const v = etat.version;
-  const base = `DGH ${(etat.meta.annee || '').replace('/', '-')} - ${v.statut === 'officielle' ? 'OFFICIELLE' : (v.auteur || 'brouillon')} - ${v.nom}`;
+  const v = etat.version, j = new Date(), z = (n) => String(n).padStart(2, '0');
+  const date = j.getFullYear() + '_' + z(j.getMonth() + 1) + '_' + z(j.getDate());
+  const an = (String(etat.meta.annee || '').match(/\d{4}/g) || []).join('_');
+  const qui = String(v.auteur || auteur() || 'SANS NOM').replace(/[\\/:*?"<>|_]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const base = date + (v.statut === 'officielle' ? '_DGH OFFICIELLE' : '_DGH_VERSION_' + qui) + (an ? '_' + an : '');
   return base.replace(/[\\/:*?"<>|]/g, '-').slice(0, 120) + '.dgh.json';
 }
 async function enregistrer(sous = false) {
   if (!etat) return;
-  if (!etat.version.auteur) { const a = await demanderAuteur(); if (!a) return; etat.version.auteur = a; }
+  if (!etat.version.auteur && etat.version.statut !== 'officielle') { const a = await demanderAuteur(); if (!a) return; etat.version.auteur = a; }
   const txt = JSON.stringify(etat, null, 1);
   if (window.showSaveFilePicker) {
     try {
-      if (!fichierHandle || sous) fichierHandle = await showSaveFilePicker({ suggestedName: nomFichier(), types: [{ description: 'Version DGH', accept: { 'application/json': ['.json'] } }] });
+      // nouveau jour, version devenue officielle… : le nom change, on propose donc un nouveau fichier
+      if (!fichierHandle || sous || fichierHandle.name !== nomFichier()) fichierHandle = await showSaveFilePicker({ suggestedName: nomFichier(), types: [{ description: 'Version DGH', accept: { 'application/json': ['.json'] } }] });
       const w = await fichierHandle.createWritable(); await w.write(txt); await w.close();
       modifie = false; majNav(); recents.ajouter(fichierHandle, infoRecent()); toast('Enregistré : ' + fichierHandle.name); return;
     } catch (e) { if (e.name === 'AbortError') return; }
