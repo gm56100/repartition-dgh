@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tempo</title>
-<meta name="application-version" content="6b12494b22">
+<meta name="application-version" content="5d84330676">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -133,7 +133,7 @@ table{border-collapse:collapse;width:100%}
 .ftab .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .ftab tr.ftot td{background:#eef1f7!important;font-weight:800;border-top:2px solid #1f2a44}
 .ftab.kv td:first-child{width:50%;color:#4a5468}
-.fgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.fgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
 .fb{border:1px solid #dfe3eb;border-radius:8px;padding:8px 10px}
 .fb .fv{font-size:13pt;font-weight:800;font-variant-numeric:tabular-nums}
 .fb.fort{background:#1f2a44;border-color:#1f2a44;color:#fff}.fb.fort .fl{color:#c9d2e6}
@@ -346,9 +346,16 @@ h1::after{content:"";position:absolute;left:0;bottom:0;width:72px;height:4px;bor
 .tbl table th.fixe{z-index:3;background:#f7f8fa}
 .tbl table tr.tot td.fixe{background:#fafbfc}
 td.mvt{text-align:center!important}
-.tbl td.mvt input{width:18px;height:18px;padding:0;accent-color:var(--accent);cursor:pointer}
+.tbl td.mvt input[type=checkbox]{width:18px;height:18px;padding:0;accent-color:var(--accent);cursor:pointer}
 #nav .vcard .quand{color:#fff;margin-top:3px}
 #nav .vcard .muted{color:#b9c4da}
+/* comparaison : un choix par changement */
+.cmpcarte.partiel{border-left-color:var(--sj-jau)}
+.choix.petit{display:inline-flex}.choix.petit button{padding:4px 9px;font-size:12px;white-space:nowrap}
+table.cmp td.av,table.cmp td.ap{width:27%}
+table.cmp td.lchoix{width:1%;white-space:nowrap}
+table.cmp tr.lpris td{background:#e6f6ec}
+.suggest{margin:12px 0}.suggest summary{cursor:pointer;font-weight:600;margin-bottom:8px}
 </style></head>
 <body><div id="app"><aside id="nav"></aside><main id="main"></main></div>
 <div id="modal"></div><div id="toast"></div><div id="print"></div>
@@ -647,6 +654,10 @@ function calculPersonnes(etat, eds) {
     const o = map.get(k), ce = codeEquipe(ed.nom);
     if (!clePersonne(o.nom) && clePersonne(p.nom)) o.nom = p.nom;
     o.lignes.push({ edi: i, pi: j, J: c.Jtot, saisi: String(p.contrat || '').trim().toUpperCase(), code: DOTS.map((L) => (p.code || {})[L]).find(Boolean) || ce });
+    // service complété dans un établissement hors ensemble scolaire : hors de notre DGH, jamais compté dans les totaux
+    if (p.autreEtab) { o.ailleurs = o.ailleurs || { h: 0, nom: '' }; o.ailleurs.h = Math.max(o.ailleurs.h, num(p.orsAilleurs)); o.ailleurs.nom = o.ailleurs.nom || p.nomAilleurs || ''; }
+    if (p.tp) o.tp = p.tp;
+    if (c.anyX) o.partX = true;
     if (p.mouvement) o.mouvement = true; // inscrit au mouvement : poste susceptible d'être vacant
     o.N += c.N; o.M += c.M; o.du += c.anyX ? c.ors : c.sumD; o.ors = Math.max(o.ors, c.ors);
     DOTS.forEach((L) => { if (c.AB[L] > 0) o.dots[L] = (o.dots[L] || 0) + c.AB[L]; });
@@ -661,6 +672,13 @@ function calculPersonnes(etat, eds) {
   }));
   const out = [...map.values()];
   out.forEach((o) => {
+    if (o.ailleurs) {
+      const f = (x) => String(r2(x)).replace('.', ','), a = o.ailleurs, ici = o.du, t = ici + a.h, d = r2(t - o.ors);
+      a.verif = !a.h ? { st: 'warn', msg: 'ORS ailleurs à saisir' } : o.partX ? { st: 'warn', msg: 'part ici variable (X) : indiquez le nombre d\'heures dans son équipe' }
+        : Math.abs(d) < 0.01 ? { st: 'ok', msg: 'ORS complet : ' + f(ici) + ' h ici + ' + f(a.h) + ' h ailleurs' }
+        : d > 0 ? { st: 'bad', msg: f(ici) + ' + ' + f(a.h) + ' = ' + f(t) + ' h, soit ' + f(d) + ' h de plus que son ORS' }
+        : o.tp ? { st: 'ok', msg: 'temps partiel : ' + f(t) + ' h sur ' + f(o.ors) } : { st: 'warn', msg: f(ici) + ' + ' + f(a.h) + ' = ' + f(t) + ' h : manque ' + f(-d) + ' h pour son ORS' };
+    }
     const princ = o.lignes.slice().sort((a, b) => b.J - a.J);
     const s = princ.find((l) => l.saisi);
     o.contrat = s ? s.saisi : String((princ.find((l) => l.code) || {}).code || '').toUpperCase(); o.saisi = !!s;
@@ -1872,6 +1890,7 @@ function vueProfsED(ed, r) {
         first ? h('td', Object.assign({ style: 'min-width:74px' }, span), champ(p, 'ors', { type: 'num', fid: 'p' + j + 'ors' })) : null,
         first ? h('td', Object.assign({ style: 'min-width:86px' }, span), champ(p, 'tp', { options: tps, fid: 'p' + j + 'tp' })) : null,
         first ? h('td', Object.assign({ class: 'mvt' }, span), caseMouvement(p, ed, 'p' + j + 'mvt')) : null,
+        first ? h('td', Object.assign({ class: 'mvt', style: 'min-width:84px' }, span), caseAilleurs(p, ed, 'p' + j + 'ail'), p.autreEtab ? h('div', { style: 'margin-top:4px' }, champAilleurs(p, ed, 'orsAilleurs', 'p' + j + 'orsail')) : null) : null,
         multi ? h('td', null, h('span', { class: 'dotb' }, L)) : null,
         h('td', { style: 'min-width:78px' }, f('parts', { type: 'part', title: 'Nombre d\'heures, ou X si la part est variable' })),
         h('td', { style: 'min-width:78px' }, f('allg', { type: 'num' })),
@@ -1893,10 +1912,10 @@ function vueProfsED(ed, r) {
     h('div', { class: 'bar' }, h('button', { class: 'btn pri', disabled: lecture(), onclick: () => ajouterProf(ed) }, '+ Ajouter un professeur'),
       h('span', { class: 'muted small' }, 'Part de l\'ORS : heures prévues dans la dotation, ou X si variable. Vérification : OK, écart d\'heures ou alerte temps partiel.')),
     h('div', { class: 'tbl' }, h('table', null,
-      h('tr', null, h('th', { class: 'fixe' }, 'Nom'), h('th', null, 'Contrat'), h('th', null, 'ORS'), h('th', null, 'Tps partiel'), h('th', { title: 'Inscrit au mouvement : poste susceptible d\'être vacant' }, 'Mouve-', h('br'), 'ment'), multi ? h('th', null, 'Dot.') : null, h('th', null, 'Part ORS'), h('th', null, 'Allèg. + h div.'), h('th', null, 'IMP'), h('th', null, 'IS'), h('th', null, 'HSE'), h('th', null, 'H. spé.'),
+      h('tr', null, h('th', { class: 'fixe' }, 'Nom'), h('th', null, 'Contrat'), h('th', null, 'ORS'), h('th', null, 'Tps partiel'), h('th', { title: 'Inscrit au mouvement : poste susceptible d\'être vacant' }, 'Mouve-', h('br'), 'ment'), h('th', { title: 'Complète son service dans un autre établissement, hors ensemble scolaire. Indiquez son ORS là-bas.' }, 'Autre étab.', h('br'), '(ORS)'), multi ? h('th', null, 'Dot.') : null, h('th', null, 'Part ORS'), h('th', null, 'Allèg. + h div.'), h('th', null, 'IMP'), h('th', null, 'IS'), h('th', null, 'HSE'), h('th', null, 'H. spé.'),
         h('th', { class: 'n' }, 'H. élèves'), h('th', { class: 'n' }, 'Pondér.'), h('th', { class: 'n' }, 'Vérif.'), h('th', { class: 'n' }, 'HSA'), h('th', { class: 'n' }, 'Total'), h('th', null, 'Remarque'), h('th', null, 'Message fiche'), h('th', null, '')),
       lignes,
-      h('tr', { class: 'tot' }, h('td', { class: 'fixe' }, 'Total équipe'), h('td', null), h('td', null), h('td', null), h('td', null), multi ? h('td', null) : null, h('td', { class: 'n' }, fmt(DOTS.reduce((a, L) => a + r.prev[L].D, 0))), h('td', { class: 'n' }, fmt(r.tot.E)), h('td', { class: 'n' }, fmt(r.tot.R)), h('td', null), h('td', { class: 'n' }, fmt(r.tot.T)), h('td', { class: 'n' }, fmt(r.tot.U)),
+      h('tr', { class: 'tot' }, h('td', { class: 'fixe' }, 'Total équipe'), h('td', null), h('td', null), h('td', null), h('td', null), h('td', null), multi ? h('td', null) : null, h('td', { class: 'n' }, fmt(DOTS.reduce((a, L) => a + r.prev[L].D, 0))), h('td', { class: 'n' }, fmt(r.tot.E)), h('td', { class: 'n' }, fmt(r.tot.R)), h('td', null), h('td', { class: 'n' }, fmt(r.tot.T)), h('td', { class: 'n' }, fmt(r.tot.U)),
         h('td', { class: 'n' }, fmt(r.tot.J)), h('td', { class: 'n' }, fmt(r.tot.K)), h('td', { class: 'n' }, r.tot.L), h('td', { class: 'n' }, fmt(r.tot.M)), h('td', { class: 'n' }, fmt(r.tot.N)), h('td', null), h('td', null), h('td', null)))));
 }
 /* Discipline de contrat : saisie une fois, reportée sur toutes les lignes de la même personne */
@@ -1921,6 +1940,7 @@ function reunirLignes(x) {
   DOTS.forEach((L) => { if (x.cb.AB[L] || x.cb.Y[L]) CH_DOT.forEach((f) => { x.pa[f][L] = x.pb[f][L]; }); });
   ['remarque', 'message'].forEach((f) => { if (x.pb[f] && !String(x.pa[f] || '').includes(x.pb[f])) x.pa[f] = [x.pa[f], x.pb[f]].filter(Boolean).join(' / '); });
   if (x.pb.mouvement) x.pa.mouvement = true;
+  if (x.pb.autreEtab && !x.pa.autreEtab) ['autreEtab', 'orsAilleurs', 'nomAilleurs'].forEach((f) => { if (x.pb[f] !== undefined) x.pa[f] = x.pb[f]; });
   x.pa.contrat = x.pa.contrat || x.pb.contrat || '';
   ed.profs.splice(ed.profs.indexOf(x.pb), 1);
   if (cle(anc) !== cle(x.pa.nom)) {
@@ -1935,21 +1955,46 @@ function vuePartages() {
   const ouvrir = (x) => { edSel = x.edi; ongletED = 'profs'; vue = 'equipes'; rendre(); };
   const table = (ls, tete, ligne, vide) => ls.length ? h('div', { class: 'tbl' }, h('table', null, h('tr', null, tete.map(([t, c]) => h('th', { class: c || '' }, t))), ls.map(ligne))) : h('p', { class: 'muted' }, vide);
   const nomTd = (o) => h('td', null, h('b', null, o.nom), o.lignes.map((x) => h('div', { class: 'small' }, h('a', { href: '#', onclick: (e) => { e.preventDefault(); ouvrir(x); } }, etat.equipes[x.edi].nom))));
+  const ailleurs = res.personnes.filter((o) => o.ailleurs).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  const incomplets = res.personnes.filter((o) => !o.ailleurs && !o.vacant && !o.tp && !o.partX && o.du > 0 && o.du < o.ors - 0.009).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  const ligneP = (o) => { const x = o.lignes[0], ed = etat.equipes[x.edi]; return [ed.profs[x.pi], ed]; };
   const partages = l.filter((o) => o.partage), mixtes = l.filter((o) => o.mixte), aReunir = partages.filter(jumelles);
   return h('div', null, h('h1', null, 'Professeurs à cheval'),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'En P et en L : minimum ' + fmt(min) + ' h dans la discipline de contrat'),
       h('p', { class: 'muted small' }, 'Heures au LP = P ; heures au LEGT et au SUP = L ; au collège, d\'après le code discipline. L\'EPS compte toujours dans le contrat.'),
       table(mixtes, [['Professeur'], ['Contrat'], ['Heures en P', 'n'], ['Heures en L', 'n'], ['Vérification']], (o) => { const x = o.lignes[0], p = etat.equipes[x.edi].profs[x.pi];
         return h('tr', null, nomTd(o), h('td', { style: 'width:100px' }, champContrat(p, etat.equipes[x.edi], 'ct-' + o.cle, o.contrat)), n(o.P), n(o.L), h('td', null, h('span', { class: 'pill ' + o.verif.st }, (o.verif.st === 'bad' ? '⚠ ' : '') + o.verif.msg), o.saisi ? null : h('div', { class: 'small muted' }, 'contrat déduit des codes, à confirmer'))); }, 'Aucun professeur n\'a d\'heures hors de son contrat.')),
-    dA.length > 1 ? h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', { style: 'margin:0' }, 'Sur plusieurs établissements : service total'), h('span', { style: 'flex:1' }),
+    dA.length > 1 ? h('div', { class: 'card' }, h('div', { class: 'row' }, h('h3', { style: 'margin:0' }, 'Dans l\'ensemble scolaire : professeurs sur les deux RNE'), h('span', { style: 'flex:1' }),
       aReunir.length ? h('button', { class: 'btn pri sm', disabled: lecture(), onclick: async () => { if (await confirmer('Réunir en une seule ligne ces professeurs, présents deux fois dans leur équipe ?\n\n' + aReunir.map((o) => { const x = jumelles(o); return '• ' + x.pa.nom + '  +  ' + x.pb.nom; }).join('\n'), 'Réunir', false)) change(() => aReunir.map(jumelles).forEach(reunirLignes)); } }, 'Réunir les ' + aReunir.length + ' doublon(s)') : null),
-      h('p', { class: 'muted small' }, 'Les heures s\'additionnent pour faire le service. La DGH, elle, reste séparée : chaque établissement paie les heures faites chez lui.'),
+      h('p', { class: 'muted small' }, dA.map((d) => d.nom + (d.rne ? ' (RNE ' + d.rne + ')' : '')).join(' et ') + '. Les heures s\'additionnent pour faire le service. La DGH, elle, reste séparée : chaque établissement paie les heures faites chez lui.'),
       table(partages, [['Professeur']].concat(dA.map((d) => [d.nom, 'n']), [['Total', 'n'], ['ORS', 'n'], ['HSA', 'n'], ['Service']]), (o) => { const plein = o.N >= o.ors - 0.009, fait = o.N >= o.du - 0.009, tp = o.lignes.some((x) => etat.equipes[x.edi].profs[x.pi].tp);
         return h('tr', null, nomTd(o), dA.map((d) => n(o.dots[d.id])), h('td', { class: 'n' }, h('b', null, fmt(o.N))), n(o.ors), n(o.M),
           h('td', null, h('span', { class: 'pill ' + (plein || fait ? 'ok' : 'warn') }, plein ? 'temps plein' : fait ? 'service prévu ici fait (' + fmt(o.du) + ' h)' : 'manque ' + fmt(o.du - o.N) + ' h sur ' + fmt(o.du)),
-            plein && !tp && o.du < o.ors - 0.009 ? h('div', { class: 'small neg' }, 'parts saisies : ' + fmt(o.du) + ' h sur ' + fmt(o.ors) + ', donc ' + fmt(Math.min(o.M, o.ors - o.du)) + ' HSA de trop') : null, jumelles(o) ? h('div', { class: 'small muted' }, 'deux lignes à réunir') : null)); }, 'Aucun professeur partagé.')) : null);
+            plein && !tp && o.du < o.ors - 0.009 ? h('div', { class: 'small neg' }, 'parts saisies : ' + fmt(o.du) + ' h sur ' + fmt(o.ors) + ', donc ' + fmt(Math.min(o.M, o.ors - o.du)) + ' HSA de trop') : null, jumelles(o) ? h('div', { class: 'small muted' }, 'deux lignes à réunir') : null, o.ailleurs ? h('div', { class: 'small muted' }, '+ ' + fmt(o.ailleurs.h) + ' h dans un autre établissement') : null)); }, 'Aucun professeur partagé.')) : null,
+    h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Avec un autre établissement, hors ensemble scolaire'),
+      h('p', { class: 'muted small' }, 'Cochez le professeur et indiquez l\'ORS qu\'il fait ailleurs. Ces heures ne comptent pas dans notre DGH. Elles apparaissent sur sa fiche de poste.'),
+      table(ailleurs, [['Coché'], ['Professeur'], ['ORS', 'n'], ['Part ici', 'n'], ['ORS ailleurs', 'n'], ['Autre établissement'], ['Vérification']], (o) => { const [p, ed] = ligneP(o);
+        return h('tr', null, h('td', { class: 'mvt' }, caseAilleurs(p, ed, 'ail-' + o.cle)), nomTd(o), n(o.ors), h('td', { class: 'n' }, o.partX ? 'X' : fmt(o.du)), h('td', { style: 'width:90px' }, champAilleurs(p, ed, 'orsAilleurs', 'orsail-' + o.cle)),
+          h('td', { style: 'min-width:190px' }, champAilleurs(p, ed, 'nomAilleurs', 'nomail-' + o.cle)), h('td', null, h('span', { class: 'pill ' + o.ailleurs.verif.st }, o.ailleurs.verif.msg))); }, 'Aucun professeur coché pour le moment.'),
+      incomplets.length ? h('details', { class: 'suggest', open: ailleurs.length ? null : 'open' }, h('summary', null, incomplets.length + ' professeur(s) ont ici une part inférieure à leur ORS, sans temps partiel : cochez ceux qui complètent ailleurs'),
+        table(incomplets, [['Cocher'], ['Professeur'], ['ORS', 'n'], ['Part ici', 'n'], ['Manque', 'n']], (o) => { const [p, ed] = ligneP(o); return h('tr', null, h('td', { class: 'mvt' }, caseAilleurs(p, ed, 'ail-' + o.cle)), nomTd(o), n(o.ors), n(o.du), n(r2(o.ors - o.du))); }, '')) : null,
+      h('p', { class: 'muted small', style: 'margin-bottom:0' }, 'Un professeur qui n\'est pas dans ces listes se coche sur sa ligne, dans Équipes et professeurs › onglet Professeurs, colonne « Autre étab. ».')));
 }
 /* Mouvement : case cochée une fois, valable pour toutes les lignes de la même personne */
+/* Autre établissement (hors ensemble scolaire) : saisi une fois, reporté sur toutes les lignes de la même personne */
+function lignesDe(p, ed) { const moi = personneDe(etat.equipes.indexOf(ed), ed.profs.indexOf(p)); return moi ? moi.lignes.map((l) => etat.equipes[l.edi].profs[l.pi]) : [p]; }
+function caseAilleurs(p, ed, fid) {
+  return h('input', { type: 'checkbox', 'data-fid': fid, 'aria-label': 'Complète son service dans un autre établissement', title: 'Complète son service dans un autre établissement, hors ensemble scolaire', disabled: lecture(), checked: p.autreEtab ? 'checked' : null,
+    onchange: (e) => { const v = e.target.checked; change(() => {
+      const moi = personneDe(etat.equipes.indexOf(ed), ed.profs.indexOf(p)), reste = moi && !moi.partX && !moi.tp ? Math.max(0, r2(moi.ors - moi.du)) : 0; // proposition : ce qui manque pour faire l'ORS
+      lignesDe(p, ed).forEach((q) => { if (v) { q.autreEtab = true; q.orsAilleurs = reste; } else ['autreEtab', 'orsAilleurs', 'nomAilleurs'].forEach((f) => { delete q[f]; }); });
+    }); } });
+}
+function champAilleurs(p, ed, f, fid) {
+  const o = { v: p[f] || (f === 'orsAilleurs' ? 0 : '') }, nb = f === 'orsAilleurs';
+  return champ(o, 'v', { type: nb ? 'num' : 'text', fid, ph: nb ? 'h' : 'Nom de l\'établissement', title: nb ? 'ORS faite dans l\'autre établissement' : 'Apparaît sur la fiche de poste',
+    valider: (v) => { if (nb && !(v >= 0 && v <= 30)) { toast('Nombre d\'heures attendu, entre 0 et 30.'); return false; } }, apres: (v) => lignesDe(p, ed).forEach((q) => { q[f] = v; }) });
+}
 function caseMouvement(p, ed, fid) {
   const moi = personneDe(etat.equipes.indexOf(ed), ed.profs.indexOf(p));
   return h('input', { type: 'checkbox', 'data-fid': fid, 'aria-label': 'Inscrit au mouvement', title: 'Inscrit au mouvement : poste susceptible d\'être vacant', disabled: lecture(), checked: p.mouvement || (moi && moi.mouvement) ? 'checked' : null,
@@ -2327,7 +2372,7 @@ function fichePersonne(o) {
     h('div', { class: 'fid' },
       h('div', null, h('div', { class: 'fl' }, 'Professeur'), h('div', { class: 'fnom' }, nomFiche(o.nom))),
       h('div', null, h('div', { class: 'fl' }, 'Discipline'), [...new Set(L0.map((x) => x.ed.nom))].map((x) => h('div', null, x))),
-      h('div', null, h('div', { class: 'fl' }, 'Obligation de service'), h('div', null, fmt(o.ors) + ' h · ' + tp))),
+      h('div', null, h('div', { class: 'fl' }, 'Obligation de service (ORS)'), h('div', null, h('b', null, fmt(o.ors) + ' h'), ' · ' + tp), o.ailleurs ? h('div', { style: 'font-size:9pt' }, 'dont ' + (o.ailleurs.h ? fmt(o.ailleurs.h) + ' h' : 'une partie') + ' dans un autre établissement') : null)),
     m.message.general && m.message.texte ? h('div', { class: 'msg' }, m.message.texte) : null,
     h('div', { class: 'fsec' }, 'Services d\'enseignement'),
     h('table', { class: 'ftab' },
@@ -2336,12 +2381,13 @@ function fichePersonne(o) {
         h('td', { class: 'n' }, s.hce ? fmt(s.hce) : ''), h('td', { class: 'n' }, grp(s)), h('td', { class: 'n' }, fmt(s.hce + s.g1 + s.g2))))
         : h('tr', null, h('td', { colspan: colEtab ? 7 : 6, style: 'text-align:center;color:#667' }, 'Aucune heure d\'enseignement attribuée')),
       h('tr', { class: 'ftot' }, h('td', { colspan: colEtab ? 6 : 5 }, 'Total des heures devant élèves'), h('td', { class: 'n' }, fmt(tot)))),
-    colEtab ? [h('div', { class: 'fsec' }, 'Répartition par établissement'), h('table', { class: 'ftab' },
+    colEtab || o.ailleurs ? [h('div', { class: 'fsec' }, 'Répartition par établissement'), h('table', { class: 'ftab' },
       h('tr', null, h('th', null, 'Établissement'), ['Heures élèves', 'Pondérations', 'Allègements', 'Total'].map((x) => h('th', { class: 'n' }, x))),
-      repart.map((x) => h('tr', null, h('td', null, h('b', null, nomDot(x.L)), dotInfo(x.L).rne ? ' · RNE ' + dotInfo(x.L).rne : '', x.det ? h('div', { style: 'color:#667;font-size:8.5pt' }, x.det) : null), [x.J, x.K, x.E, x.N].map((v) => h('td', { class: 'n' }, v ? fmt(v) : '')))))] : null,
+      repart.map((x) => h('tr', null, h('td', null, h('b', null, nomDot(x.L)), dotInfo(x.L).rne ? ' · RNE ' + dotInfo(x.L).rne : '', x.det ? h('div', { style: 'color:#667;font-size:8.5pt' }, x.det) : null), [x.J, x.K, x.E, x.N].map((v) => h('td', { class: 'n' }, v ? fmt(v) : '')))),
+      o.ailleurs ? h('tr', null, h('td', { colspan: 4 }, h('b', null, 'Autre établissement' + (o.ailleurs.nom ? ' : ' + o.ailleurs.nom : '')), h('div', { style: 'color:#667;font-size:8.5pt' }, 'Heures d\'ORS faites hors de l\'ensemble scolaire, non comprises dans le récapitulatif ci-dessous')), h('td', { class: 'n' }, o.ailleurs.h ? fmt(o.ailleurs.h) : 'à préciser')) : null)] : null,
     h('div', { class: 'fsec' }, 'Récapitulatif du service'),
     h('div', { class: 'fgrid' },
-      boite('Heures devant élèves', fmt(c.Jtot) + ' h'), boite('Pondérations', fmt(c.K) + ' h'), boite('Allègements, heures diverses', fmt(c.allg) + ' h'),
+      boite('ORS', fmt(o.ors) + ' h'), boite('Heures devant élèves', fmt(c.Jtot) + ' h'), boite('Pondérations', fmt(c.K) + ' h'), boite('Allègements, heures diverses', fmt(c.allg) + ' h'),
       boite('Heures sup. annuelles (HSA)', fmt(c.M) + ' h'), boite('Total des heures rémunérées', fmt(c.N) + ' h', true)),
     indem.length ? [h('div', { class: 'fsec' }, 'Indemnités et missions'), h('table', { class: 'ftab kv' }, indem.map(([l, v]) => h('tr', null, h('td', null, l), h('td', null, v))))] : null,
     m.message.individuel && messages.length ? [h('div', { class: 'fsec' }, 'Message personnel'), h('div', { class: 'msg' }, messages.join('\n'))] : null,
@@ -2424,7 +2470,7 @@ function vueVersions() {
         h('button', { class: 'btn', onclick: nouvelleAnnee }, '📅 Préparer l\'année suivante')),
       aMouvement(etat) ? h('p', { class: 'small muted', style: 'margin-bottom:0' }, 'Cette version contient des coches « Mouvement ». Votre fichier complet les garde (son nom finit par AVEC MOUVEMENT) ; donnez aux collègues la copie à diffuser.') : null),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Comparer avec une autre version et fusionner'),
-      h('p', { class: 'muted small' }, 'Ouvrez le brouillon d\'un collègue (ou la version officielle) : les différences s\'affichent par équipe et par rubrique. Cochez ce que vous voulez reprendre, puis « Appliquer ».'),
+      h('p', { class: 'muted small' }, 'Ouvrez le brouillon d\'un collègue (ou la version officielle) : les différences s\'affichent par équipe et par rubrique. Pour chaque changement, choisissez « Garder » ou « Reprendre », puis « Appliquer mes choix ».'),
       h('button', { class: 'btn', onclick: () => lireFichier((d, nom) => { autre = d; autre._fichier = nom; choixFusion = {}; ouvertsComp = null; rendre(); }) }, '📂 Choisir le fichier à comparer…'),
       autre ? vueComparaison() : null),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Historique'),
@@ -2482,7 +2528,7 @@ function nouvelleAnnee() {
 }
 /* ---------- comparaison et fusion ---------- */
 const TP_LIB = { '': 'aucun', TPD: 'de droit', TPA: 'sur autorisation' };
-const CHAMPS_PROF = [['ors', 'ORS', 'h'], ['tp', 'Temps partiel'], ['mouvement', 'Inscrit au mouvement'], ['contrat', 'Discipline de contrat'], ['lien', 'Relié à un autre nom'], ['parts', 'Part de l\'ORS dans l\'établissement', 'h'], ['allg', 'Allègement de service', 'h'],
+const CHAMPS_PROF = [['ors', 'ORS', 'h'], ['tp', 'Temps partiel'], ['mouvement', 'Inscrit au mouvement'], ['autreEtab', 'Complète son service dans un autre établissement'], ['orsAilleurs', 'ORS dans l\'autre établissement', 'h'], ['nomAilleurs', 'Nom de l\'autre établissement'], ['contrat', 'Discipline de contrat'], ['lien', 'Relié à un autre nom'], ['parts', 'Part de l\'ORS dans l\'établissement', 'h'], ['allg', 'Allègement de service', 'h'],
   ['imp', 'IMP'], ['is', 'Indemnité IS'], ['hse', 'HSE', 'h'], ['hspe', 'Heures spécifiques', 'h'], ['code', 'Code discipline'], ['remarque', 'Remarque'], ['message', 'Message sur la fiche de poste']];
 let ouvertsComp = null; // rubriques dépliées
 function valTxt(x, unite) {
@@ -2511,9 +2557,9 @@ function diffProfs(a, b, multiDot) {
       if (p[f] !== null && typeof p[f] === 'object') DOTS.forEach((L) => {
         const x = p[f][L], y = q[f] ? q[f][L] : undefined;
         if (String(x ?? '') !== String(y ?? '') && !((x === 0 || x === null || x === '') && (y === 0 || y === null || y === '' || y === undefined)))
-          ch.push([lib + (multiDot ? ' (dotation ' + L + ')' : ''), isX(x) ? 'ORS complet' : valTxt(x, u), isX(y) ? 'ORS complet' : valTxt(y, u)]);
+          ch.push([lib + (multiDot ? ' (dotation ' + L + ')' : ''), isX(x) ? 'ORS complet' : valTxt(x, u), isX(y) ? 'ORS complet' : valTxt(y, u), f, L]);
       });
-      else if (String(p[f] ?? '') !== String(q[f] ?? '')) ch.push([lib, f === 'tp' ? TP_LIB[p[f] || ''] || p[f] : valTxt(p[f], u), f === 'tp' ? TP_LIB[q[f] || ''] || q[f] : valTxt(q[f], u)]);
+      else if (String(p[f] ?? '') !== String(q[f] ?? '')) ch.push([lib, f === 'tp' ? TP_LIB[p[f] || ''] || p[f] : valTxt(p[f], u), f === 'tp' ? TP_LIB[q[f] || ''] || q[f] : valTxt(q[f], u), f]);
     });
     if (ch.length) modifs.push({ nom: p.nom, ch });
   });
@@ -2539,7 +2585,7 @@ function diffVentil(a, b) {
     const diff = champs.filter((f) => String((cx || {})[f] ?? '') !== String((cy || {})[f] ?? '') && !(['hce', 'g1', 'g2'].includes(f) && num((cx || {})[f]) === num((cy || {})[f])));
     if (!diff.length) return;
     const r = x || y;
-    out.push({ niveau: r.niveau, division: r.division, matiere: r.matiere, avant: cx, apres: cy, diff });
+    out.push({ k, niveau: r.niveau, division: r.division, matiere: r.matiere, avant: cx, apres: cy, diff });
   });
   const ordreNiv = (n) => { const i = etat.niveaux.findIndex((z) => cle(z.nom) === cle(n)); return i < 0 ? 999 : i; };
   return out.sort((p, q) => ordreNiv(p.niveau) - ordreNiv(q.niveau) || String(p.division).localeCompare(String(q.division), 'fr') || String(p.matiere).localeCompare(String(q.matiere), 'fr'));
@@ -2554,57 +2600,126 @@ function celluleTxt(c, diff, cote) {
 }
 function diffParam(A, B) {
   const ch = [];
-  const cmp = (lib, x, y, u) => { if (JSON.stringify(x ?? null) !== JSON.stringify(y ?? null)) ch.push([lib, valTxt(x, u), valTxt(y, u)]); };
+  const cmp = (lib, x, y, u, app) => { if (stable(x) !== stable(y)) ch.push([lib, valTxt(x, u), valTxt(y, u), app]); };
   const ma = A.meta, mb = B.meta;
-  cmp('Année scolaire', ma.annee, mb.annee);
-  [['nom', 'Nom de l\'établissement'], ['adresse', 'Adresse'], ['cp', 'Code postal'], ['ville', 'Ville'], ['tel', 'Téléphone'], ['mail', 'Mail'], ['fax', 'Fax']].forEach(([k, l]) => cmp(l, (ma.etab || {})[k], (mb.etab || {})[k]));
-  cmp('Chef d\'établissement', ma.chef, mb.chef); cmp('Établissement REP+', !!ma.rep, !!mb.rep); cmp('Tolérance temps partiels', ma.ttpa, mb.ttpa);
+  const met = (o, k, v) => { if (v === undefined) delete o[k]; else o[k] = v && typeof v === 'object' ? clone(v) : v; };
+  const sous = (g, k) => (e) => { e.meta[g] = e.meta[g] || {}; met(e.meta[g], k, (mb[g] || {})[k]); };
+  cmp('Année scolaire', ma.annee, mb.annee, '', (e) => met(e.meta, 'annee', mb.annee));
+  [['nom', 'Nom de l\'établissement'], ['adresse', 'Adresse'], ['cp', 'Code postal'], ['ville', 'Ville'], ['tel', 'Téléphone'], ['mail', 'Mail'], ['fax', 'Fax']].forEach(([k, l]) => cmp(l, (ma.etab || {})[k], (mb.etab || {})[k], '', sous('etab', k)));
+  if ((ma.logo || '') !== (mb.logo || '')) ch.push(['Logo', ma.logo ? 'présent' : '—', mb.logo ? (ma.logo ? 'autre logo' : 'présent') : '—', (e) => met(e.meta, 'logo', mb.logo)]);
+  cmp('Chef d\'établissement', ma.chef, mb.chef, '', (e) => met(e.meta, 'chef', mb.chef)); cmp('Établissement REP+', !!ma.rep, !!mb.rep, '', (e) => met(e.meta, 'rep', mb.rep)); cmp('Tolérance temps partiels', ma.ttpa, mb.ttpa, '', (e) => met(e.meta, 'ttpa', mb.ttpa));
   const ra = regles({ meta: ma }), rb = regles({ meta: mb });
-  Object.keys(REGLES_DEFAUT).forEach((k) => cmp('Règle : ' + REGLES_LIB[k][0], ra[k], rb[k]));
-  [['imp', 'Taux IMP'], ['is_lp', 'Taux IS LP/CAP'], ['is_35', 'Taux IS effectif > 35'], ['is_eps', 'Taux IS EPS']].forEach(([k, l]) => cmp(l, (ma.taux || {})[k], (mb.taux || {})[k], '€'));
-  cmp('Message général des fiches', (ma.message || {}).texte, (mb.message || {}).texte);
-  [['general', 'Afficher le message général'], ['individuel', 'Afficher les messages individuels'], ['signature', 'Signature du chef']].forEach(([k, l]) => cmp(l, !!(ma.message || {})[k], !!(mb.message || {})[k]));
+  Object.keys(REGLES_DEFAUT).forEach((k) => cmp('Règle : ' + REGLES_LIB[k][0], ra[k], rb[k], '', (e) => { e.meta.regles = Object.assign({}, e.meta.regles, { [k]: rb[k] }); }));
+  [['imp', 'Taux IMP'], ['is_lp', 'Taux IS LP/CAP'], ['is_35', 'Taux IS effectif > 35'], ['is_eps', 'Taux IS EPS']].forEach(([k, l]) => cmp(l, (ma.taux || {})[k], (mb.taux || {})[k], '€', sous('taux', k)));
+  cmp('Message général des fiches', (ma.message || {}).texte, (mb.message || {}).texte, '', sous('message', 'texte'));
+  [['general', 'Afficher le message général'], ['individuel', 'Afficher les messages individuels'], ['signature', 'Signature du chef']].forEach(([k, l]) => cmp(l, !!(ma.message || {})[k], !!(mb.message || {})[k], '', sous('message', k)));
   const ids = [...new Set(A.dotations.map((d) => d.id).concat(B.dotations.map((d) => d.id)))];
   ids.forEach((id) => {
-    const x = A.dotations.find((d) => d.id === id), y = B.dotations.find((d) => d.id === id);
+    const x = A.dotations.find((d) => d.id === id), y = B.dotations.find((d) => d.id === id), dans = (e) => e.dotations.find((d) => d.id === id);
     const pre = ids.length > 1 ? 'Dotation ' + id + ' : ' : 'Dotation : ';
-    if (!x || !y) { ch.push([pre.replace(/ : $/, ''), x ? x.nom : '(absente)', y ? y.nom : '(absente)']); return; }
-    cmp(pre + 'nom', x.nom, y.nom); cmp(pre + 'heures postes', num(x.hp), num(y.hp), 'h'); cmp(pre + 'HSA', num(x.hsa), num(y.hsa), 'h'); cmp(pre + 'IMP', num(x.imp), num(y.imp)); cmp(pre + 'RNE', x.rne || '', y.rne || ''); cmp(pre + 'établissement', x.etabNom || '', y.etabNom || '');
+    if (!x || !y) { ch.push([pre.replace(/ : $/, ''), x ? x.nom : '(absente)', y ? y.nom : '(absente)', (e) => { if (y) { e.dotations.push(clone(y)); e.dotations.sort((a, b) => a.id < b.id ? -1 : 1); } else e.dotations = e.dotations.filter((d) => d.id !== id); }]); return; }
+    const c = (lib, k, f, u) => cmp(pre + lib, f(x[k]), f(y[k]), u, (e) => met(dans(e), k, y[k])), txt = (v) => v || '';
+    c('nom', 'nom', txt); c('heures postes', 'hp', num, 'h'); c('HSA', 'hsa', num, 'h'); c('IMP', 'imp', num); c('RNE', 'rne', txt); c('établissement', 'etabNom', txt);
     const txtSec = (s) => s ? s.nom + ' · ' + fmt(num(s.hp)) + ' h postes + ' + fmt(num(s.hsa)) + ' HSA' + (s.rne ? ' · RNE ' + s.rne : '') + (s.etabNom ? ' · ' + s.etabNom : '') : '(absent)';
     const sx = x.secteurs || [], sy = y.secteurs || [];
-    new Set(sx.concat(sy).map((s) => s.id)).forEach((i) => { const u = sx.find((s) => s.id === i), v = sy.find((s) => s.id === i); cmp(pre + 'secteur ' + (u || v).nom, txtSec(u), txtSec(v)); });
-    [0, 1].forEach((i) => { cmp(pre + 'heures spécifiques ' + (i + 1), (x.hspe[i] || {}).nature + ' ' + fmt((x.hspe[i] || {}).nombre), (y.hspe[i] || {}).nature + ' ' + fmt((y.hspe[i] || {}).nombre)); cmp(pre + 'HSE ' + (i + 1), (x.hse[i] || {}).nature + ' ' + fmt((x.hse[i] || {}).nombre), (y.hse[i] || {}).nature + ' ' + fmt((y.hse[i] || {}).nombre)); });
+    new Set(sx.concat(sy).map((s) => s.id)).forEach((i) => { const u = sx.find((s) => s.id === i), v = sy.find((s) => s.id === i);
+      cmp(pre + 'secteur ' + (u || v).nom, txtSec(u), txtSec(v), '', (e) => { const d = dans(e), l = d.secteurs = d.secteurs || [], j = l.findIndex((s) => s.id === i); if (!v) l.splice(j, 1); else if (j >= 0) l[j] = clone(v); else l.push(clone(v)); }); });
+    const spe = (o) => ((o || {}).nature || '') + ' ' + fmt(num((o || {}).nombre));
+    [['hspe', 'heures spécifiques '], ['hse', 'HSE ']].forEach(([g, l]) => [0, 1].forEach((i) => cmp(pre + l + (i + 1), spe((x[g] || [])[i]), spe((y[g] || [])[i]), '', (e) => { dans(e)[g][i] = clone(y[g][i]); })));
   });
   return ch;
 }
 function diffStructure(a, b) {
   const ch = [];
   const ma = new Map(a.map((n) => [cle(n.nom), n])), mb = new Map(b.map((n) => [cle(n.nom), n]));
-  mb.forEach((n, k) => { if (!ma.has(k)) ch.push(['Niveau ajouté : ' + n.nom, '—', n.divisions.filter(Boolean).join(', ') || '(aucune division)']); });
+  const dans = (e, k) => e.niveaux.find((n) => cle(n.nom) === k);
+  mb.forEach((n, k) => { if (!ma.has(k)) ch.push(['Niveau ajouté : ' + n.nom, '—', n.divisions.filter(Boolean).join(', ') || '(aucune division)', (e) => e.niveaux.splice(Math.min(b.indexOf(n), e.niveaux.length), 0, clone(n))]); });
   ma.forEach((n, k) => {
     const m = mb.get(k);
-    if (!m) { ch.push(['Niveau supprimé : ' + n.nom, n.divisions.filter(Boolean).join(', '), '—']); return; }
-    if (n.dotation !== m.dotation) ch.push([n.nom + ' : dotation', n.dotation, m.dotation]);
-    if ((n.secteur || '') !== (m.secteur || '')) { const ns = (z) => { const s = secInfo(z.dotation, z.secteur) || ((autre && autre.dotations.find((d) => d.id === z.dotation) || {}).secteurs || []).find((t) => t.id === z.secteur); return s ? s.nom : z.secteur || '(aucun)'; }; ch.push([n.nom + ' : secteur', ns(n), ns(m)]); }
+    if (!m) { ch.push(['Niveau supprimé : ' + n.nom, n.divisions.filter(Boolean).join(', ') || '(aucune division)', '—', (e) => { e.niveaux = e.niveaux.filter((z) => cle(z.nom) !== k); }]); return; }
+    if (n.dotation !== m.dotation) ch.push([n.nom + ' : dotation', n.dotation, m.dotation, (e) => { dans(e, k).dotation = m.dotation; }]);
+    if ((n.secteur || '') !== (m.secteur || '')) { const ns = (z) => { const s = secInfo(z.dotation, z.secteur) || ((autre && autre.dotations.find((d) => d.id === z.dotation) || {}).secteurs || []).find((t) => t.id === z.secteur); return s ? s.nom : z.secteur || '(aucun)'; }; ch.push([n.nom + ' : secteur', ns(n), ns(m), (e) => { const z = dans(e, k); if (m.secteur) z.secteur = m.secteur; else delete z.secteur; }]); }
     const da = n.divisions.filter(Boolean), db = m.divisions.filter(Boolean);
-    const plus = db.filter((d) => !da.some((x) => cle(x) === cle(d))), moins = da.filter((d) => !db.some((x) => cle(x) === cle(d)));
-    if (plus.length || moins.length) ch.push([n.nom + ' : divisions', moins.length ? 'retirées : ' + moins.join(', ') : '—', plus.length ? 'ajoutées : ' + plus.join(', ') : '—']);
+    db.filter((d) => !da.some((x) => cle(x) === cle(d))).forEach((d) => ch.push([n.nom + ' : division ajoutée', '—', d, (e) => { dans(e, k).divisions.push(d); }]));
+    da.filter((d) => !db.some((x) => cle(x) === cle(d))).forEach((d) => ch.push([n.nom + ' : division retirée', d, '—', (e) => { const z = dans(e, k); z.divisions = z.divisions.filter((x) => cle(x) !== cle(d)); }]));
   });
-  if (!ch.length) ch.push(['Ordre des niveaux', a.map((n) => n.nom).join(', '), b.map((n) => n.nom).join(', ')]);
   return ch;
 }
 function diffMatieres(a, b) {
   const ch = [], ma = new Map(a.map((m) => [m.code, m])), mb = new Map(b.map((m) => [m.code, m]));
-  mb.forEach((m, k) => { if (!ma.has(k)) ch.push(['Matière ajoutée', '—', m.code + ' – ' + (m.libelle || '')]); });
-  ma.forEach((m, k) => { const n = mb.get(k); if (!n) ch.push(['Matière supprimée', m.code + ' – ' + (m.libelle || ''), '—']); else if (JSON.stringify(m) !== JSON.stringify(n)) ch.push(['Matière ' + m.code, m.libelle || '—', n.libelle || '—']); });
-  if (!ch.length) ch.push(['Ordre des matières', 'modifié', '']);
+  mb.forEach((m, k) => { if (!ma.has(k)) ch.push(['Matière ajoutée', '—', m.code + ' – ' + (m.libelle || ''), (e) => { e.matieres.push(clone(m)); }]); });
+  ma.forEach((m, k) => { const n = mb.get(k); if (!n) ch.push(['Matière supprimée', m.code + ' – ' + (m.libelle || ''), '—', (e) => { e.matieres = e.matieres.filter((x) => x.code !== k); }]);
+    else if (stable(m) !== stable(n)) ch.push(['Matière ' + m.code, m.libelle || '—', n.libelle || '—', (e) => { e.matieres[e.matieres.findIndex((x) => x.code === k)] = clone(n); }]); });
   return ch;
 }
 function diffPP(a, b) {
   const ch = [], k = (p) => cle(p.niveau) + '|' + cle(p.division);
   const ma = new Map(a.map((p) => [k(p), p])), mb = new Map(b.map((p) => [k(p), p]));
-  new Set([...ma.keys(), ...mb.keys()]).forEach((x) => { const p = ma.get(x), q = mb.get(x); const r = p || q; if ((p && p.prof) !== (q && q.prof)) ch.push([(r.niveau || '') + ' ' + (r.division || ''), (p && p.prof) || '—', (q && q.prof) || '—']); });
+  new Set([...ma.keys(), ...mb.keys()]).forEach((x) => { const p = ma.get(x), q = mb.get(x); const r = p || q; if ((p && p.prof) !== (q && q.prof)) ch.push([(r.niveau || '') + ' ' + (r.division || ''), (p && p.prof) || '—', (q && q.prof) || '—',
+    (e) => { const t = e.principaux.filter((z) => k(z) === x); if (t.length) t.forEach((z) => { z.prof = q ? q.prof : ''; }); else if (q) e.principaux.push(clone(q)); }]); });
   return ch;
+}
+/* ---------- choix changement par changement ----------
+   Chaque différence est un « atome » { id, app } que l'on peut reprendre seul. Une équipe ou une rubrique entièrement cochée est reprise telle quelle. */
+function atomesEquipe(k, x, y) {
+  const multi = etat.dotations.length > 1, dp = diffProfs(x, y, multi), dv = diffVentil(x, y), l = [];
+  const prof = (ed, n) => ed.profs.slice().reverse().find((p) => cle(p.nom) === n);
+  dp.ajouts.forEach((p) => l.push({ id: k + '¦+' + cle(p.nom), t: 'arr', prof: cle(p.nom), p, app: (ed) => ed.profs.push(clone(p)) }));
+  dp.modifs.forEach((m) => m.ch.forEach(([lib, av, ap, f, L]) => l.push({ id: [k, 'm', cle(m.nom), f, L || ''].join('¦'), t: 'mod', nom: m.nom, lib, av, ap, app: (ed) => {
+    const p = prof(ed, cle(m.nom)), q = prof(y, cle(m.nom));
+    if (L) { p[f] = p[f] || {}; p[f][L] = (q[f] || {})[L] ?? null; } else if (q[f] === undefined) delete p[f]; else p[f] = clone(q[f]);
+  } })));
+  dv.forEach((d) => l.push({ id: k + '¦c¦' + d.k, t: 'cell', d, app: (ed, cells) => {
+    const c = cells.get(d.k), neuve = (b) => { while (b.cells.length < 10) b.cells.push(nouvelleCellule()); };
+    if (c && d.apres) ['hce', 'g1', 'g2', 'prof', 'pond', 'code'].forEach((f) => { c.c[f] = d.apres[f]; });
+    else if (c) { const b = ed.blocs.find((z) => z.cells.includes(c.c)); b.cells.splice(b.cells.indexOf(c.c), 1); neuve(b); }
+    else {
+      let b = ed.blocs.find((z) => cle(z.niveau) === cle(d.niveau));
+      if (!b) { b = { niveau: d.niveau, cells: [] }; ed.blocs.push(b); neuve(b); }
+      const i = b.cells.findIndex(caseVide); if (i >= 0) b.cells[i] = clone(d.apres); else b.cells.push(clone(d.apres));
+    }
+  } }));
+  dp.departs.forEach((p) => l.push({ id: k + '¦-' + cle(p.nom), t: 'dep', prof: cle(p.nom), p, app: (ed) => { ed.profs = ed.profs.filter((z) => cle(z.nom) !== cle(p.nom)); } }));
+  if ((x.remarque || '') !== (y.remarque || '')) l.push({ id: k + '¦rem', t: 'rem', lib: 'Remarque de l\'équipe', av: x.remarque || '—', ap: y.remarque || '—', app: (ed) => { ed.remarque = y.remarque || ''; } });
+  return l;
+}
+function atomes(k, x, y) {
+  const eq = k.startsWith('Équipe · ');
+  if (eq && (!x || !y)) return [{ id: k + '¦tout', t: 'tout' }];
+  if (eq) return atomesEquipe(k, x, y);
+  const vus = {}, rows = k === 'Paramètres et dotations' ? diffParam(x, y) : k === 'Structure' ? diffStructure(x, y) : k === 'Matières' ? diffMatieres(x, y) : diffPP(x, y);
+  return rows.map(([lib, av, ap, app]) => { let id = k + '¦' + lib + (/ajoutée|retirée|supprimée/.test(lib) ? '¦' + av + '¦' + ap : ''); vus[id] = (vus[id] || 0) + 1; if (vus[id] > 1) id += '#' + vus[id]; return { id, t: 'ligne', lib, av, ap, app }; });
+}
+/* Toutes les différences réelles entre ma version et l'autre (un simple ordre différent n'en est pas une) */
+function comparer(base, prop) {
+  const A = sections(base), B = sections(prop);
+  return [...new Set(Object.keys(A).concat(Object.keys(B)))].filter((k) => stable(A[k]) !== stable(B[k])).map((k) => ({ k, x: A[k], y: B[k], l: atomes(k, A[k], B[k]) })).filter((d) => d.l.length);
+}
+function fusionChoix(base, prop, diffs, choix) {
+  const pris = diffs.map((d) => ({ d, l: d.l.filter((a) => choix[a.id]) })).filter((z) => z.l.length);
+  const e = fusionner(base, prop, pris.filter((z) => z.l.length === z.d.l.length).map((z) => z.d.k));
+  pris.filter((z) => z.l.length < z.d.l.length).forEach(({ d, l }) => {
+    if (!d.k.startsWith('Équipe · ')) { l.forEach((a) => a.app(e)); return; }
+    const ed = e.equipes.find((z) => z.nom === d.k.slice(9)), cells = cellulesParCle(ed);
+    l.forEach((a) => a.app(ed, cells));
+  });
+  return e;
+}
+/* Cocher ou décocher un changement, avec ceux dont il dépend : pas d'heures données à un professeur absent de l'équipe */
+function choisir(d, a, oui) {
+  const faits = new Set();
+  const va = (z) => {
+    if (faits.has(z.id)) return; faits.add(z.id);
+    if (oui) choixFusion[z.id] = true; else delete choixFusion[z.id];
+    const cell = (cote, n) => d.l.filter((w) => w.t === 'cell' && w.d[cote] && cle(w.d[cote].prof) === n);
+    if (oui && z.t === 'cell' && z.d.apres) d.l.filter((w) => w.t === 'arr' && w.prof === cle(z.d.apres.prof)).forEach(va);
+    if (oui && z.t === 'dep') cell('avant', z.prof).forEach(va);
+    if (!oui && z.t === 'arr') cell('apres', z.prof).forEach(va);
+    if (!oui && z.t === 'cell' && z.d.avant) d.l.filter((w) => w.t === 'dep' && w.prof === cle(z.d.avant.prof)).forEach(va);
+  };
+  const avant = d.l.filter((w) => choixFusion[w.id]).length; va(a); const n = Math.abs(d.l.filter((w) => choixFusion[w.id]).length - avant);
+  rendre(true);
+  if (n > 1) toast(n + ' changements liés ont été ' + (oui ? 'repris' : 'laissés') + ' ensemble (même professeur).');
 }
 function fusionner(base, other, ks) {
   const e = clone(base), B = sections(other);
@@ -2621,106 +2736,105 @@ function fusionner(base, other, ks) {
   e.equipes.sort((x, y) => x.nom.localeCompare(y.nom, 'fr'));
   return e;
 }
-const tableChang = (rows, libA, libB) => h('div', { class: 'tbl' }, h('table', { class: 'cmp' }, h('tr', null, h('th', null, 'Élément'), h('th', null, libA), h('th', null, libB)),
-  rows.map(([l, x, y]) => h('tr', null, h('td', null, l), h('td', { class: 'av' }, x), h('td', { class: 'ap' }, y)))));
+function boutonsChoix(oui, partiel, reprendre, garder, petit) {
+  return h('div', { class: 'choix' + (petit ? ' petit' : '') },
+    h('button', { class: !oui && !partiel ? 'on garde' : '', 'aria-pressed': String(!oui && !partiel), disabled: lecture(), onclick: garder }, petit ? 'Garder' : '✋ Tout garder'),
+    h('button', { class: oui ? 'on prend' : '', 'aria-pressed': String(!!oui), disabled: lecture(), onclick: reprendre }, petit ? (oui ? '✔ Repris' : 'Reprendre') : '✔ Tout reprendre'));
+}
+const ligneChoix = (d, a, cells) => h('tr', { class: choixFusion[a.id] ? 'lpris' : '' }, cells, h('td', { class: 'lchoix' }, boutonsChoix(!!choixFusion[a.id], false, () => choisir(d, a, true), () => choisir(d, a, false), true)));
+const tableChang = (d, rows, libA, libB) => h('div', { class: 'tbl' }, h('table', { class: 'cmp' }, h('tr', null, h('th', null, 'Élément'), h('th', null, libA), h('th', null, libB), h('th', null, 'Mon choix')),
+  rows.map(([a, l, x, y]) => ligneChoix(d, a, [h('td', null, l), h('td', { class: 'av' }, x), h('td', { class: 'ap' }, y)]))));
 function delta(x, y, u = 'h') {
   const d = r2(y - x);
   return h('span', null, fmt(x) + ' → ', h('b', null, fmt(y) + ' ' + u), Math.abs(d) > 0.004 ? h('span', { class: d > 0 ? 'neg' : 'pos', style: 'margin-left:6px' }, '(' + (d > 0 ? '+' : '') + fmt(d) + ')') : h('span', { class: 'muted', style: 'margin-left:6px' }, '(inchangé)'));
 }
 const stable = (x) => JSON.stringify(x ?? null, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((c) => [c, v[c]])) : v);
 function vueComparaison() {
-  const prop = avecMesCoches(etat, autre), A = sections(etat), B = sections(prop);
-  const cles = [...new Set(Object.keys(A).concat(Object.keys(B)))];
-  const diffs = cles.filter((k) => stable(A[k]) !== stable(B[k]));
+  const prop = avecMesCoches(etat, autre), diffs = comparer(etat, prop);
   const va = autre.version, vm = etat.version;
   const libA = 'Ma version', libB = va.auteur ? 'Proposition de ' + va.auteur : 'Autre version';
-  if (!ouvertsComp) ouvertsComp = new Set(diffs);
-  const repris = diffs.filter((k) => choixFusion[k]);
-  const multi = etat.dotations.length > 1;
+  if (!ouvertsComp) ouvertsComp = new Set(diffs.map((d) => d.k));
+  const tous = diffs.flatMap((d) => d.l), nPris = tous.filter((a) => choixFusion[a.id]).length;
   // aperçu global si on applique les choix
   const VIDE = { dgh: 0, realTot: 0, realHSA: 0, hsa: 0 };
-  const apres = repris.length ? fusionner(etat, prop, repris) : etat, rR = repris.length ? calculTout(apres) : res;
+  const apres = nPris ? fusionChoix(etat, prop, diffs, choixFusion) : etat, rR = nPris ? calculTout(apres) : res;
   const entete = (titre, v, cls) => h('div', { class: 'vers ' + cls }, h('div', { class: 'small muted' }, titre), h('b', null, v.nom),
     h('div', { class: 'small' }, (v.statut === 'officielle' ? '🔒 officielle' : '✎ brouillon') + (v.auteur ? ' · ' + v.auteur : '') + ' · ' + dateFr(v.date)));
-  const carte = (k) => {
-    const x = A[k], y = B[k];
+  const carte = (d) => {
+    const { k, x, y, l } = d, n = l.filter((a) => choixFusion[a.id]).length, par = (t) => l.filter((a) => a.t === t);
     let titre = k, badges = [], corps = [], impact = null, sens = null;
     if (k.startsWith('Équipe · ')) {
       titre = 'Équipe ' + k.slice(9);
       if (!x) { sens = 'Reprendre = ajouter cette équipe à ma version'; corps.push(h('p', null, 'Nouvelle équipe proposée, avec ' + y.profs.length + ' professeur(s) : ' + (y.profs.map((p) => p.nom).join(', ') || '—') + '.')); badges.push(['acc', 'nouvelle équipe']); }
       else if (!y) { sens = 'Reprendre = supprimer cette équipe de ma version'; corps.push(h('p', null, 'Cette équipe n\'existe plus dans la proposition (' + x.profs.length + ' professeur(s) : ' + (x.profs.map((p) => p.nom).join(', ') || '—') + ').')); badges.push(['bad', 'équipe supprimée']); }
       else {
-        const dp = diffProfs(x, y, multi), dv = diffVentil(x, y);
-        if (dp.ajouts.length) badges.push(['ok', '+' + dp.ajouts.length + ' professeur(s)']);
-        if (dp.departs.length) badges.push(['bad', '−' + dp.departs.length + ' professeur(s)']);
-        if (dp.modifs.length) badges.push(['warn', dp.modifs.length + ' service(s) modifié(s)']);
-        if (dv.length) badges.push(['acc', dv.length + ' case(s) de ventilation']);
-        if (dp.ajouts.length || dp.departs.length || dp.modifs.length) {
-          const rows = [];
-          dp.ajouts.forEach((p) => rows.push([h('span', { class: 'pos' }, '＋ Arrivée : ', h('b', null, p.nom)), '—', 'ORS ' + fmt(num(p.ors)) + ' h · dans l\'établissement : ' + (isX(p.parts.A) ? 'ORS complet' : fmt(DOTS.reduce((a, L) => a + num(p.parts[L]), 0)) + ' h') + (p.tp ? ' · temps partiel ' + TP_LIB[p.tp] : '')]));
-          dp.departs.forEach((p) => rows.push([h('span', { class: 'neg' }, '－ Départ : ', h('b', null, p.nom)), 'ORS ' + fmt(num(p.ors)) + ' h', '—']));
-          dp.modifs.forEach((m) => m.ch.forEach(([l, a, b], i) => rows.push([h('span', null, i === 0 ? h('b', null, m.nom) : '', i === 0 ? h('br') : '', h('span', { class: 'muted' }, l)), a, b])));
-          corps.push(h('h4', null, 'Professeurs'), tableChang(rows, libA, libB));
-        }
-        if (dv.length) corps.push(h('h4', null, 'Ventilation des heures'), h('div', { class: 'tbl' }, h('table', { class: 'cmp' },
-          h('tr', null, h('th', null, 'Niveau'), h('th', null, 'Division'), h('th', null, 'Matière'), h('th', null, libA), h('th', null, libB)),
-          dv.map((d) => h('tr', null, h('td', null, d.niveau || '—'), h('td', null, d.division || '—'), h('td', null, d.matiere || '—'), h('td', { class: 'av' }, celluleTxt(d.avant, d.diff, 'avant')), h('td', { class: 'ap' }, celluleTxt(d.apres, d.diff, 'apres')))))));
-        if ((x.remarque || '') !== (y.remarque || '')) corps.push(h('h4', null, 'Remarque de l\'équipe'), tableChang([['Remarque', x.remarque || '—', y.remarque || '—']], libA, libB));
-        if (!corps.length) corps.push(h('p', { class: 'muted' }, 'Seul l\'ordre des lignes ou des professeurs change.'));
+        const arr = par('arr'), dep = par('dep'), mod = par('mod'), cel = par('cell'), rem = par('rem');
+        if (arr.length) badges.push(['ok', '+' + arr.length + ' professeur(s)']);
+        if (dep.length) badges.push(['bad', '−' + dep.length + ' professeur(s)']);
+        if (mod.length) badges.push(['warn', new Set(mod.map((a) => a.nom)).size + ' service(s) modifié(s)']);
+        if (cel.length) badges.push(['acc', cel.length + ' case(s) de ventilation']);
+        const rows = [];
+        arr.forEach((a) => { const p = a.p; rows.push([a, h('span', { class: 'pos' }, '＋ Arrivée : ', h('b', null, p.nom)), '—', 'ORS ' + fmt(num(p.ors)) + ' h · dans l\'établissement : ' + (isX(p.parts.A) ? 'ORS complet' : fmt(DOTS.reduce((z, L) => z + num(p.parts[L]), 0)) + ' h') + (p.tp ? ' · temps partiel ' + TP_LIB[p.tp] : '')]); });
+        dep.forEach((a) => rows.push([a, h('span', { class: 'neg' }, '－ Départ : ', h('b', null, a.p.nom)), 'ORS ' + fmt(num(a.p.ors)) + ' h', '—']));
+        mod.forEach((a) => rows.push([a, h('span', null, h('b', null, a.nom), h('br'), h('span', { class: 'muted' }, a.lib)), a.av, a.ap]));
+        if (rows.length) corps.push(h('h4', null, 'Professeurs'), tableChang(d, rows, libA, libB));
+        if (cel.length) corps.push(h('h4', null, 'Ventilation des heures'), h('div', { class: 'tbl' }, h('table', { class: 'cmp' },
+          h('tr', null, h('th', null, 'Niveau'), h('th', null, 'Division'), h('th', null, 'Matière'), h('th', null, libA), h('th', null, libB), h('th', null, 'Mon choix')),
+          cel.map((a) => ligneChoix(d, a, [h('td', null, a.d.niveau || '—'), h('td', null, a.d.division || '—'), h('td', null, a.d.matiere || '—'), h('td', { class: 'av' }, celluleTxt(a.d.avant, a.d.diff, 'avant')), h('td', { class: 'ap' }, celluleTxt(a.d.apres, a.d.diff, 'apres'))])))));
+        if (rem.length) corps.push(h('h4', null, 'Remarque'), tableChang(d, rem.map((a) => [a, a.lib, a.av, a.ap]), libA, libB));
       }
-      const rx = x ? calculEquipe(etat, x) : null, ry = y ? calculEquipe(autre, y) : null;
+      // l'effet suit mes choix ; sans choix, il montre celui de la proposition entière
+      const src = n ? apres : prop, yy = n ? apres.equipes.find((z) => z.nom === k.slice(9)) : y;
+      const rx = x ? calculEquipe(etat, x) : null, ry = yy ? calculEquipe(src, yy) : null;
       const hv = (r) => r ? DOTS.reduce((a, L) => a + r.real[L].J, 0) : 0;
       impact = h('div', { class: 'impact' },
+        h('div', null, h('span', { class: 'muted small' }, 'Effet'), h('div', null, h('b', null, n && n < l.length ? 'avec mes choix' : 'si je reprends tout'))),
         h('div', null, h('span', { class: 'muted small' }, 'Heures attribuées aux professeurs'), h('div', null, delta(hv(rx), hv(ry)))),
         h('div', null, h('span', { class: 'muted small' }, 'HSA de l\'équipe'), h('div', null, delta(rx ? rx.tot.M : 0, ry ? ry.tot.M : 0))),
         h('div', null, h('span', { class: 'muted small' }, 'Vérification'), h('div', null, rx ? h('span', { class: 'pill ' + (rx.tot.L === 'OK' ? 'ok' : 'bad') }, rx.tot.L) : '—', ' → ', ry ? h('span', { class: 'pill ' + (ry.tot.L === 'OK' ? 'ok' : 'bad') }, ry.tot.L) : '—')));
     } else {
-      const rows = !x || !y ? [[k, x ? 'présent' : '—', y ? 'présent' : '—']]
-        : k === 'Paramètres et dotations' ? diffParam(x, y) : k === 'Structure' ? diffStructure(x, y) : k === 'Matières' ? diffMatieres(x, y) : diffPP(x, y);
-      badges.push(['acc', rows.length + ' changement(s)']);
-      corps.push(tableChang(rows, libA, libB));
+      badges.push(['acc', l.length + ' changement(s)']);
+      corps.push(tableChang(d, l.map((a) => [a, a.lib, a.av, a.ap]), libA, libB));
       if (k === 'Paramètres et dotations') corps.push(h('p', { class: 'muted small' }, 'Le code de validation de la direction n\'est jamais repris d\'une autre version.'));
     }
-    const pris = !!choixFusion[k];
-    const ouvert = ouvertsComp.has(k);
-    return h('div', { class: 'bloc cmpcarte ' + (pris ? 'pris' : '') },
+    const ouvert = ouvertsComp.has(k), tout = n === l.length;
+    return h('div', { class: 'bloc cmpcarte ' + (tout ? 'pris' : n ? 'partiel' : '') },
       h('div', { class: 'cmph' },
         h('button', { class: 'pli', onclick: () => { if (ouvert) ouvertsComp.delete(k); else ouvertsComp.add(k); rendre(true); } }, ouvert ? '▾' : '▸'),
         h('div', { style: 'flex:1;min-width:200px' }, h('b', { style: 'font-size:15px' }, titre), ' ', badges.map(([c, t]) => h('span', { class: 'pill ' + c, style: 'margin-left:4px' }, t)),
-          sens ? h('div', { class: 'small muted' }, sens) : null),
-        h('div', { class: 'choix' },
-          h('button', { class: !pris ? 'on garde' : '', disabled: lecture(), onclick: () => { delete choixFusion[k]; rendre(true); } }, '✋ Garder ma version'),
-          h('button', { class: pris ? 'on prend' : '', disabled: lecture(), onclick: () => { choixFusion[k] = true; rendre(true); } }, '✔ Reprendre la proposition'))),
+          sens ? h('div', { class: 'small muted' }, sens) : null, n && !tout ? h('div', { class: 'small' }, h('b', null, n + ' changement(s) repris sur ' + l.length)) : null),
+        boutonsChoix(tout, n > 0, () => { l.forEach((a) => { choixFusion[a.id] = true; }); rendre(true); }, () => { l.forEach((a) => { delete choixFusion[a.id]; }); rendre(true); })),
       ouvert ? h('div', { class: 'cmpb' }, impact, corps) : null);
   };
   return h('div', { style: 'margin-top:14px' },
     h('div', { class: 'versions2' }, entete('Ma version (ouverte)', vm, 'a'), h('div', { class: 'fleche' }, '⇄'), entete('Version comparée', va, 'b')),
     va.note ? h('div', { class: 'note' }, h('b', null, '📝 Note de ' + (va.auteur || 'l\'auteur') + ' : '), va.note) : h('div', { class: 'muted small', style: 'margin:8px 0' }, 'Pas de note jointe à la version comparée.'),
     autre.meta.annee !== etat.meta.annee ? h('div', { class: 'alerte' }, '⚠ Les deux versions ne portent pas sur la même année (' + (etat.meta.annee || '—') + ' / ' + (autre.meta.annee || '—') + ').') : null,
-    !diffs.length ? h('div', { class: 'info' }, '✓ Les deux versions sont identiques : il n\'y a rien à reprendre.') : h('div', null,
-      h('div', { class: 'bar', style: 'margin-top:12px' }, h('b', null, diffs.length + ' rubrique(s) différente(s)'), h('span', { class: 'sp' }),
-        h('button', { class: 'btn sm', onclick: () => { ouvertsComp = new Set(diffs); rendre(true); } }, 'Tout déplier'),
+    !diffs.length ? h('div', { class: 'info' }, '✓ Les deux versions ont le même contenu : il n\'y a rien à reprendre.') : h('div', null,
+      h('div', { class: 'bar', style: 'margin-top:12px' }, h('b', null, tous.length + ' changement(s) dans ' + diffs.length + ' rubrique(s)'), h('span', { class: 'sp' }),
+        h('button', { class: 'btn sm', onclick: () => { ouvertsComp = new Set(diffs.map((d) => d.k)); rendre(true); } }, 'Tout déplier'),
         h('button', { class: 'btn sm', onclick: () => { ouvertsComp = new Set(); rendre(true); } }, 'Tout replier'),
-        h('button', { class: 'btn sm', disabled: lecture(), onclick: () => { diffs.forEach((k) => { choixFusion[k] = true; }); rendre(true); } }, 'Tout reprendre'),
-        h('button', { class: 'btn sm', disabled: lecture(), onclick: () => { choixFusion = {}; rendre(true); } }, 'Tout garder')),
+        h('button', { class: 'btn sm', disabled: lecture(), onclick: () => { tous.forEach((a) => { choixFusion[a.id] = true; }); rendre(true); } }, 'Tout reprendre partout'),
+        h('button', { class: 'btn sm', disabled: lecture(), onclick: () => { choixFusion = {}; rendre(true); } }, 'Tout garder partout')),
       diffs.map(carte),
       h('div', { class: 'fusionbar' },
-        h('div', null, h('b', null, repris.length ? repris.length + ' rubrique(s) à reprendre sur ' + diffs.length : 'Aucune rubrique choisie'),
+        h('div', null, h('b', null, nPris ? nPris + ' changement(s) à reprendre sur ' + tous.length : 'Aucun changement choisi'),
           apres.dotations.map((d) => { const x = res.dot[d.id] || VIDE, y = rR.dot[d.id]; return h('div', { class: 'small' }, 'Après application' + (apres.dotations.length > 1 ? ', ' + d.nom : '') + ' : DGH ' + fmt(y.dgh) + ' h · attribué ', delta(x.realTot, y.realTot), ' · HSA ', delta(x.realHSA, y.realHSA), ' sur ' + fmt(y.hsa)); })),
         h('span', { style: 'flex:1' }),
         lecture() ? h('span', { class: 'small' }, 'Version officielle verrouillée : créez d\'abord un brouillon.') : null,
-        h('button', { class: 'btn pri', disabled: lecture() || !repris.length, onclick: appliquerFusion }, 'Appliquer mes choix'))));
+        h('button', { class: 'btn pri', disabled: lecture() || !nPris, onclick: appliquerFusion }, 'Appliquer mes choix'))));
 }
 function appliquerFusion() {
-  const ks = Object.keys(choixFusion).filter((k) => choixFusion[k]);
-  if (!ks.length) { toast('Choisissez au moins une rubrique à reprendre.'); return; }
+  const prop = avecMesCoches(etat, autre), diffs = comparer(etat, prop);
+  const pris = diffs.map((d) => [d, d.l.filter((a) => choixFusion[a.id]).length]).filter(([, n]) => n), total = pris.reduce((a, [, n]) => a + n, 0);
+  if (!total) { toast('Choisissez au moins un changement à reprendre.'); return; }
   change(() => {
-    const n = fusionner(etat, avecMesCoches(etat, autre), ks);
+    const n = fusionChoix(etat, prop, diffs, choixFusion);
     ['meta', 'dotations', 'niveaux', 'matieres', 'equipes', 'principaux'].forEach((f) => { etat[f] = n[f]; });
-    etat.version.historique.push({ date: maintenant(), action: 'Repris de « ' + autre.version.nom + ' »' + (autre.version.auteur ? ' (' + autre.version.auteur + ')' : '') + ' : ' + ks.join(', ') });
+    etat.version.historique.push({ date: maintenant(), action: 'Repris de « ' + autre.version.nom + ' »' + (autre.version.auteur ? ' (' + autre.version.auteur + ')' : '') + ' : ' + pris.map(([d, m]) => d.k + (m < d.l.length ? ' (' + m + ' changement(s) sur ' + d.l.length + ')' : '')).join(', ') });
     choixFusion = {};
   });
-  toast(ks.length + ' rubrique(s) reprise(s). Elles disparaissent de la liste. Pensez à enregistrer.');
+  toast(total + ' changement(s) repris. Ils disparaissent de la liste. Pensez à enregistrer.');
 }
 
 /* ---------- démarrage ---------- */
