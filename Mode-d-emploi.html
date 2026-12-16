@@ -93,7 +93,7 @@ pre{background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:12
 <li><b>Nom des fichiers</b> (règle de la direction), proposé automatiquement :<br><code>2026_12_10_DGH OFFICIELLE_2026_2027</code> pour la version officielle ;<br><code>2026_12_10_DGH_VERSION_Dupont_2026_2027</code> pour les autres versions (votre nom, saisi dans les Préférences).<br>La date est celle du jour de l'enregistrement : le premier enregistrement d'une nouvelle journée crée donc un nouveau fichier, et l'ancien reste comme historique.</li>
 <li>Pour enregistrer : bouton <span class="btn">💾 Enregistrer</span> en haut à gauche (il devient bleu quand il y a des changements), ou <b>Ctrl + S</b> (PC) / <b>Cmd + S</b> (Mac).</li>
 </ol>
-<p>Le cadre en haut à gauche indique en permanence le <b>nom de la version</b>, son <b>statut</b> (🔒 Version officielle ou ✎ Brouillon de travail) et s'il reste des <b>modifications non enregistrées</b>.</p>
+<p>Le cadre en haut à gauche indique en permanence le <b>nom de la version</b>, son <b>statut</b> (🔒 Version officielle ou ✎ Brouillon de travail), la <b>date et l'heure</b> (dernière modification du brouillon, ou validation de l'officielle) et s'il reste des <b>modifications non enregistrées</b>.</p>
 <h3>Ouvrir directement un classeur Ventil'Ho (Excel)</h3>
 <ol class="etapes">
 <li><span class="btn">📂 Ouvrir une version</span>, puis choisissez le classeur Ventil'Ho (<b>.xlsm</b> ou <b>.xlsx</b>) au lieu d'un fichier .dgh.json. La conversion se fait sur votre ordinateur, sans rien envoyer.</li>
@@ -204,7 +204,7 @@ pre{background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:12
 <tr><td>Nom</td><td>Le modifier met aussi à jour la ventilation et la liste des professeurs principaux.</td></tr>
 <tr><td>ORS</td><td>Obligation réglementaire de service (18, 15, 20…).</td></tr>
 <tr><td>Tps partiel</td><td><b>TPD</b> (de droit) ou <b>TPA</b> (sur autorisation).</td></tr>
-<tr><td>Mouvement</td><td>À cocher si le professeur s'est inscrit au mouvement et que son poste est <b>susceptible d'être vacant</b>. La case vaut pour toutes ses équipes. Elle ne change aucun calcul et n'apparaît pas sur la fiche de poste. La page <b>Mouvement</b> (rubrique Résultats) liste ces postes avec leurs heures, et s'exporte pour Excel. La case est enregistrée dans le fichier : toute personne qui l'ouvre la voit.</td></tr>
+<tr><td>Mouvement</td><td>À cocher si le professeur s'est inscrit au mouvement et que son poste est <b>susceptible d'être vacant</b>. La case vaut pour toutes ses équipes. Elle ne change aucun calcul et n'apparaît pas sur la fiche de poste. La page <b>Mouvement</b> (rubrique Résultats) liste ces postes avec leurs heures, et s'exporte pour Excel. La case est enregistrée dans le fichier : toute personne qui l'ouvre la voit. Pour les collègues, utilisez la <b>copie à diffuser</b> (voir la partie 10).</td></tr>
 <tr><td>Part ORS</td><td>Heures de son service prévues dans cette dotation, ou <b>X</b> si la part est variable.</td></tr>
 <tr><td>Allèg. + h div.</td><td>Allégements et heures diverses (AS, minorations…).</td></tr>
 <tr><td>IMP · IS · HSE · H. spé.</td><td>Taux d'IMP, indemnité de sujétion, HSE, heures spécifiques (documentation, chef de travaux…).</td></tr>
@@ -274,6 +274,12 @@ pre{background:#f7f8fa;border:1px solid var(--line);border-radius:8px;padding:12
 <li><b>Versions et validation</b> › <span class="btn">✔ Valider comme version officielle</span>. La fenêtre rappelle les équipes encore incohérentes et la liste des reprises faites depuis les brouillons. Indiquez votre nom et, s'il existe, le code de validation.</li>
 <li>Enregistrez le fichier « … OFFICIELLE … » dans le dossier <b>OFFICIELLE</b>, après avoir déplacé l'ancienne dans <b>Archives</b>.</li>
 </ol>
+<h3>Diffuser sans les coches « Mouvement »</h3>
+<ul>
+<li>Dès qu'une case <b>Mouvement</b> est cochée, le nom de votre fichier finit par <b>AVEC MOUVEMENT</b> : il reste à la direction.</li>
+<li><b>Versions et validation</b> › <span class="btn">📤 Copie à diffuser (sans le mouvement)</span> enregistre une copie identique, sans les coches. C'est elle que l'on donne aux collègues. Après une validation, l'application propose les deux fichiers.</li>
+<li>Pour fusionner, partez de votre fichier <b>AVEC MOUVEMENT</b> : reprendre le brouillon d'un collègue tiré de la copie n'efface pas vos coches.</li>
+</ul>
 <ul>
 <li><b>Code de validation</b> (<i>Établissement et règles</i>) : il évite qu'un brouillon soit validé par erreur. La vraie protection reste le droit d'écriture sur le dossier OneDrive <b>OFFICIELLE</b>, réservé à la direction.</li>
 <li>Si une version officielle est modifiée en dehors de l'application, un avertissement s'affiche à son ouverture.</li>

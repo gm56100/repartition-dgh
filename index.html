@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tempo</title>
-<meta name="application-version" content="9837f4df11">
+<meta name="application-version" content="6b12494b22">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -347,6 +347,8 @@ h1::after{content:"";position:absolute;left:0;bottom:0;width:72px;height:4px;bor
 .tbl table tr.tot td.fixe{background:#fafbfc}
 td.mvt{text-align:center!important}
 .tbl td.mvt input{width:18px;height:18px;padding:0;accent-color:var(--accent);cursor:pointer}
+#nav .vcard .quand{color:#fff;margin-top:3px}
+#nav .vcard .muted{color:#b9c4da}
 </style></head>
 <body><div id="app"><aside id="nav"></aside><main id="main"></main></div>
 <div id="modal"></div><div id="toast"></div><div id="print"></div>
@@ -1005,7 +1007,9 @@ const lecture = () => etat && etat.version.statut === 'officielle';
 const NOM_APPLI = 'Tempo';
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'v' + Date.now() + Math.random().toString(16).slice(2));
 const maintenant = () => new Date().toISOString().slice(0, 19);
-const dateFr = (s) => s ? new Date(s).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
+// les dates sont enregistrées en temps universel, sans le « Z » : on le remet pour afficher l'heure locale
+const dateFr = (s) => s ? new Date(/T[\d:.]+$/.test(s) ? s + 'Z' : s).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }).replace(/,? (?=\d\d:)/, ' à ') : '';
+const horodatage = (v) => v.statut === 'officielle' ? 'Validée le ' + dateFr(v.valideeLe || v.date) : v.date ? 'Modifié le ' + dateFr(v.date) : '';
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(() => t.classList.remove('on'), 3200); }
 function empreinte(str) { // FNV-1a 64 bits (2 x 32) : détecte les modifications hors application
   let a = 0x811c9dc5, b = 0x01000193 ^ 0x5bd1e995;
@@ -1053,12 +1057,42 @@ function change(fn, rerender = true) {
 }
 /* Règle de nommage de la direction :
    officielle → 2026_12_10_DGH OFFICIELLE_2026_2027 ; autres → 2026_12_10_DGH_VERSION_NOM DE LA PERSONNE_2026_2027 */
-function nomFichier() {
+/* Mouvement : le fichier complet garde les coches, la copie à diffuser ne les contient pas */
+const aMouvement = (e) => e.equipes.some((ed) => ed.profs.some((p) => p.mouvement));
+const clesMouvement = (ed, p) => [p.lien, clePersonne(p.nom), cle(ed.nom) + '|' + cle(p.nom)].filter(Boolean);
+function copieADiffuser(e) {
+  const c = clone(e), v = c.version, intacte = v.empreinte && v.empreinte === empreinte(contenu(c));
+  c.equipes.forEach((ed) => ed.profs.forEach((p) => { delete p.mouvement; }));
+  v.sansMouvement = true; // repris par les brouillons tirés de cette copie : la fusion n'effacera pas les coches de la direction
+  if (intacte) v.empreinte = empreinte(contenu(c));
+  return c;
+}
+/* Version issue d'une copie sans coches : on y remet celles de ma version avant de comparer ou de fusionner */
+function avecMesCoches(base, autreV) {
+  if (!autreV.version.sansMouvement || !aMouvement(base)) return autreV;
+  const ks = new Set(base.equipes.flatMap((ed) => ed.profs.filter((p) => p.mouvement).flatMap((p) => clesMouvement(ed, p))));
+  const c = clone(autreV);
+  c.equipes.forEach((ed) => ed.profs.forEach((p) => { if (clesMouvement(ed, p).some((k) => ks.has(k))) p.mouvement = true; }));
+  return c;
+}
+async function diffuser() {
+  const txt = JSON.stringify(copieADiffuser(etat), null, 1), nom = nomFichier(true);
+  if (window.showSaveFilePicker) {
+    try {
+      const f = await showSaveFilePicker({ suggestedName: nom, types: [{ description: 'Version DGH', accept: { 'application/json': ['.json'] } }] });
+      if (fichierHandle && await f.isSameEntry(fichierHandle)) { avertir('C\'est votre fichier complet : il perdrait ses coches « Mouvement ».\nChoisissez un autre nom ou un autre dossier pour la copie à diffuser.'); return; }
+      const w = await f.createWritable(); await w.write(txt); await w.close(); toast('Copie à diffuser enregistrée, sans les coches : ' + f.name); return;
+    } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = h('a', { href: URL.createObjectURL(new Blob([txt], { type: 'application/json' })), download: nom });
+  document.body.appendChild(a); a.click(); a.remove(); toast('Copie à diffuser téléchargée, sans les coches : ' + nom);
+}
+function nomFichier(copie = false) {
   const v = etat.version, j = new Date(), z = (n) => String(n).padStart(2, '0');
   const date = j.getFullYear() + '_' + z(j.getMonth() + 1) + '_' + z(j.getDate());
   const an = (String(etat.meta.annee || '').match(/\d{4}/g) || []).join('_');
   const qui = String(v.auteur || auteur() || 'SANS NOM').replace(/[\\/:*?"<>|_]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const base = date + (v.statut === 'officielle' ? '_DGH OFFICIELLE' : '_DGH_VERSION_' + qui) + (an ? '_' + an : '');
+  const base = date + (v.statut === 'officielle' ? '_DGH OFFICIELLE' : '_DGH_VERSION_' + qui) + (an ? '_' + an : '') + (!copie && aMouvement(etat) ? '_AVEC MOUVEMENT' : '');
   return base.replace(/[\\/:*?"<>|]/g, '-').slice(0, 120) + '.dgh.json';
 }
 async function enregistrer(sous = false) {
@@ -1233,6 +1267,7 @@ function majNav() {
     if (etat.meta.logo) n.append(h('div', { class: 'navlogo', title: etat.meta.etab.nom || '' }, h('img', { src: etat.meta.logo, alt: etat.meta.etab.nom || 'Logo' })));
     n.append(h('div', { class: 'vcard' }, h('b', null, v.nom),
       h('div', null, v.statut === 'officielle' ? h('span', { class: 'pill ok' }, '🔒 Version officielle') : h('span', { class: 'pill warn' }, '✎ Brouillon de travail')),
+      h('div', { class: 'quand' }, horodatage(v)),
       h('div', { class: 'muted' }, (etat.meta.annee || '') + (v.auteur ? ' · ' + v.auteur : '')),
       modifie ? h('div', { style: 'color:#ffcf7a' }, '● Modifications non enregistrées') : h('div', { class: 'muted' }, '✓ Enregistré'),
       h('div', { class: 'row', style: 'gap:6px;margin-top:8px' },
@@ -2371,7 +2406,7 @@ function vueSTS() {
 /* ---------- versions, comparaison, fusion, validation, nouvelle année ---------- */
 function creerBrouillon() {
   const nouveau = clone(etat); const a = auteur();
-  nouveau.version = { id: uid(), nom: 'Brouillon' + (a ? ' de ' + a : ''), auteur: a, date: maintenant(), statut: 'brouillon', note: '', valideePar: '', valideeLe: '', parent: etat.version.id,
+  nouveau.version = { id: uid(), nom: 'Brouillon' + (a ? ' de ' + a : ''), auteur: a, date: maintenant(), statut: 'brouillon', note: '', valideePar: '', valideeLe: '', parent: etat.version.id, sansMouvement: etat.version.sansMouvement,
     historique: (etat.version.historique || []).concat([{ date: maintenant(), action: 'Brouillon créé à partir de « ' + etat.version.nom + ' »' + (a ? ' par ' + a : '') }]) };
   fichierHandle = null; etat = nouveau; modifie = true; recalc(); rendre(); toast('Brouillon créé. Pensez à l\'enregistrer sous un nouveau nom.');
 }
@@ -2380,12 +2415,14 @@ function vueVersions() {
   return h('div', null, h('h1', null, 'Versions et validation'),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Version ouverte'),
       h('div', { class: 'grid g3' }, h('label', { class: 'f' }, 'Nom de la version', champ(v, 'nom', { fid: 'vnom', disabled: lecture() })), h('label', { class: 'f' }, 'Préparée par', champ(v, 'auteur', { fid: 'vaut', disabled: lecture() })),
-        h('div', null, h('div', { class: 'small muted' }, 'Statut'), v.statut === 'officielle' ? h('span', { class: 'pill ok' }, '✔ Officielle – validée par ' + v.valideePar + ' le ' + dateFr(v.valideeLe)) : h('span', { class: 'pill warn' }, 'Brouillon de travail'))),
+        h('div', null, h('div', { class: 'small muted' }, 'Statut'), v.statut === 'officielle' ? h('span', { class: 'pill ok' }, '✔ Officielle – validée par ' + v.valideePar + ' le ' + dateFr(v.valideeLe)) : [h('span', { class: 'pill warn' }, 'Brouillon de travail'), h('div', { class: 'small muted', style: 'margin-top:4px' }, horodatage(v))])),
       h('label', { class: 'f', style: 'margin-top:10px' }, 'Note (ce qui a changé, à l\'attention de la direction…)', champ(v, 'note', { type: 'area', rows: 2, fid: 'vnote', disabled: lecture() })),
       h('div', { class: 'bar', style: 'margin-top:12px' },
         h('button', { class: 'btn', onclick: () => enregistrer(true) }, '💾 Enregistrer sous…'),
+        aMouvement(etat) ? h('button', { class: 'btn', title: 'Enregistre une copie sans les coches « Mouvement »', onclick: diffuser }, '📤 Copie à diffuser (sans le mouvement)') : null,
         lecture() ? h('button', { class: 'btn pri', onclick: creerBrouillon }, 'Créer un brouillon à partir de cette version') : h('button', { class: 'btn pri', onclick: valider }, '✔ Valider comme version officielle (direction)'),
-        h('button', { class: 'btn', onclick: nouvelleAnnee }, '📅 Préparer l\'année suivante'))),
+        h('button', { class: 'btn', onclick: nouvelleAnnee }, '📅 Préparer l\'année suivante')),
+      aMouvement(etat) ? h('p', { class: 'small muted', style: 'margin-bottom:0' }, 'Cette version contient des coches « Mouvement ». Votre fichier complet les garde (son nom finit par AVEC MOUVEMENT) ; donnez aux collègues la copie à diffuser.') : null),
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Comparer avec une autre version et fusionner'),
       h('p', { class: 'muted small' }, 'Ouvrez le brouillon d\'un collègue (ou la version officielle) : les différences s\'affichent par équipe et par rubrique. Cochez ce que vous voulez reprendre, puis « Appliquer ».'),
       h('button', { class: 'btn', onclick: () => lireFichier((d, nom) => { autre = d; autre._fichier = nom; choixFusion = {}; ouvertsComp = null; rendre(); }) }, '📂 Choisir le fichier à comparer…'),
@@ -2411,8 +2448,11 @@ function valider() {
     v.historique.push({ date: v.valideeLe, action: 'Validée comme version officielle par ' + v.valideePar });
     v.empreinte = empreinte(contenu(etat));
     modifie = true; fichierHandle = null; recalc(); rendre();
-    toast('Version validée. Enregistrez-la puis diffusez le fichier « OFFICIELLE ».');
-    setTimeout(() => enregistrer(true), 300);
+    if (aMouvement(etat)) setTimeout(() => modal('Version validée : deux fichiers à enregistrer', [
+      h('p', null, 'Cette version contient des coches « Mouvement ».'),
+      h('div', { class: 'list' }, h('div', null, h('button', { class: 'btn', onclick: () => enregistrer(true) }, '💾 1. Version complète'), h('div', { class: 'small muted', style: 'margin:4px 0 12px' }, 'Pour la direction seulement, avec les coches.')),
+        h('div', null, h('button', { class: 'btn pri', onclick: diffuser }, '📤 2. Copie à diffuser'), h('div', { class: 'small muted', style: 'margin-top:4px' }, 'Pour les collègues, sans les coches. Elle est officielle elle aussi.')))], [['Fermer']]), 0);
+    else { toast('Version validée. Enregistrez-la puis diffusez le fichier « OFFICIELLE ».'); setTimeout(() => enregistrer(true), 300); }
   }, 'pri']]);
 }
 function nouvelleAnnee() {
@@ -2587,10 +2627,11 @@ function delta(x, y, u = 'h') {
   const d = r2(y - x);
   return h('span', null, fmt(x) + ' → ', h('b', null, fmt(y) + ' ' + u), Math.abs(d) > 0.004 ? h('span', { class: d > 0 ? 'neg' : 'pos', style: 'margin-left:6px' }, '(' + (d > 0 ? '+' : '') + fmt(d) + ')') : h('span', { class: 'muted', style: 'margin-left:6px' }, '(inchangé)'));
 }
+const stable = (x) => JSON.stringify(x ?? null, (k, v) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((c) => [c, v[c]])) : v);
 function vueComparaison() {
-  const A = sections(etat), B = sections(autre);
+  const prop = avecMesCoches(etat, autre), A = sections(etat), B = sections(prop);
   const cles = [...new Set(Object.keys(A).concat(Object.keys(B)))];
-  const diffs = cles.filter((k) => JSON.stringify(A[k] ?? null) !== JSON.stringify(B[k] ?? null));
+  const diffs = cles.filter((k) => stable(A[k]) !== stable(B[k]));
   const va = autre.version, vm = etat.version;
   const libA = 'Ma version', libB = va.auteur ? 'Proposition de ' + va.auteur : 'Autre version';
   if (!ouvertsComp) ouvertsComp = new Set(diffs);
@@ -2598,7 +2639,7 @@ function vueComparaison() {
   const multi = etat.dotations.length > 1;
   // aperçu global si on applique les choix
   const VIDE = { dgh: 0, realTot: 0, realHSA: 0, hsa: 0 };
-  const apres = repris.length ? fusionner(etat, autre, repris) : etat, rR = repris.length ? calculTout(apres) : res;
+  const apres = repris.length ? fusionner(etat, prop, repris) : etat, rR = repris.length ? calculTout(apres) : res;
   const entete = (titre, v, cls) => h('div', { class: 'vers ' + cls }, h('div', { class: 'small muted' }, titre), h('b', null, v.nom),
     h('div', { class: 'small' }, (v.statut === 'officielle' ? '🔒 officielle' : '✎ brouillon') + (v.auteur ? ' · ' + v.auteur : '') + ' · ' + dateFr(v.date)));
   const carte = (k) => {
@@ -2674,7 +2715,7 @@ function appliquerFusion() {
   const ks = Object.keys(choixFusion).filter((k) => choixFusion[k]);
   if (!ks.length) { toast('Choisissez au moins une rubrique à reprendre.'); return; }
   change(() => {
-    const n = fusionner(etat, autre, ks);
+    const n = fusionner(etat, avecMesCoches(etat, autre), ks);
     ['meta', 'dotations', 'niveaux', 'matieres', 'equipes', 'principaux'].forEach((f) => { etat[f] = n[f]; });
     etat.version.historique.push({ date: maintenant(), action: 'Repris de « ' + autre.version.nom + ' »' + (autre.version.auteur ? ' (' + autre.version.auteur + ')' : '') + ' : ' + ks.join(', ') });
     choixFusion = {};
