@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Répartition DGH</title>
-<meta name="application-version" content="795f6c42d6">
+<meta name="application-version" content="1a23d08ef3">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -780,7 +780,167 @@ function coherence(etat, res) {
 
 if (typeof module !== 'undefined') module.exports = { regles, REGLES_DEFAUT, calculTout, calculEquipe, calculTRM, calculSecteurs, secDuNiveau, lignesRecap, servicesProf, releveSTS, coherence, r2 };
 </script>
-<script>/* ==========================================================================
+<script>/* ============================================================
+   Import direct d'un classeur Ventil'Ho (.xlsm / .xlsx)
+   Le classeur est lu sur l'ordinateur, sans rien envoyer, et n'est jamais modifié.
+   ============================================================ */
+class ErreurImport extends Error {}
+
+/* ---------- lecture du fichier Excel (un .xlsx est un zip de fichiers XML) ---------- */
+async function ouvrirZip(buf) {
+  const dv = new DataView(buf), u8 = new Uint8Array(buf), txt = new TextDecoder();
+  let fin = buf.byteLength - 22;
+  while (fin >= 0 && dv.getUint32(fin, true) !== 0x06054b50) fin--;
+  if (fin < 0) throw new ErreurImport('Le fichier Excel est incomplet ou abîmé. S\'il vient de OneDrive, attendez la fin de la synchronisation.');
+  const n = dv.getUint16(fin + 10, true), entrees = new Map();
+  for (let i = 0, p = dv.getUint32(fin + 16, true); i < n; i++) {
+    const lNom = dv.getUint16(p + 28, true);
+    entrees.set(txt.decode(u8.subarray(p + 46, p + 46 + lNom)).replace(/\\/g, '/').toLowerCase(), { methode: dv.getUint16(p + 10, true), taille: dv.getUint32(p + 20, true), pos: dv.getUint32(p + 42, true) });
+    p += 46 + lNom + dv.getUint16(p + 30, true) + dv.getUint16(p + 32, true);
+  }
+  return {
+    noms: [...entrees.keys()],
+    async lire(nom) {
+      const e = entrees.get(nom.toLowerCase()); if (!e) return null;
+      const deb = e.pos + 30 + dv.getUint16(e.pos + 26, true) + dv.getUint16(e.pos + 28, true);
+      const brut = u8.subarray(deb, deb + e.taille);
+      if (e.methode === 0) return txt.decode(brut);
+      if (typeof DecompressionStream === 'undefined') throw new ErreurImport('Ce navigateur est trop ancien pour lire un classeur Excel. Utilisez Edge, Chrome ou Safari à jour.');
+      return new Response(new Blob([brut]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    },
+  };
+}
+const ENTITES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+const dexml = (s) => s.replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (m, e) => (e[0] === '#' ? String.fromCodePoint(/^#x/i.test(e) ? parseInt(e.slice(2), 16) : +e.slice(1)) : ENTITES[e] ?? m))
+  .replace(/_x([\da-f]{4})_/gi, (m, c) => String.fromCharCode(parseInt(c, 16))).replace(/\r\n?/g, '\n');
+const attr = (s, nom) => { const m = s.match(new RegExp('(?:^|\\s)' + nom + '="([^"]*)"')); return m ? dexml(m[1]) : ''; };
+const textesXML = (s) => [...s.replace(/<(?:\w+:)?rPh\b[\s\S]*?<\/(?:\w+:)?rPh>/g, '').matchAll(/<(?:\w+:)?t(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?t>/g)].map((m) => dexml(m[1])).join('');
+
+/* Renvoie { noms, feuille(nom) → { 'A1': valeur } } ; valeurs calculées, comme affichées par Excel */
+async function lireClasseur(buf) {
+  const t = new Uint8Array(buf.slice(0, 4));
+  if (t[0] === 0xD0 && t[1] === 0xCF) throw new ErreurImport('Ce classeur est protégé par un mot de passe, ou à l\'ancien format Excel (.xls).\n\nOuvrez-le dans Excel, retirez le mot de passe s\'il y en a un, puis enregistrez-le en « Classeur Excel (.xlsx) » et réessayez.');
+  if (t[0] !== 0x50 || t[1] !== 0x4B) throw new ErreurImport('Ce fichier n\'est pas un classeur Excel.');
+  const zip = await ouvrirZip(buf);
+  const wb = await zip.lire('xl/workbook.xml');
+  if (!wb) throw new ErreurImport(zip.noms.includes('xl/workbook.bin') ? 'Le format .xlsb n\'est pas pris en charge : dans Excel, enregistrez le classeur en .xlsx ou .xlsm.' : 'Ce fichier n\'est pas un classeur Excel.');
+  const cibles = {};
+  for (const m of ((await zip.lire('xl/_rels/workbook.xml.rels')) || '').matchAll(/<(?:\w+:)?Relationship\s([^>]*)>/g)) { const c = attr(m[1], 'Target'); cibles[attr(m[1], 'Id')] = c[0] === '/' ? c.slice(1) : 'xl/' + c; }
+  const onglets = new Map();
+  for (const m of wb.matchAll(/<(?:\w+:)?sheet\s([^>]*)>/g)) onglets.set(attr(m[1], 'name').trim(), cibles[attr(m[1], 'r:id')]);
+  const ss = [...((await zip.lire('xl/sharedStrings.xml')) || '').matchAll(/<(?:\w+:)?si(?:\s[^>]*)?(?:\/>|>([\s\S]*?)<\/(?:\w+:)?si>)/g)].map((m) => textesXML(m[1] || ''));
+  return {
+    noms: [...onglets.keys()],
+    async feuille(nom) {
+      const xml = onglets.get(nom) && (await zip.lire(onglets.get(nom))); if (!xml) return null;
+      const o = {};
+      for (const m of xml.matchAll(/<(?:\w+:)?c\s([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:\w+:)?c>)/g)) {
+        if (!m[2]) continue;
+        const type = attr(m[1], 't'), ref = attr(m[1], 'r');
+        if (type === 'inlineStr') { o[ref] = textesXML(m[2]); continue; }
+        const x = m[2].match(/<(?:\w+:)?v(?:\s[^>]*)?>([\s\S]*?)<\/(?:\w+:)?v>/);
+        if (!x || type === 'e') continue; // case vide, ou erreur Excel (#N/A, #REF!…)
+        o[ref] = type === 's' ? ss[+x[1]] : type === 'str' ? dexml(x[1]) : type === 'b' ? x[1] === '1' : Number(x[1]);
+      }
+      return o;
+    },
+  };
+}
+
+/* ---------- du classeur Ventil'Ho à une version DGH ---------- */
+async function importerVentilho(buf, nomFich) {
+  const wb = await lireClasseur(buf);
+  const manque = ['Param', 'NivClasse', 'Matières', 'Profs', 'Equipes'].filter((x) => !wb.noms.includes(x));
+  if (manque.length) throw new ErreurImport('Ce classeur Excel n\'est pas un Ventil\'Ho : il y manque ' + (manque.length > 1 ? 'les onglets ' : 'l\'onglet ') + manque.map((x) => '« ' + x + ' »').join(', ') + '.');
+  const val = (f, ref) => { let x = f[ref]; if (typeof x === 'string') x = x.trim(); return x === undefined || x === '' ? null : x; };
+  const nb = (x) => { if (x === null || x === undefined) return 0; const n = typeof x === 'string' ? parseFloat(/^[-+\d.,\s]+$/.test(x) ? x.replace(/\s/g, '').replace(',', '.') : '') : Number(x); return Number.isFinite(n) ? n : 0; };
+  const st = (x) => (x ? String(x) : '');
+  const col = (n) => (n > 26 ? String.fromCharCode(64 + Math.floor((n - 1) / 26)) : '') + String.fromCharCode(65 + ((n - 1) % 26));
+  const lettres = ['A', 'B', 'C'], P = await wb.feuille('Param'), oui = (r) => val(P, r) === 'OUI';
+
+  const dotations = [];
+  for (let i = 0; i < 3; i++) {
+    const nom = val(P, 'D' + (28 + i)); if (nom === null) continue;
+    const D = (await wb.feuille('Dotation_' + lettres[i])) || {};
+    const lignes = (rs) => rs.map((r) => ({ nature: st(val(D, 'P' + r)), nombre: nb(val(D, 'Q' + r)) }));
+    dotations.push({ id: lettres[i], nom: String(nom), hp: nb(val(D, 'E9')), hsa: nb(val(D, 'H9')), imp: nb(val(D, 'Q8')), hspe: lignes([17, 20]), hse: lignes([31, 34]) });
+  }
+  if (!dotations.length) throw new ErreurImport('Aucune dotation n\'est nommée dans l\'onglet « Param » de ce Ventil\'Ho.');
+  const idDot = (nom) => (dotations.find((d) => d.nom === String(nom)) || { id: 'A' }).id;
+
+  const etab = {}; [['nom', 'D4'], ['adresse', 'D5'], ['cp', 'D6'], ['ville', 'D7'], ['tel', 'D8'], ['mail', 'D9'], ['fax', 'D10']].forEach(([k, r]) => { etab[k] = st(val(P, r)); });
+  const meta = {
+    annee: st(val(P, 'E15')), etab, chef: st(val(P, 'F24')),
+    message: { texte: st(val(P, 'C19')), general: oui('H21'), individuel: oui('H22'), signature: oui('H26') },
+    rep: oui('H32'), ttpa: nb(val(P, 'H33')),
+    taux: { imp: nb(val(P, 'H35')), is_lp: nb(val(P, 'H36')), is_35: nb(val(P, 'H37')), is_eps: nb(val(P, 'H38')) },
+  };
+
+  const N = await wb.feuille('NivClasse'), niveaux = [];
+  for (let c = 3; c < 18; c++) {
+    const nom = val(N, col(c) + 2); if (!nom) continue;
+    const divisions = []; for (let r = 5; r < 35; r++) { const d = val(N, col(c) + r); if (d) divisions.push(String(d)); }
+    niveaux.push({ nom: String(nom), dotation: idDot(val(N, col(c) + 3)), divisions });
+  }
+  const liste = (f, a, b, de, a2) => { const l = []; for (let r = de; r < a2; r++) { const c = val(f, a + r); if (c) l.push({ code: String(c), libelle: st(val(f, b + r)) }); } return l; };
+  const matieres = liste(await wb.feuille('Matières'), 'A', 'B', 4, 154), codesDisciplines = liste(await wb.feuille('Profs'), 'AF', 'AG', 2, 400);
+
+  const E = await wb.feuille('Equipes'), equipes = [], sansFeuille = [], excel = [];
+  for (let l = 2; l < 200; l++) {
+    const nomED = st(val(E, 'A' + l)); if (!nomED) continue;
+    const W = await wb.feuille(nomED); if (!W) { sansFeuille.push(nomED); continue; }
+    const blocs = [];
+    for (let b = 0; b < 15; b++) {
+      const r = 3 + b * 13, cells = [];
+      for (let c = 3; c < 22; c += 2) {
+        const C = col(c);
+        cells.push({ division: st(val(W, C + r)), prof: st(val(W, C + (r + 1))), matiere: st(val(W, C + (r + 2))), hce: nb(val(W, C + (r + 3))),
+          g1: nb(val(W, C + (r + 4))), g2: nb(val(W, col(c + 1) + (r + 4))), pond: ((x) => (!x || x === '0' ? '' : x))(val(W, C + (r + 6))), code: st(val(W, C + (r + 7))) });
+      }
+      blocs.push({ niveau: st(val(W, 'B' + r)), cells });
+    }
+    const vide = (b) => !b.niveau && b.cells.every((x) => !(x.division || x.prof || x.matiere || x.hce || x.g1 || x.g2));
+    while (blocs.length && vide(blocs[blocs.length - 1])) blocs.pop();
+    const profs = [], txt0 = (x) => (x === 0 || x === '0' ? '' : st(x));
+    for (let r = 208; r <= 310; r += 3) {
+      const nom = val(W, 'B' + r); if (!nom) continue;
+      const tp = val(W, 'F' + r);
+      const p = { nom: String(nom), ors: nb(val(W, 'C' + r)), tp: tp === 'TPD' || tp === 'TPA' ? tp : '', remarque: txt0(val(W, 'O' + r)), message: txt0(val(W, 'V' + r)), parts: {}, allg: {}, imp: {}, is: {}, hse: {}, hspe: {}, code: {} };
+      lettres.forEach((L, k) => {
+        const d = val(W, 'D' + (r + k)), s = val(W, 'S' + (r + k));
+        p.parts[L] = typeof d === 'string' && d.toUpperCase() === 'X' ? 'X' : d === null ? null : nb(d);
+        p.allg[L] = nb(val(W, 'E' + (r + k))); p.imp[L] = nb(val(W, 'R' + (r + k))); p.is[L] = typeof s === 'string' ? s : '';
+        p.hse[L] = nb(val(W, 'T' + (r + k))); p.hspe[L] = nb(val(W, 'U' + (r + k))); p.code[L] = st(val(W, 'W' + (r + k)));
+      });
+      profs.push(p);
+    }
+    equipes.push({ nom: nomED, remarque: st(val(W, 'O200')), blocs, profs });
+    excel.push({ nom: nomED, J: val(W, 'J207'), K: val(W, 'K207'), M: val(W, 'M207'), N: val(W, 'N207') });
+  }
+  if (!equipes.length) throw new ErreurImport('Aucune équipe disciplinaire n\'a été trouvée dans ce Ventil\'Ho.');
+
+  const PP = (await wb.feuille('Principaux')) || {}, principaux = [];
+  for (let r = 3; r < 153; r++) if (val(PP, 'B' + r)) principaux.push({ niveau: st(val(PP, 'A' + r)), division: String(val(PP, 'B' + r)), prof: st(val(PP, 'C' + r)) });
+
+  const date = maintenant();
+  const d = {
+    format: 'dgh-ventilho', formatVersion: 1,
+    version: { id: uid(), nom: 'Import Ventil\'Ho ' + meta.annee, auteur: '', date, statut: 'brouillon', note: 'Importé depuis ' + nomFich, valideePar: '', valideeLe: '', parent: '', historique: [{ date, action: 'Import depuis Ventil\'Ho' }] },
+    meta, dotations, niveaux, matieres, codesDisciplines, equipes, principaux,
+  };
+  return { d, sansFeuille, excel };
+}
+/* Contrôle : les totaux recalculés par l'application sont comparés à ceux enregistrés par Excel */
+function controlerImport(x) {
+  const eds = calculTout(x.d).eds, ecarts = []; let n = 0;
+  x.excel.forEach((e, i) => {
+    const diff = ['J', 'K', 'M', 'N'].filter((k) => typeof e[k] === 'number' && (n++, Math.abs(e[k] - num(eds[i].tot[k])) > 0.011));
+    if (diff.length) ecarts.push({ nom: e.nom, excel: e.N, appli: num(eds[i].tot.N) });
+  });
+  return { n, ecarts };
+}
+
+/* ==========================================================================
    Interface : DGH – Répartition des moyens (version navigateur de Ventil'Ho)
    ========================================================================== */
 'use strict';
@@ -897,22 +1057,57 @@ async function enregistrer(sous = false) {
   document.body.appendChild(a); a.click(); a.remove();
   modifie = false; majNav(); toast('Fichier téléchargé : ' + nomFichier());
 }
+const TYPES_OUVRIR = [{ description: 'Version DGH ou classeur Ventil\'Ho', accept: { 'application/json': ['.json'], 'application/vnd.ms-excel.sheet.macroEnabled.12': ['.xlsm'], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }];
+/* Lit une version .dgh.json, ou convertit un classeur Ventil'Ho. Renvoie null (avec un message) si le fichier ne convient pas. */
+async function lireVersion(f) {
+  try {
+    if (!/\.xl\w+$/i.test(f.name)) {
+      let d = null; try { d = JSON.parse(await f.text()); } catch (e) { /* pas du JSON */ }
+      if (!d || d.format !== 'dgh-ventilho') throw new ErreurImport('« ' + f.name + ' » n\'est ni une version DGH (.dgh.json), ni un classeur Ventil\'Ho (.xlsm ou .xlsx).');
+      return { d: normaliser(d), nom: f.name };
+    }
+    toast('Lecture du classeur Ventil\'Ho…');
+    const x = await importerVentilho(await f.arrayBuffer(), f.name);
+    normaliser(x.d);
+    return { d: x.d, nom: f.name, excel: { sansFeuille: x.sansFeuille, controle: controlerImport(x) } };
+  } catch (e) {
+    if (!(e instanceof ErreurImport)) console.error(e);
+    avertir(e instanceof ErreurImport ? e.message : 'Impossible de lire « ' + f.name + ' ».\nS\'il est ouvert dans Excel ou en cours de synchronisation, fermez-le et réessayez.', 'Fichier non ouvert');
+    return null;
+  }
+}
 function lireFichier(cb) {
-  const i = h('input', { type: 'file', accept: '.json,.dgh,application/json' });
-  i.onchange = () => { const f = i.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { try { const d = JSON.parse(r.result); if (d.format !== 'dgh-ventilho') throw new Error('format'); cb(normaliser(d), f.name); } catch (e) { toast("Ce fichier n'est pas une version DGH valide."); } }; r.readAsText(f, 'utf-8'); };
+  const i = h('input', { type: 'file', accept: '.json,.dgh,.xlsm,.xlsx,application/json' });
+  i.onchange = async () => { const r = i.files[0] && (await lireVersion(i.files[0])); if (r) cb(r.d, r.nom, r); };
   i.click();
 }
 async function ouvrir() {
   if (modifie && !(await confirmer('Des modifications ne sont pas enregistrées.\nOuvrir quand même un autre fichier ?', 'Ouvrir sans enregistrer'))) return;
   if (window.showOpenFilePicker) {
-    try {
-      const [hd] = await showOpenFilePicker({ types: [{ description: 'Version DGH', accept: { 'application/json': ['.json'] } }] });
-      const d = JSON.parse(await (await hd.getFile()).text());
-      if (d.format !== 'dgh-ventilho') throw new Error();
-      fichierHandle = hd; charger(normaliser(d)); recents.ajouter(hd, infoRecent()); return;
-    } catch (e) { if (e.name === 'AbortError') return; if (!(e instanceof SyntaxError) && e.name) { /* repli */ } else { toast("Ce fichier n'est pas une version DGH valide."); return; } }
+    let hd = null;
+    try { [hd] = await showOpenFilePicker({ types: TYPES_OUVRIR }); } catch (e) { if (e.name === 'AbortError') return; }
+    if (hd) {
+      const r = await lireVersion(await hd.getFile()); if (!r) return;
+      if (r.excel) { chargerImport(r); return; }
+      fichierHandle = hd; charger(r.d); recents.ajouter(hd, infoRecent()); return;
+    }
   }
-  lireFichier((d) => { fichierHandle = null; charger(d); });
+  lireFichier((d, nom, r) => { if (r.excel) { chargerImport(r); return; } fichierHandle = null; charger(d); });
+}
+/* Version issue d'un Excel : jamais liée au classeur d'origine, à enregistrer en .dgh.json */
+function chargerImport(r) {
+  fichierHandle = null; charger(r.d); marquer();
+  const c = r.excel.controle, li = (t) => h('li', null, t), n = etat.equipes.reduce((s, e) => s + e.profs.length, 0);
+  modal('Classeur Ventil\'Ho importé', [
+    h('p', null, h('b', null, r.nom)),
+    h('ul', null, li('Année ' + (etat.meta.annee || 'non indiquée')), li(etat.equipes.length + ' équipes, ' + n + ' lignes de professeurs'), li(etat.niveaux.length + ' niveaux, ' + etat.matieres.length + ' matières'),
+      etat.dotations.map((d) => li('Dotation ' + d.id + ' – ' + d.nom + ' : ' + fmt(num(d.hp)) + ' h postes + ' + fmt(num(d.hsa)) + ' HSA'))),
+    !c.n ? h('div', { class: 'alerte' }, 'Excel n\'avait enregistré aucun total : contrôle impossible. Vérifiez les totaux des équipes.')
+      : c.ecarts.length ? h('div', { class: 'alerte' }, h('b', null, 'Totaux différents d\'Excel pour ' + c.ecarts.length + ' équipe(s), à vérifier :'), h('ul', null, c.ecarts.map((e) => li(e.nom + ' : ' + fmt(num(e.excel)) + ' h dans Excel, ' + fmt(e.appli) + ' h ici'))))
+        : h('div', { class: 'info' }, '✔ Les totaux de toutes les équipes sont identiques à ceux d\'Excel.'),
+    r.excel.sansFeuille.length ? h('div', { class: 'alerte' }, 'Équipes sans onglet dans le classeur, non importées : ' + r.excel.sansFeuille.join(', ')) : null,
+    h('p', { class: 'muted small' }, 'Le classeur Excel n\'est pas modifié. Enregistrez maintenant cette version : elle deviendra un fichier .dgh.json.'),
+  ], [['Plus tard', null], ['💾 Enregistrer la version', () => { setTimeout(() => enregistrer(true), 0); }, 'pri']]);
 }
 function charger(d) {
   etat = d; modifie = false; edSel = 0; autre = null; recalc();
@@ -1169,7 +1364,7 @@ function vueDemarrage() {
       h('p', { class: 'lead', style: 'margin:0' }, 'Ventilation des moyens, équipes disciplinaires, TRM et fiches de poste. Tout reste sur votre ordinateur : aucune donnée n\'est envoyée sur internet.'))),
     aideInstallation(),
     h('div', { class: 'grid g2' },
-      h('button', { class: 'card gros', onclick: ouvrir }, h('div', { class: 'gi' }, '📂'), h('div', null, h('b', null, 'Ouvrir une version'), h('div', { class: 'muted small' }, 'La version officielle de la direction, votre brouillon ou celui d\'un collègue (fichier .dgh.json).'))),
+      h('button', { class: 'card gros', onclick: ouvrir }, h('div', { class: 'gi' }, '📂'), h('div', null, h('b', null, 'Ouvrir une version'), h('div', { class: 'muted small' }, 'La version officielle de la direction, votre brouillon ou celui d\'un collègue (.dgh.json), ou un classeur Ventil\'Ho (.xlsm, .xlsx), converti automatiquement.'))),
       h('button', { class: 'card gros', onclick: () => { charger(etatVide()); vue = 'param'; rendre(); } }, h('div', { class: 'gi' }, '✨'), h('div', null, h('b', null, 'Nouvelle répartition vide'), h('div', { class: 'muted small' }, 'Tout saisir à partir de zéro, étape par étape.')))),
     carteRecents,
     infoSauve ? h('div', { class: 'info row' }, h('span', { style: 'flex:1' }, 'Copie de secours de votre dernier travail : ', h('b', null, infoSauve)),
