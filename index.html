@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tempo</title>
-<meta name="application-version" content="5148c8579b">
+<meta name="application-version" content="44fe3a6db9">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -1036,9 +1036,29 @@ const SIM_TYPES = {
   'CAP1': { sec: 'LP', lib: 'CAP 1re année', calc: 'cap', an: 1 }, 'CAP2': { sec: 'LP', lib: 'CAP 2e année', calc: 'cap', an: 2 },
   '2PRO': { sec: 'LP', lib: '2nde professionnelle', calc: 'pro', k: 'p2', v: 'v21' }, '1PRO': { sec: 'LP', lib: '1re professionnelle', calc: 'pro', k: 'p1', v: 'v21' }, 'TPRO': { sec: 'LP', lib: 'Terminale professionnelle', calc: 'pro', k: 'pT', v: 'vT' },
   'LLP': { sec: 'LP', lib: 'Autre formation (FCIL, CS…)', calc: 'libre' },
-  'BTS': { sec: 'SUP', lib: 'BTS', calc: 'libre', pond: 'coefSts' }, 'CPGE': { sec: 'SUP', lib: 'CPGE', calc: 'libre', pond: 'coefCpge' }, 'LSUP': { sec: 'SUP', lib: 'Autre formation du supérieur', calc: 'libre' },
+  'BTS': { sec: 'SUP', lib: 'BTS', calc: 'bts', pond: 'coefSts' }, 'CPGE': { sec: 'SUP', lib: 'CPGE', calc: 'libre', pond: 'coefCpge' }, 'LSUP': { sec: 'SUP', lib: 'Autre formation du supérieur', calc: 'libre' },
 };
-const SIM_OPT = { pro: [['prod', 'Production'], ['serv', 'Services']], cap: [['gen', 'Général (16)'], ['hot', 'Hôtel., alim. (13)'], ['auto', 'Automobile (11)'], ['cond', 'Conduite (6)']] };
+/* BTS, par semaine : a = classe entière, g = TD et TP dédoublables, co = co-enseignement dû quel que soit l'effectif, cs = co-enseignement dû seulement si la classe est dédoublée ;
+   com = enseignement général [a, g] : français, anglais, mathématiques, physique-chimie (sans le co-enseignement) */
+const SIM_BTS = {
+  fed: { lib: 'FED (dernière session 2028)', a: 16, g: 17, co: 1, cs: 0, com: [[2, 0], [2, 1], [2, 1], [2, 2]] },
+  gcb: { lib: 'GCB, génie climatique', a: 17, g: 16, co: 1, cs: 0, com: [[3, 0], [1, 1], [2, 1], [1, 2]] },
+  fcte: { lib: 'FCTE, froid et climatisation', a: 17, g: 16, co: 1, cs: 0, com: [[3, 0], [1, 1], [2, 1], [1, 2]] },
+  pibc: { lib: 'PiBC, bâtiments connectés', a: 17, g: 16, co: 1, cs: 0, com: [[2, 0], [2, 1], [2, 1], [2, 2]] },
+  cia1: { lib: 'CIEL A, 1re année', a: 11, g: 19, co: 1, cs: 3, com: [[2, 1], [0, 2], [1, 1], [2, 2]] },
+  cia2: { lib: 'CIEL A, 2e année', a: 10, g: 20, co: 1, cs: 3, com: [[2, 1], [0, 2], [1, 1], [1, 2]] },
+  cib1: { lib: 'CIEL B, 1re année', a: 11, g: 19, co: 1, cs: 3, com: [[2, 1], [0, 2], [1, 1], [2, 2]] },
+  cib2: { lib: 'CIEL B, 2e année', a: 13, g: 17, co: 1, cs: 4, com: [[2, 1], [0, 2], [1, 1], [2, 3]] },
+};
+const SIM_RG = [['', 'Division entière'], ['1', '½ div. groupée, 1re année'], ['2', '½ div. groupée, 2e année']];
+const simBtsH = (b, double) => b.a + b.co + (double ? b.cs + 2 * b.g : b.g);
+/* Heures économisées quand des demi-divisions suivent ensemble l'enseignement général. Les TD et TP communs ne sont économisés que si le groupe réuni reste sous le seuil. */
+function simBtsCommun(specs, total) {
+  if (specs.length < 2) return 0;
+  const m = [0, 1, 2, 3].map((i) => [0, 1].map((j) => Math.min(...specs.map((b) => b.com[i][j])))), a = m.reduce((x, v) => x + v[0], 0), g = m.reduce((x, v) => x + v[1], 0);
+  return (specs.length - 1) * a + Math.max(0, specs.length - (total >= simR('sBts') ? 2 : 1)) * g;
+}
+const SIM_OPT = { bts: Object.entries(SIM_BTS).map(([k, b]) => [k, b.lib]).concat([['aut', 'Autre BTS (heures à saisir)']]), pro: [['prod', 'Production'], ['serv', 'Services']], cap: [['gen', 'Général (16)'], ['hot', 'Hôtel., alim. (13)'], ['auto', 'Automobile (11)'], ['cond', 'Conduite (6)']] };
 /* Valeurs modifiables à l'écran : [clé, libellé, valeur, source] */
 const SIM_REGLES = [
   ['g6', '6e : heures obligatoires par division', 25, 'Arrêté du 19 mai 2015 modifié'], ['g5', '5e, 4e, 3e : heures obligatoires par division', 26, 'Arrêté du 19 mai 2015 modifié'], ['mCol', 'Collège : marge par division', 3, 'Arrêté du 19 mai 2015, art. 6'],
@@ -1046,6 +1066,7 @@ const SIM_REGLES = [
   ['gPm', '3e prépa-métiers : heures par division, consolidation doublée comprise', 32, 'Arrêté du 10 avril 2019 (30 h + 2 h)'],
   ['p2', '2nde pro : heures par division', 30, 'Arrêté du 22 janvier 2024 (co-intervention doublée)'], ['p1', '1re pro : heures par division', 29.5, 'Arrêté du 22 janvier 2024'], ['pT', 'Terminale pro : heures par division', 31, 'Arrêté du 22 janvier 2024'],
   ['v21', '2nde et 1re pro : volume complémentaire', 16, 'Arrêté du 22 janvier 2024, annexe 2'], ['vT', 'Terminale pro : volume complémentaire', 13.5, 'Arrêté du 22 janvier 2024, annexe 2'],
+  ['sBts', 'BTS : nombre d\'étudiants à partir duquel la classe est dédoublée', 16, 'Arrêté du BTS FED (dédoublement à partir du 16e étudiant) ; non précisé pour les nouveaux BTS'],
   ['pdTerm', 'Pondération moyenne en 1re et terminale LEGT', 0.0748, 'Taux constaté, académie de Lille, rentrée 2026'],
 ];
 /* CAP, arrêté du 21 novembre 2018 : base sans dédoublement, puis heures dédoublées au seuil professionnel, à 16 et à 18 élèves */
@@ -1092,7 +1113,18 @@ function simLigne(l, per) {
     const x = (moy >= sp ? c.pro : 0) + (moy >= 16 ? c.s16 : 0) + (moy >= 18 ? c.s18 : 0);
     o.g = n * c.base; o.c = n * x; o.f = F(n) + ' div. × (' + F(c.base) + ' + ' + F(x) + ' de dédoublements à ' + F(moy) + ' élèves)';
   }
-  if (t.calc === 'libre') {
+  const bts = t.calc === 'bts' ? SIM_BTS[l.opt] : null;
+  if (bts) {
+    const n = Math.ceil(d), double = moy >= simR('sBts');
+    o.g = n * simBtsH(bts, false); o.c = n * simBtsH(bts, double) - o.g;
+    o.f = F(n) + ' div. × ' + (double ? '(' + F(bts.a + bts.co + bts.cs) + ' + ' + F(bts.g) + ' h de TD et TP × 2 groupes)' : F(simBtsH(bts, false)) + ', ' + (e ? 'sans dédoublement' : 'effectif à saisir'));
+    if (l.rg && n) {
+      const gr = simD().lignes.filter((x) => x.t === 'BTS' && x.rg === l.rg && SIM_BTS[x.opt] && simDiv(x, per) > 0), eco = simBtsCommun(gr.map((x) => SIM_BTS[x.opt]), gr.reduce((a, x) => a + num(x['eff' + per]), 0)) / (gr.length || 1);
+      o.c -= eco; o.f += gr.length > 1 ? ' − ' + F(eco) + ' h d\'enseignement général en commun' : ' ; mettez aussi l\'autre demi-division en « regroupée »';
+    }
+    if (simD().pond) o.p = (o.g + o.c) * regles(etat)[t.pond];
+  }
+  if (t.calc === 'libre' || (t.calc === 'bts' && !bts)) {
     const ng = l.ng === undefined || l.ng === '' ? 2 : num(l.ng);
     o.g = d * num(l.ce); o.c = d * num(l.gr) * ng; o.f = F(d) + ' div. × (' + F(num(l.ce)) + (num(l.gr) ? ' + ' + F(num(l.gr)) + ' × ' + F(ng) + ' groupes' : '') + ')';
     if (t.pond && simD().pond) o.p = (o.g + o.c) * regles(etat)[t.pond];
@@ -1101,7 +1133,7 @@ function simLigne(l, per) {
   return o;
 }
 /* L'effectif change-t-il le calcul de cette ligne ? (collège et voie générale à la division : non) */
-function simManque(l, per) { const t = SIM_TYPES[l.t]; if (num(l['eff' + per])) return false; const d = l['div' + per]; if (d !== undefined && d !== '' && !num(d)) return false; return d === undefined || d === '' ? true : t.calc === 'pro' || t.calc === 'cap' || (t.calc === 'gt' && (!!t.q || simD().meth === 'he')); }
+function simManque(l, per) { const t = SIM_TYPES[l.t]; if (num(l['eff' + per])) return false; const d = l['div' + per]; if (d !== undefined && d !== '' && !num(d)) return false; return d === undefined || d === '' ? true : t.calc === 'pro' || t.calc === 'cap' || (t.calc === 'bts' && !!SIM_BTS[l.opt]) || (t.calc === 'gt' && (!!t.q || simD().meth === 'he')); }
 /* Secteur(s) de la simulation auxquels correspond un niveau de Tempo */
 function simSecNiveau(nom) { const n = cle(nom); return devinerSecteur(nom) || (/\b(6|5|4|3)\s*(e|è|eme|ème|ième)/.test(n) ? 'COL' : ''); }
 function simBases() { // DGH reçue : par secteur quand elle est connue, sinon commune à plusieurs (groupes)
@@ -1135,6 +1167,7 @@ function simBilan() {
   o.commun = groupes.filter((g) => g.ks.every((k) => o[k] && o[k].commun)).reduce((a, g) => a + g.t, 0);
   return o;
 }
+function simDevinerBts(nom) { const n = cle(nom), an = /2/.test(n) ? 2 : 1; return /fed|sfd/.test(n) ? 'fed' : /ciel/.test(n) ? 'cia' + an : /gcb/.test(n) ? 'gcb' : /fcte/.test(n) ? 'fcte' : /pibc/.test(n) ? 'pibc' : 'aut'; }
 /* Lignes proposées à partir de la structure de Tempo : divisions réelles seulement, effectifs à saisir */
 function simDepuisStructure() {
   const heures = {}; etat.equipes.forEach((ed, i) => ed.blocs.forEach((b, bi) => b.cells.forEach((c, ci) => { const k = cle(b.niveau) + '|' + cle(c.division); heures[k] = (heures[k] || 0) + res.eds[i].blocs[bi].cells[ci].t; })));
@@ -1152,7 +1185,7 @@ function simDepuisStructure() {
       else if (an === '2' || an === '1' || an === 'T') aj(an + 'PRO', d, { opt: 'prod' });
       else aj('LLP', d, { ce: r2(heures[c + '|' + cle(d)] || 0), gr: '', ng: 2 });
     });
-    Object.keys(sup).forEach((k) => aj(/cpge|prépa/.test(c) ? 'CPGE' : /bts|sts/.test(c) ? 'BTS' : 'LSUP', k, { ce: r2(sup[k]), gr: '', ng: 2 }));
+    Object.keys(sup).forEach((k) => aj(/cpge|prépa/.test(c) ? 'CPGE' : /bts|sts/.test(c) ? 'BTS' : 'LSUP', k, { ce: r2(sup[k]), gr: '', ng: 2, opt: /bts|sts/.test(c) ? simDevinerBts(k) : undefined }));
   });
   const ordre = Object.keys(SIM_TYPES); return out.sort((a, b) => ordre.indexOf(a.t) - ordre.indexOf(b.t));
 }
@@ -1174,16 +1207,35 @@ function vueSimDgh() {
   const sel = (o, k, opts, fid, w, lib) => h('select', { 'data-fid': fid, 'aria-label': lib, style: 'width:' + w, onchange: (e) => simChange(() => { o[k] = e.target.value; }) }, opts.map(([v, l]) => h('option', { value: v, selected: o[k] === v ? 'selected' : null }, l)));
   const N = (x, d) => x ? fmt(x, d) : '', evol = (x) => (x > 0 ? '+' : '') + fmt(x);
   const importer = async () => { if (s.lignes.length && !await confirmer('Remplacer les ' + s.lignes.length + ' lignes de la simulation par la structure actuelle ?\nLes effectifs saisis seront effacés.')) return; simChange(() => { s.lignes = simDepuisStructure(); }); toast('Structure reprise. Vérifiez les lignes, puis saisissez les effectifs.'); };
+  s.lignes.forEach((l) => { if (l.t === 'BTS' && !l.opt) l.opt = 'aut'; });
+  const comparateur = () => {
+    const c = s.cmp || (s.cmp = { b1: 'gcb', e1: 12, b2: 'pibc', e2: 12 }), B = [SIM_BTS[c.b1], SIM_BTS[c.b2]], E = [num(c.e1), num(c.e2)], R = simR('sBts'), k = 1 + (s.pond ? regles(etat).coefSts : 0);
+    const deux = simBtsH(B[0], E[0] >= R) + simBtsH(B[1], E[1] >= R), demi = deux - simBtsCommun(B, E[0] + E[1]), fed = simBtsH(SIM_BTS.fed, true), noms = Object.entries(SIM_BTS).filter(([x]) => /gcb|fcte|pibc|fed/.test(x)).map(([x, b]) => [x, b.lib]);
+    const poser = (rg) => simChange(() => {
+      const finis = s.lignes.filter((l) => l.t === 'BTS' && l.opt === 'fed' && /1/.test(l.nom)); finis.forEach((l) => { l.effP = 0; l.divP = 0; });
+      s.lignes = s.lignes.filter((l) => !l.cmp);
+      [[c.b1, E[0]], [c.b2, E[1]]].forEach(([o, e]) => s.lignes.push({ id: uid(), t: 'BTS', nom: '1re année', opt: o, rg, effA: 0, divA: 0, effP: e, divP: 1, aj: '', cmp: 1 }));
+      toast('Les deux BTS sont dans la simulation' + (finis.length ? ', et la 1re année de FED passe à 0.' : '.'));
+    });
+    const lg = (lib, det, v, b) => h('tr', null, h('td', null, h('b', null, lib), h('div', { class: 'small muted' }, det)), h('td', { class: 'n' }, fmt(v)), s.pond ? h('td', { class: 'n' }, fmt(v * k)) : null, h('td', { class: 'n' }, (v > fed ? '+' : '') + fmt((v - fed) * k)), h('td', null, b));
+    return h('div', { style: 'margin-top:18px;border-top:1px solid var(--line,#dfe3ea);padding-top:14px' }, h('h3', { style: 'margin-top:0' }, 'Deux BTS : deux divisions ou deux demi-divisions ?'),
+      h('div', { class: 'row', style: 'gap:8px;flex-wrap:wrap' }, sel(c, 'b1', noms, 'cmpb1', '215px', 'Premier BTS'), inp(c, 'e1', 'cmpe1', { title: 'Étudiants du premier BTS' }), 'étudiants, et', sel(c, 'b2', noms, 'cmpb2', '215px', 'Second BTS'), inp(c, 'e2', 'cmpe2', { title: 'Étudiants du second BTS' }), 'étudiants'),
+      h('div', { class: 'tbl', style: 'margin-top:10px' }, h('table', { class: 'tsim' }, h('tr', null, h('th', null, 'Pour une année de formation'), h('th', { class: 'n' }, 'Heures par semaine'), s.pond ? h('th', { class: 'n' }, 'Avec pondération') : null, h('th', { class: 'n' }, 'Écart avec FED'), h('th', null)),
+        lg('Deux demi-divisions regroupées', 'Enseignement général en commun, enseignement professionnel séparé', demi, h('button', { class: 'btn sm', onclick: () => poser('1') }, 'Simuler')),
+        lg('Deux divisions entières', B.map((b, i) => fmt(E[i]) + ' étudiants : ' + fmt(simBtsH(b, E[i] >= R)) + ' h').join(' ; '), deux, h('button', { class: 'btn sm', onclick: () => poser('') }, 'Simuler')),
+        lg('Pour comparer : une division de FED dédoublée', '16 étudiants ou plus', fed, null))),
+      h('p', { class: 'small muted', style: 'margin-bottom:0' }, 'Les heures par division viennent des arrêtés. Le regroupement est une hypothèse de calcul : les arrêtés ne le prévoient pas, c\'est le rectorat qui dit quelles heures sont communes. À la rentrée 2027, seule la 1re année change ; la 2e année reste en FED jusqu\'à la session 2028.'));
+  };
   const tableau = ([k, nom]) => {
     const ls = s.lignes.filter((l) => SIM_TYPES[l.t].sec === k), ds = s.disp.filter((x) => x.sec === k), q = b[k], types = Object.entries(SIM_TYPES).filter(([, t]) => t.sec === k).map(([v, t]) => [v, t.lib]);
-    const ajoute = h('select', { class: 'btn sm', 'aria-label': 'Ajouter une formation en ' + nom, onchange: (e) => { const t = e.target.value; if (!t) return; simChange(() => { s.lignes.push({ id: uid(), t, nom: '', effA: '', divA: '', effP: '', divP: '', aj: '', opt: { pro: 'prod', cap: 'gen' }[SIM_TYPES[t].calc] }); }); } }, h('option', { value: '' }, '+ Formation…'), types.map(([v, l]) => h('option', { value: v }, l)));
+    const ajoute = h('select', { class: 'btn sm', 'aria-label': 'Ajouter une formation en ' + nom, onchange: (e) => { const t = e.target.value; if (!t) return; simChange(() => { s.lignes.push({ id: uid(), t, nom: '', effA: '', divA: '', effP: '', divP: '', aj: '', opt: { pro: 'prod', cap: 'gen', bts: 'gcb' }[SIM_TYPES[t].calc] }); }); } }, h('option', { value: '' }, '+ Formation…'), types.map(([v, l]) => h('option', { value: v }, l)));
     const ajDisp = h('select', { class: 'btn sm', 'aria-label': 'Ajouter un dispositif en ' + nom, onchange: (e) => { const v = e.target.value; if (v === '') return; simChange(() => { const z = SIM_DISP[+v]; s.disp.push(z ? { id: uid(), sec: k, nom: z[0], nb: 1, h: z[2] } : { id: uid(), sec: k, nom: '', nb: 1, h: 0 }); }); } }, h('option', { value: '' }, '+ Dispositif, heures à part…'), SIM_DISP.map((z, i) => z[1] === k ? h('option', { value: i }, z[0] + ' : ' + fmt(z[2]) + ' h') : null), h('option', { value: '99' }, 'Autre'));
     return h('div', { class: 'card' }, h('div', { class: 'bar' }, h('h3', { style: 'margin:0' }, nom), h('span', { class: 'muted' }, q.n ? (q.eP ? fmt(q.eP) + ' élèves prévus · ' : '') + fmt(q.P) + ' h théoriques' : ''), h('span', { class: 'sp' }), ajoute, ajDisp),
       ls.length || ds.length ? h('div', { class: 'tbl' }, h('table', { class: 'tsim' },
         h('tr', null, h('th', null, 'Formation'), h('th', { class: 'n' }, 'Effectif actuel'), h('th', { class: 'n' }, 'Div. actuelles'), h('th', { class: 'n' }, 'Effectif prévu'), h('th', { class: 'n' }, 'Div. prévues'), h('th', { class: 'n' }, 'Grille'), h('th', { class: 'n' }, 'Complém.'), h('th', { class: 'n' }, 'Pondér.'), h('th', { class: 'n', title: 'Heures à ajouter ou à retirer à la main' }, '± h'), h('th', { class: 'n' }, 'Total prévu'), h('th', null)),
         ls.map((l) => { const t = SIM_TYPES[l.t], p = simLigne(l, 'P'), id = 'sd' + l.id; const ph = (per) => l['div' + per] === '' || l['div' + per] === undefined ? (simDiv(l, per) ? fmt(simDiv(l, per)) : '') : '';
-          return h('tr', null, h('td', { style: 'min-width:230px' }, h('b', null, t.lib), h('div', { class: 'row', style: 'gap:5px;margin-top:4px;flex-wrap:wrap' }, inp(l, 'nom', id + 'n', { txt: 1, w: '98px', ph: 'Précision', title: 'Nom de la division ou de la spécialité' }), SIM_OPT[t.calc] ? sel(l, 'opt', SIM_OPT[t.calc], id + 'o', '122px', 'Spécialité (le nombre est le seuil de dédoublement en CAP)') : null),
-              t.calc === 'libre' ? h('div', { class: 'row small', style: 'gap:5px;margin-top:4px' }, inp(l, 'ce', id + 'ce', { w: '58px', title: 'Heures en classe entière par division' }), 'h +', inp(l, 'gr', id + 'gr', { w: '52px', title: 'Heures en groupes par division' }), 'h ×', inp(l, 'ng', id + 'ng', { w: '38px', ph: '2', title: 'Nombre de groupes' }), 'groupes') : null,
+          return h('tr', null, h('td', { style: 'min-width:230px' }, h('b', null, t.lib), h('div', { class: 'row', style: 'gap:5px;margin-top:4px;flex-wrap:wrap' }, inp(l, 'nom', id + 'n', { txt: 1, w: '98px', ph: 'Précision', title: 'Nom de la division ou de la spécialité' }), SIM_OPT[t.calc] ? sel(l, 'opt', SIM_OPT[t.calc], id + 'o', t.calc === 'bts' ? '205px' : '122px', 'Spécialité (le nombre est le seuil de dédoublement en CAP)') : null, SIM_BTS[l.opt] && t.calc === 'bts' ? sel(l, 'rg', SIM_RG, id + 'rg', '205px', 'Division entière ou demi-division regroupée') : null),
+              t.calc === 'libre' || (t.calc === 'bts' && !SIM_BTS[l.opt]) ? h('div', { class: 'row small', style: 'gap:5px;margin-top:4px' }, inp(l, 'ce', id + 'ce', { w: '58px', title: 'Heures en classe entière par division' }), 'h +', inp(l, 'gr', id + 'gr', { w: '52px', title: 'Heures en groupes par division' }), 'h ×', inp(l, 'ng', id + 'ng', { w: '38px', ph: '2', title: 'Nombre de groupes' }), 'groupes') : null,
               p.f ? h('div', { class: 'small muted', style: 'margin-top:4px' }, p.f) : null),
             h('td', null, inp(l, 'effA', id + 'ea', { title: 'Effectif actuel' })), h('td', null, inp(l, 'divA', id + 'da', { w: '50px', ph: ph('A'), title: 'Divisions actuelles' })), h('td', null, inp(l, 'effP', id + 'ep', { title: 'Effectif prévu' })), h('td', null, inp(l, 'divP', id + 'dp', { w: '50px', ph: ph('P'), title: 'Divisions prévues' })),
             h('td', { class: 'n' }, N(p.g)), h('td', { class: 'n' }, N(p.c)), h('td', { class: 'n' }, N(p.p)), h('td', null, inp(l, 'aj', id + 'aj', { w: '50px', neg: 1, title: 'Ajustement en heures' })), h('td', { class: 'n' }, h('b', null, N(p.tot))),
@@ -1191,7 +1243,8 @@ function vueSimDgh() {
         ds.map((x) => h('tr', null, h('td', null, inp(x, 'nom', 'dp' + x.id + 'n', { txt: 1, w: '100%', ph: 'Nom du dispositif', title: 'Nom du dispositif' })), h('td', { colspan: 8 }, h('div', { class: 'row small', style: 'gap:5px' }, inp(x, 'nb', 'dp' + x.id + 'q', { w: '50px', title: 'Nombre' }), '×', inp(x, 'h', 'dp' + x.id + 'h', { w: '58px', title: 'Heures' }), 'h')), h('td', { class: 'n' }, h('b', null, N(num(x.nb) * num(x.h)))), h('td', null, h('button', { class: 'btn sm dng', title: 'Retirer ce dispositif', onclick: () => simChange(() => { s.disp.splice(s.disp.indexOf(x), 1); }) }, '✕')))),
         h('tr', { class: 'tot' }, h('td', null, 'Total ' + nom), h('td', { class: 'n' }, N(q.eA)), h('td', null), h('td', { class: 'n' }, N(q.eP)), h('td', { colspan: 5 }), h('td', { class: 'n' }, fmt(q.P)), h('td', null)))) : h('p', { class: 'muted', style: 'margin:0' }, 'Aucune formation. Ajoutez-en une, ou reprenez la structure actuelle.'),
       k === 'LP' && ls.length ? h('p', { class: 'small muted', style: 'margin-bottom:0' }, 'Bac pro : une ligne par division, car les seuils (plus de 15 élèves en production, plus de 18 en services) se jugent division par division. Deux demi-divisions regroupées : une ligne chacune, avec 0,5 division.') : null,
-      k === 'SUP' && ls.length ? h('p', { class: 'small muted', style: 'margin-bottom:0' }, 'Les heures par division viennent de la grille de chaque diplôme. La reprise de la structure met les heures posées cette année dans Tempo, dédoublements compris : remplacez-les par celles du référentiel si elles diffèrent.') : null);
+      k === 'SUP' && ls.length ? h('p', { class: 'small muted', style: 'margin-bottom:0' }, 'FED, GCB, FCTE, PiBC et CIEL : grilles officielles. Autres BTS et CPGE : la reprise de la structure met les heures posées cette année dans Tempo, dédoublements compris ; vérifiez-les avec la grille du diplôme.') : null,
+      k === 'SUP' ? comparateur() : null);
   };
   const vus = SIM_SECS.filter(([k]) => b[k].n || b[k].disp), tot = (f) => vus.reduce((a, [k]) => a + (f(b[k]) || 0), 0), toutCale = vus.length > 0 && vus.every(([k]) => b[k].cale !== null), aFinir = vus.some(([k]) => b[k].manqueP);
   return h('div', null, h('h1', null, 'Simulation de la DGH'), h('p', { class: 'lead' }, 'Estimez la DGH de l\'an prochain à partir des effectifs prévus et des horaires officiels. Rien n\'est modifié dans votre répartition.'),
@@ -1213,6 +1266,7 @@ function vueSimDgh() {
         h('li', null, 'LEGT à l\'élève : H/E et part de structure publiés par l\'académie de Lille pour la rentrée 2026. Chaque académie a les siens : c\'est un ordre de grandeur.'),
         h('li', null, 'CAP : arrêté du 21 novembre 2018. 37 h par division, puis dédoublements selon l\'effectif (54 h à partir de 18 élèves dans le cas général).'),
         h('li', null, 'Bac pro : arrêté du 22 janvier 2024. Élèves ÷ 20 (production) ou ÷ 24 (services), × 16 en 2nde et 1re, × 13,5 en terminale ; la moitié pour les demi-divisions regroupées.'),
+        h('li', null, 'BTS GCB, FCTE et PiBC : arrêtés du 9 novembre 2026, annexe V : 34 heures-professeur par semaine sans dédoublement, 50 avec. BTS FED : arrêté du 26 février 2014, annexe III. BTS CIEL : référentiel national, annexe V.'),
         h('li', null, 'ULIS, association sportive, laboratoire, chorale : repères des académies de Grenoble et de Lille, à adapter.'))));
 }
 
