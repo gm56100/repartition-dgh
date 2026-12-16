@@ -1,4 +1,6 @@
-# Répartition DGH
+# Tempo
+
+*Les heures, bien réparties*
 
 Application de répartition de la dotation globale horaire (ventilation, équipes disciplinaires, TRM, fiches de poste, relevé STS Web). Elle remplace le classeur Ventil'Ho.
 

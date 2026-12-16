@@ -1,13 +1,13 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Répartition DGH</title>
-<meta name="application-version" content="7871288559">
+<title>Tempo</title>
+<meta name="application-version" content="7fad8732d4">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icones/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Répartition DGH">
+<meta name="apple-mobile-web-app-title" content="Tempo">
 <style>:root{
   --bg:#f5f6f8; --panel:#fff; --ink:#1d2433; --ink2:#5a6478; --line:#e3e6ec; --line2:#cfd4dd;
   --accent:#2f5bd3; --accent-soft:#e8eefc; --ok:#1f8a4c; --ok-soft:#e5f5ec; --warn:#b26a00; --warn-soft:#fff3df;
@@ -340,6 +340,7 @@ h1::after{content:"";position:absolute;left:0;bottom:0;width:72px;height:4px;bor
 .fsec{color:var(--sj-ble)} .fiche .msg{border-left-color:var(--sj-mag);background:#fdf3f8}
 .fb.fort{background:var(--sj-nuit);border-color:var(--sj-nuit)}
 #maj .btn:not(.pri){background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
+.devise{margin:2px 0 8px;font-size:15px;font-weight:600;color:var(--sj-mag)}
 </style></head>
 <body><div id="app"><aside id="nav"></aside><main id="main"></main></div>
 <div id="modal"></div><div id="toast"></div><div id="print"></div>
@@ -988,6 +989,7 @@ const fmt = (x, d = 2) => {
 };
 const fmtS = (x) => h('span', { class: x < -0.009 ? 'neg' : (x > 0.009 ? 'pos' : '') }, fmt(x));
 const lecture = () => etat && etat.version.statut === 'officielle';
+const NOM_APPLI = 'Tempo';
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'v' + Date.now() + Math.random().toString(16).slice(2));
 const maintenant = () => new Date().toISOString().slice(0, 19);
 const dateFr = (s) => s ? new Date(s).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' }) : '';
@@ -1211,7 +1213,7 @@ async function lancerInstallation() { if (!installer) return; installer.prompt()
 function aller(k) { vue = k; rendre(); }
 function majNav() {
   const n = $('#nav'); n.innerHTML = '';
-  n.append(h('div', { class: 'brand' }, h('img', { class: 'logo', src: ICONE, alt: '' }), 'Répartition DGH'));
+  n.append(h('div', { class: 'brand' }, h('img', { class: 'logo', src: ICONE, alt: '' }), NOM_APPLI));
   if (etat) {
     const v = etat.version;
     if (etat.meta.logo) n.append(h('div', { class: 'navlogo', title: etat.meta.etab.nom || '' }, h('img', { src: etat.meta.logo, alt: etat.meta.etab.nom || 'Logo' })));
@@ -1237,7 +1239,7 @@ function majNav() {
   n.append(h('button', { onclick: preferences }, h('span', { class: 'ico' }, '☰'), h('span', { class: 'lib' }, 'Préférences')),
     h('button', { onclick: () => window.open('Mode-d-emploi.html', '_blank') }, h('span', { class: 'ico' }, '?'), h('span', { class: 'lib' }, 'Mode d\'emploi')));
   if (etat) n.append(h('button', { onclick: fermer }, h('span', { class: 'ico' }, '✕'), h('span', { class: 'lib' }, 'Fermer la version')));
-  document.title = etat ? (modifie ? '● ' : '') + v_nom() + ' – Répartition DGH' : 'Répartition DGH';
+  document.title = etat ? (modifie ? '● ' : '') + v_nom() + ' – ' + NOM_APPLI : NOM_APPLI;
 }
 const v_nom = () => etat.version.nom || 'Répartition';
 async function fermer() {
@@ -1346,7 +1348,7 @@ function aideInstallation() {
   return h('div', { class: 'card installer' }, h('div', { class: 'gi' }, '⤓'), h('div', { style: 'flex:1' },
     h('b', null, 'Installer l\'application sur cet ordinateur'),
     h('div', { class: 'small' }, 'Elle aura son icône et sa fenêtre, fonctionnera sans connexion et se mettra à jour toute seule dès qu\'internet est disponible.'),
-    installer ? null : h('div', { class: 'small', style: 'margin-top:6px' }, safari ? ['Dans Safari : menu ', h('b', null, 'Fichier › Ajouter au Dock…'), '.'] : firefox ? 'Firefox ne sait pas installer d\'application : ouvrez cette page avec Chrome, Edge ou Safari.' : ['Cliquez sur l\'icône ', h('b', null, '⤓'), ' à droite de la barre d\'adresse, ou menu ', h('b', null, '⋮ › Installer Répartition DGH'), '.'])),
+    installer ? null : h('div', { class: 'small', style: 'margin-top:6px' }, safari ? ['Dans Safari : menu ', h('b', null, 'Fichier › Ajouter au Dock…'), '.'] : firefox ? 'Firefox ne sait pas installer d\'application : ouvrez cette page avec Chrome, Edge ou Safari.' : ['Cliquez sur l\'icône ', h('b', null, '⤓'), ' à droite de la barre d\'adresse, ou menu ', h('b', null, '⋮ › Installer Tempo'), '.'])),
     installer ? h('button', { class: 'btn pri', onclick: lancerInstallation }, 'Installer') : null);
 }
 function vueDemarrage() {
@@ -1365,7 +1367,7 @@ function vueDemarrage() {
       h('span', { class: 'muted small' }, (x.annee || '') + (x.auteur ? ' · ' + x.auteur : '') + ' · ' + dateFr(x.date)))));
   });
   return h('div', { class: 'demarrage' },
-    h('div', { class: 'hero' }, logoLocal() ? h('img', { class: 'herologo', src: logoLocal(), alt: '' }) : h('img', { class: 'logo big', src: ICONE, alt: '' }), h('div', null, h('h1', null, 'Répartition de la DGH'),
+    h('div', { class: 'hero' }, logoLocal() ? h('img', { class: 'herologo', src: logoLocal(), alt: '' }) : h('img', { class: 'logo big', src: ICONE, alt: '' }), h('div', null, h('h1', null, NOM_APPLI), h('p', { class: 'devise' }, 'Les heures, bien réparties'),
       h('p', { class: 'lead', style: 'margin:0' }, 'Ventilation des moyens, équipes disciplinaires, TRM et fiches de poste. Tout reste sur votre ordinateur : aucune donnée n\'est envoyée sur internet.'))),
     aideInstallation(),
     h('div', { class: 'grid g2' },
@@ -1396,18 +1398,24 @@ function vueAccueil() {
     (() => { const k = res.personnes.filter((o) => o.mixte && o.verif.st === 'bad'); return k.length ? h('div', { class: 'alerte' }, h('b', null, '⚠ Contrat : ' + k.length + ' professeur(s) sous le minimum d\'heures'), k.map((o) => h('div', null, o.nom + ' : ' + o.verif.msg)), h('button', { class: 'btn sm', style: 'margin-top:8px', onclick: () => aller('partages') }, 'Voir les professeurs à cheval')) : null; })(),
     etat.dotations.map((d) => { const o = res.dot[d.id]; return h('div', { class: 'card' },
       h('div', { class: 'row' }, h('h2', { style: 'margin:0' }, etat.dotations.length > 1 ? 'Dotation ' + d.id + ' – ' + d.nom : 'Dotation'), h('span', { class: 'sp', style: 'flex:1' }), h('button', { class: 'btn sm', onclick: () => { dotSel = d.id; vue = 'dotation'; rendre(); } }, 'Détail')),
-      h('div', { class: 'grid g4', style: 'margin-top:12px' },
-        kpi('DGH reçue', fmt(o.dgh) + ' h', fmt(o.hp) + ' h postes + ' + fmt(o.hsa) + ' HSA'),
-        kpi('Attribué aux professeurs', fmt(o.realTot) + ' h', 'solde : ', fmtS(o.soldeReal.K), ' h'),
-        kpi('HSA attribuées', fmt(o.realHSA), 'sur ' + fmt(o.hsa) + ' · solde ', fmtS(o.soldeReal.H)),
-        kpi('Heures sans professeur', h('span', { class: Math.abs(o.sansProf) > 0.009 ? 'neg' : '' }, fmt(o.sansProf) + ' h'), 'sur ' + fmt(o.Jp) + ' h devant élèves')),
-      h('p', { class: 'small', style: 'margin:12px 0 0' }, h('b', null, 'Bilan réel : '), o.commReal), tableauSecteurs(d)); }),
+      chiffresDot(o),
+      h('p', { class: 'small', style: 'margin:12px 0 0' }, h('b', null, 'Commentaire : '), o.commReal), tableauSecteurs(d)); }),
     h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, 'Contrôle de cohérence ', pb.length ? h('span', { class: 'pill bad' }, pb.length + ' équipe(s) à revoir') : h('span', { class: 'pill ok' }, 'Tout est cohérent')),
       h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Équipe'), h('th', null, 'Saisie'), h('th', null, 'Vérification heures'), h('th', null, 'Points d\'attention'), h('th', null, '')),
         coh.map((c, i) => h('tr', null, h('td', null, c.ed), h('td', null, h('span', { class: 'pill ' + (c.msg === 'Saisie cohérente' ? 'ok' : 'bad') }, c.msg)),
           h('td', null, h('span', { class: 'pill ' + (c.statut === 'OK' ? 'ok' : 'bad') }, c.statut)),
           h('td', { class: 'small' }, c.alertes.length ? c.alertes.slice(0, 3).map((a) => h('div', null, a)) : h('span', { class: 'muted' }, '—'), c.alertes.length > 3 ? h('div', { class: 'muted' }, '+ ' + (c.alertes.length - 3) + ' autre(s)') : null),
           h('td', null, h('button', { class: 'btn sm', onclick: () => { edSel = i; ongletED = 'ventil'; vue = 'equipes'; rendre(); } }, 'Ouvrir'))))))));
+}
+/* Les 4 chiffres de la dotation : DGH reçue, heures postes et HSA attribuées, solde */
+function chiffresDot(o) {
+  const x = r2(o.soldeReal.K), t = Math.abs(x) < 0.005 ? 0 : x;
+  return [h('div', { class: 'grid g4', style: 'margin-top:12px' },
+    kpi('DGH reçue (total)', fmt(o.dgh) + ' h', fmt(o.hp) + ' h postes + ' + fmt(o.hsa) + ' HSA'),
+    kpi('Heures postes attribuées', fmt(o.realHP) + ' h', 'sur ' + fmt(o.hp) + ' h reçues'),
+    kpi('HSA attribuées', fmt(o.realHSA) + ' h', 'sur ' + fmt(o.hsa) + ' h reçues'),
+    kpi('Solde', h('span', { class: t < 0 ? 'neg' : 'pos' }, (t > 0 ? '+' : t < 0 ? '−' : '') + fmt(Math.abs(t)) + ' h'), t < 0 ? 'dépassement de la dotation' : t > 0 ? 'heures encore disponibles' : 'dotation entièrement utilisée')),
+  Math.abs(o.sansProf) > 0.009 ? h('div', { class: 'alerte', style: 'margin:12px 0 0' }, '⚠ ' + fmt(o.sansProf) + ' h de la ventilation n\'ont pas encore de professeur : elles ne sont pas comptées dans le solde.') : null];
 }
 const kpi = (lab, val, ...det) => h('div', { class: 'kpi' }, h('div', { class: 'lab' }, lab), h('div', { class: 'val' }, val), h('div', { class: 'det' }, det));
 
@@ -1969,9 +1977,9 @@ function vueBilanED(ed, r, coh) {
 function vueDotation() {
   const d = etat.dotations.find((x) => x.id === dotSel) || etat.dotations[0];
   const o = res.dot[d.id];
-  const ligne = (lib, a, b, c) => h('tr', null, h('td', null, lib), h('td', { class: 'n' }, a), h('td', { class: 'n' }, b), h('td', { class: 'n' }, c));
   return h('div', null, h('h1', null, 'Dotation : saisie et bilan'),
     choixDot(),
+    h('div', { style: 'margin-bottom:16px' }, chiffresDot(o), h('p', { class: 'small', style: 'margin:12px 0 0' }, h('b', null, 'Commentaire : '), o.commReal)),
     h('div', { class: 'grid g2' },
       h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Dotation reçue'), h('div', { class: 'grid g3' },
         h('label', { class: 'f' }, 'Heures postes (ORS)', champ(d, 'hp', { type: 'num', fid: 'dhp' })), h('label', { class: 'f' }, 'Heures sup. (HSA)', champ(d, 'hsa', { type: 'num', fid: 'dhsa' })),
@@ -1981,18 +1989,12 @@ function vueDotation() {
         h('div', { class: 'grid g2' }, [0, 1].map((i) => [h('label', { class: 'f' }, 'Heures spécifiques – nature', champ(d.hspe[i], 'nature', { fid: 'hsn' + i })), h('label', { class: 'f' }, 'Nombre', champ(d.hspe[i], 'nombre', { type: 'num', fid: 'hsv' + i }))]),
           [0, 1].map((i) => [h('label', { class: 'f' }, 'HSE – nature', champ(d.hse[i], 'nature', { fid: 'hen' + i })), h('label', { class: 'f' }, 'Nombre', champ(d.hse[i], 'nombre', { type: 'num', fid: 'hev' + i }))])))),
     (d.secteurs || []).length ? h('div', { class: 'card' }, h('h3', { style: 'margin:0' }, 'Par secteur'), tableauSecteurs(d, true)) : null,
-    h('div', { class: 'tbl' }, h('table', null,
-      h('tr', null, h('th', null, ''), h('th', { class: 'n' }, 'Heures postes'), h('th', { class: 'n' }, 'HSA'), h('th', { class: 'n' }, 'Total DGH')),
-      ligne('Dotation reçue', fmt(o.hp), fmt(o.hsa), fmt(o.dgh)),
-      ligne('Consommée (heures attribuées aux professeurs)', fmt(o.realHP), fmt(o.realHSA), fmt(o.realTot)),
-      ligne(h('b', null, 'Solde'), fmtS(o.soldeReal.E), fmtS(o.soldeReal.H), fmtS(o.soldeReal.K)),
-      h('tr', null, h('td', { colspan: 4, class: 'small' }, h('b', null, 'Commentaire : '), o.commReal)))),
     h('div', { class: 'grid g3', style: 'margin-top:14px' },
       h('div', { class: 'card' }, kpi('IMP', fmt(o.impConso) + ' / ' + fmt(o.imp), 'solde ', fmtS(o.imp - o.impConso))),
       h('div', { class: 'card' }, kpi('Heures spécifiques', fmt(o.hspeConso) + ' / ' + fmt(o.hspePrevu), 'solde ', fmtS(o.hspePrevu - o.hspeConso))),
       h('div', { class: 'card' }, kpi('HSE', fmt(o.hseConso) + ' / ' + fmt(o.hsePrevu), 'solde ', fmtS(o.hsePrevu - o.hseConso)))),
     blocEcretage(d),
-    h('p', { class: 'muted small' }, 'La consommation compte les heures attribuées à des professeurs, avec les pondérations écrêtées.', Math.abs(o.sansProf) > 0.009 ? h('b', null, ' ' + fmt(o.sansProf) + ' h de la ventilation n\'ont pas encore de professeur et ne sont pas comptées.') : '', ' Le bilan se met à jour en direct.'));
+    h('p', { class: 'muted small' }, 'La consommation compte les heures attribuées à des professeurs, avec les pondérations écrêtées. Le bilan se met à jour en direct.'));
 }
 /* Pondérations retenues et écrêtées, avec le détail par professeur */
 function blocEcretage(d) {

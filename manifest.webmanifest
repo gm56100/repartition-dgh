@@ -1,6 +1,6 @@
 {
-  "name": "Répartition DGH",
-  "short_name": "DGH",
+  "name": "Tempo – Répartition DGH",
+  "short_name": "Tempo",
   "description": "Répartition de la dotation globale horaire : équipes disciplinaires, TRM, fiches de poste. Les données restent sur l'ordinateur.",
   "lang": "fr",
   "id": "./",
