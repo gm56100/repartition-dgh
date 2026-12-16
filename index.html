@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tempo</title>
-<meta name="application-version" content="7fad8732d4">
+<meta name="application-version" content="2e775017b0">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -374,11 +374,11 @@ const TXT = {
   OK: "Vous êtes dans le cadre de votre dotation.",
   TOTAL: "Attention, vous dépassez votre dotation globale horaire! ",
   HC: "Vous dépassez votre quota d'heures postes. ",
-  HSA1: "Votre solde négatif de HSA peut correspondre ",
-  HSA11: " à des heures postes non utilisées, ",
+  HSA1: "Votre solde négatif de HSA peut correspondre",
+  HSA11: " à des heures postes non utilisées.",
   HSA3: "Vous dépassez réellement votre quota d'HSA de ",
   HSA4: " h, compte tenu ",
-  HSA41: "des heures postes non utlisées. ",
+  HSA41: "des heures postes non utilisées. ",
 };
 
 const num = (x) => {
@@ -571,13 +571,15 @@ function calculEquipe(etat, ed) {
 }
 
 function commentaireDotation(E, H, K) {
-  const sur = Math.max(E, 0);
+  const sur = Math.max(E, 0), tol = 0.021; // un ou deux centièmes d'écart : simple arrondi
+  if (Math.abs(K) < tol) K = 0;
   let t = '';
   if (E >= -0.01 && H >= -0.01 && K >= -0.01) t += TXT.OK;
   if (K < -0.01) t += TXT.TOTAL;
-  if (E < -0.01) t += TXT.HC;
-  if (H < -0.01 && H >= -sur) t += TXT.HSA1 + TXT.HSA11;
-  if (H < -sur) t += TXT.HSA3 + fixed2(-H) + '-' + fixed2(sur) + ' = ' + fixed2(-H - sur) + TXT.HSA4 + TXT.HSA41;
+  if (E < -tol) t += TXT.HC;
+  if (H < -0.01 && H >= -sur - tol) t += TXT.HSA1 + TXT.HSA11;
+  if (H < -sur - tol && sur < 0.005) t += "Vous dépassez votre quota d'HSA de " + fixed2(-H) + ' h. ';
+  else if (H < -sur - tol) t += TXT.HSA3 + fixed2(-H) + '-' + fixed2(sur) + ' = ' + fixed2(-H - sur) + TXT.HSA4 + TXT.HSA41;
   return t;
 }
 
@@ -587,8 +589,11 @@ function calculTout(etat) {
   etat.dotations.forEach((d) => {
     const L = d.id;
     const s = (f) => eds.reduce((a, r) => a + f(r), 0);
+    // DGH saisie par secteur (LP, LEGT, SUP) mais pas au total : le total est la somme des secteurs
+    const parSecteur = !num(d.hp) && !num(d.hsa) && (d.secteurs || []).some((x) => num(x.hp) + num(x.hsa) > 0);
+    const recu = (k) => parSecteur ? r2(d.secteurs.reduce((a, x) => a + num(x[k]), 0)) : num(d[k]);
     const o = {
-      hp: num(d.hp), hsa: num(d.hsa), imp: num(d.imp),
+      hp: recu('hp'), hsa: recu('hsa'), parSecteur, imp: num(d.imp),
       prevHP: s((r) => r.prev[L].D), prevHSA: s((r) => r.prev[L].M),
       realHP: s((r) => r.real[L].D), realHSA: s((r) => r.real[L].M),
       impConso: s((r) => r.real[L].R), hspeConso: s((r) => r.real[L].U), hseConso: s((r) => r.real[L].T),
@@ -600,7 +605,8 @@ function calculTout(etat) {
     o.pond = s((r) => r.real[L].K); o.ecretage = L === 'A' ? s((r) => r.profs.reduce((a, c) => a + c.Kb - c.K, 0)) : 0;
     o.realTot = o.realHP + o.realHSA;
     o.soldeReal = { E: o.hp - o.realHP, H: o.hsa - o.realHSA, K: o.dgh - o.realTot };
-    o.commReal = commentaireDotation(o.soldeReal.E, o.soldeReal.H, o.soldeReal.K);
+    o.saisie = o.dgh > 0; // sans DGH reçue, il n'y a ni solde ni dépassement
+    o.commReal = o.saisie ? commentaireDotation(o.soldeReal.E, o.soldeReal.H, o.soldeReal.K) : 'La DGH reçue n\'est pas encore saisie.';
     dot[L] = o;
   });
   const personnes = calculPersonnes(etat, eds);
@@ -1191,7 +1197,8 @@ function etapes() {
   const pb = coh.filter((c) => c.msg !== 'Saisie cohérente' || c.statut !== 'OK').length;
   const dots = etat.dotations.map((d) => res.dot[d.id]);
   const dgh = dots.reduce((a, o) => a + o.dgh, 0);
-  const depasse = dots.some((o) => o.soldeReal.K < -0.01 || o.soldeReal.E < -0.01);
+  const depasse = dots.some((o) => o.saisie && o.soldeReal.K < -0.02);
+  const aSaisir = etat.dotations.filter((d) => !res.dot[d.id].saisie).map((d) => d.nom);
   const nivSansDiv = etat.niveaux.filter((n) => !n.divisions.filter(Boolean).length).length;
   const nbProfs = etat.equipes.reduce((a, e) => a + e.profs.length, 0);
   const off = etat.version.statut === 'officielle';
@@ -1199,7 +1206,7 @@ function etapes() {
     { k: 'param', st: m.etab.nom && m.annee ? 'ok' : 'todo', det: m.etab.nom && m.annee ? (m.annee + ' · ' + m.etab.nom) : 'Renseigner l\'établissement et l\'année' },
     { k: 'structure', st: !etat.niveaux.length ? 'todo' : nivSansDiv ? 'warn' : 'ok', det: etat.niveaux.length ? etat.niveaux.length + ' niveaux · ' + etat.niveaux.reduce((a, n) => a + n.divisions.filter(Boolean).length, 0) + ' divisions' + (nivSansDiv ? ' · ' + nivSansDiv + ' niveau(x) sans division' : '') : 'Aucun niveau' },
     { k: 'matieres', st: etat.matieres.length ? 'ok' : 'todo', det: etat.matieres.length ? etat.matieres.length + ' matières' : 'Aucune matière' },
-    { k: 'dotation', st: !dgh ? 'todo' : depasse ? 'warn' : 'ok', det: !dgh ? 'Saisir la DGH reçue' : fmt(dgh) + ' h' + (depasse ? ' · dépassement' : '') },
+    { k: 'dotation', st: !dgh ? 'todo' : depasse || aSaisir.length ? 'warn' : 'ok', det: !dgh ? 'Saisir la DGH reçue' : fmt(dgh) + ' h' + (depasse ? ' · dépassement' : '') + (aSaisir.length ? ' · DGH à saisir : ' + aSaisir.join(', ') : '') },
     { k: 'equipes', st: !etat.equipes.length ? 'todo' : pb ? 'warn' : 'ok', det: etat.equipes.length ? etat.equipes.length + ' équipes · ' + nbProfs + ' professeurs' + (pb ? ' · ' + pb + ' à revoir' : '') : 'Aucune équipe', nb: pb },
     { k: 'fiches', st: pb || !nbProfs ? 'todo' : 'ok', det: pb ? 'Après correction des équipes' : 'Prêtes à imprimer' },
     { k: 'versions', st: off ? 'ok' : 'todo', det: off ? 'Version officielle' : 'Brouillon, à faire valider' },
@@ -1409,12 +1416,12 @@ function vueAccueil() {
 }
 /* Les 4 chiffres de la dotation : DGH reçue, heures postes et HSA attribuées, solde */
 function chiffresDot(o) {
-  const x = r2(o.soldeReal.K), t = Math.abs(x) < 0.005 ? 0 : x;
+  const x = r2(o.soldeReal.K), t = Math.abs(x) < 0.021 ? 0 : x;
   return [h('div', { class: 'grid g4', style: 'margin-top:12px' },
-    kpi('DGH reçue (total)', fmt(o.dgh) + ' h', fmt(o.hp) + ' h postes + ' + fmt(o.hsa) + ' HSA'),
+    kpi('DGH reçue (total)', fmt(o.dgh) + ' h', o.saisie ? fmt(o.hp) + ' h postes + ' + fmt(o.hsa) + ' HSA' + (o.parSecteur ? ' (somme des secteurs)' : '') : 'à saisir à l\'étape Dotation'),
     kpi('Heures postes attribuées', fmt(o.realHP) + ' h', 'sur ' + fmt(o.hp) + ' h reçues'),
     kpi('HSA attribuées', fmt(o.realHSA) + ' h', 'sur ' + fmt(o.hsa) + ' h reçues'),
-    kpi('Solde', h('span', { class: t < 0 ? 'neg' : 'pos' }, (t > 0 ? '+' : t < 0 ? '−' : '') + fmt(Math.abs(t)) + ' h'), t < 0 ? 'dépassement de la dotation' : t > 0 ? 'heures encore disponibles' : 'dotation entièrement utilisée')),
+    !o.saisie ? kpi('Solde', '—', 'DGH reçue non saisie') : kpi('Solde', h('span', { class: t < 0 ? 'neg' : 'pos' }, (t > 0 ? '+' : t < 0 ? '−' : '') + fmt(Math.abs(t)) + ' h'), t < 0 ? 'dépassement de la dotation' : t > 0 ? 'heures encore disponibles' : 'dotation entièrement utilisée')),
   Math.abs(o.sansProf) > 0.009 ? h('div', { class: 'alerte', style: 'margin:12px 0 0' }, '⚠ ' + fmt(o.sansProf) + ' h de la ventilation n\'ont pas encore de professeur : elles ne sont pas comptées dans le solde.') : null];
 }
 const kpi = (lab, val, ...det) => h('div', { class: 'kpi' }, h('div', { class: 'lab' }, lab), h('div', { class: 'val' }, val), h('div', { class: 'det' }, det));
@@ -1490,7 +1497,7 @@ function tableauSecteurs(d, saisie) {
         n(saisie ? champ(s, 'hp', { type: 'num', fid: 'shp' + i }) : fmt(num(s.hp))), n(saisie ? champ(s, 'hsa', { type: 'num', fid: 'shsa' + i }) : fmt(num(s.hsa))),
         n(fmt(k.hp)), n(fmt(k.hsa)), n(fmt(k.tot)), n(recu ? fmtS(recu - k.tot) : '—'), n(fmt(r2(k.Jp - k.J)))); }),
       Math.abs(nc.tot) + Math.abs(nc.Jp) > 0.009 ? h('tr', null, h('td', null, 'Non rattaché'), n(''), n(''), n(fmt(nc.hp)), n(fmt(nc.hsa)), n(fmt(nc.tot)), n(''), n(fmt(r2(nc.Jp - nc.J)))) : null,
-      h('tr', { class: 'tot' }, h('td', null, 'Total ' + d.nom), n(fmt(o.hp)), n(fmt(o.hsa)), n(fmt(o.realHP)), n(fmt(o.realHSA)), n(fmt(o.realTot)), n(fmtS(o.soldeReal.K)), n(fmt(r2(Object.values(c).reduce((a, k) => a + k.Jp - k.J, 0))))))),
+      h('tr', { class: 'tot' }, h('td', null, 'Total ' + d.nom), n(fmt(o.hp)), n(fmt(o.hsa)), n(fmt(o.realHP)), n(fmt(o.realHSA)), n(fmt(o.realTot)), n(o.saisie ? fmtS(o.soldeReal.K) : '—'), n(fmt(r2(Object.values(c).reduce((a, k) => a + k.Jp - k.J, 0))))))),
     ecart ? h('div', { class: 'info', style: 'margin-top:8px' }, rempli ? 'La somme des secteurs (' + fmt(shp) + ' h postes + ' + fmt(shsa) + ' HSA) ne correspond pas au total de la dotation (' + fmt(o.hp) + ' + ' + fmt(o.hsa) + '). ' : 'Saisissez la DGH reçue pour chaque secteur' + (saisie ? '. ' : ' à l\'étape Dotation. '),
       saisie && rempli ? h('button', { class: 'btn sm', disabled: lecture(), onclick: () => change(() => { d.hp = r2(shp); d.hsa = r2(shsa); }) }, 'Prendre la somme comme total') : null) : null,
     saisie ? h('p', { class: 'muted small' }, 'Secteurs fongibles : un solde négatif dans l\'un est couvert par les autres, au prorata de ce qu\'il leur reste ; seul le total compte. Pour un professeur présent dans plusieurs secteurs, ses HSA et allègements sont répartis au prorata de ses heures. « Non rattaché » : allègements de professeurs sans classe, ou niveaux sans secteur.') : null);
@@ -2105,7 +2112,7 @@ function vueRecap() {
     etat.equipes.map((ed, i) => { const t = res.eds[i].tot; return ed.profs.length ? h('tr', null, h('td', null, ed.nom), [t.N - t.M, t.E, t.J, t.K].map((x) => h('td', { class: 'n' }, fmt(x))), h('td', { class: 'n' }, t.L), [t.M, t.N, t.R, t.T, t.U].map((x) => h('td', { class: 'n' }, fmt(x)))) : null; }),
     h('tr', { class: 'tot' }, h('td', null, 'TOTAUX'), [tot.HP, tot.E, tot.J, tot.K].map((x) => h('td', { class: 'n' }, fmt(x))), h('td', { class: 'n' }, res.eds.some((r) => r.tot.L === 'NON') ? 'NON' : 'OK'), [tot.M, tot.N, tot.R, tot.T, tot.U].map((x) => h('td', { class: 'n' }, fmt(x)))),
     etat.dotations.map((d) => { const o = res.dot[d.id], n = (x) => h('td', { class: 'n' }, x === undefined ? '' : fmtS(x));
-      return h('tr', { class: 'tot' }, h('td', null, 'Solde' + (etat.dotations.length > 1 ? ' ' + d.nom : '')), [o.soldeReal.E, undefined, undefined, undefined, undefined, o.soldeReal.H, o.soldeReal.K, o.imp - o.impConso, o.hsePrevu - o.hseConso, o.hspePrevu - o.hspeConso].map(n)); }));
+      return h('tr', { class: 'tot' }, h('td', null, 'Solde' + (etat.dotations.length > 1 ? ' ' + d.nom : '')), [o.saisie ? o.soldeReal.E : undefined, undefined, undefined, undefined, undefined, o.saisie ? o.soldeReal.H : undefined, o.saisie ? o.soldeReal.K : undefined, o.imp - o.impConso, o.hsePrevu - o.hseConso, o.hspePrevu - o.hspeConso].map(n)); }));
   const table = h('table', null, head, corps);
   return h('div', null, h('h1', null, 'Récapitulatif général'),
     h('div', { class: 'bar' }, h('button', { class: 'chip' + (recapMode === 'ed' ? ' on' : ''), onclick: () => { recapMode = 'ed'; rendre(); } }, 'Par équipe'), h('button', { class: 'chip' + (recapMode === 'alpha' ? ' on' : ''), onclick: () => { recapMode = 'alpha'; rendre(); } }, 'Alphabétique'),
