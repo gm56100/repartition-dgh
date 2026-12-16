@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Répartition DGH</title>
-<meta name="application-version" content="1a23d08ef3">
+<meta name="application-version" content="7871288559">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -428,7 +428,11 @@ function calculSecteurs(etat, res, L) {
     ids.forEach((k) => { o[k].Kp = r.prev[L].K * pp[k]; });
     ed.profs.forEach((p, j) => {
       const c = r.profs[j], h = zero(), w = zero();
-      if (cle(p.nom)) ed.blocs.forEach((b, bi) => { if (r.blocs[bi].dot === L) b.cells.forEach((x, ci) => { if (cle(x.prof) !== cle(p.nom)) return; const cc = r.blocs[bi].cells[ci]; h[secs[bi]] += cc.t; w[secs[bi]] += poids(cc); }); });
+      // écrêtage appliqué à chaque type de pondération (10 h au plus en 1re / terminale, part de service…)
+      const q = (x, max) => (x > 0 ? Math.max(0, Math.min(x, c.Z.A, max)) / x : 0);
+      const qt = q(c.G, R.plafondTerm), qs = q(c.H, Infinity), qc = q(c.I, Infinity);
+      const poidsP = (x) => rep ? x.t : x.term * R.coefTerm * qt + x.sts * R.coefSts * qs + x.cpge * R.coefCpge * qc;
+      if (cle(p.nom)) ed.blocs.forEach((b, bi) => { if (r.blocs[bi].dot === L) b.cells.forEach((x, ci) => { if (cle(x.prof) !== cle(p.nom)) return; const cc = r.blocs[bi].cells[ci]; h[secs[bi]] += cc.t; w[secs[bi]] += poidsP(cc); }); });
       const ph = part(h) || ailleurs, pw = part(w) || ph;
       const K = L === 'A' ? c.K : 0, E = num(p.allg[L]), AB = c.AB[L];
       ids.forEach((k) => {
@@ -494,6 +498,7 @@ function calculEquipe(etat, ed) {
       Z[L] = Y[L] - num(p.allg[L]);
     });
     let K;
+    const Kb = rep ? J.A * R.coefRep : G * R.coefTerm + H * R.coefSts + I * R.coefCpge; // avant écrêtage
     if (rep) K = Math.min(J.A, Z.A) * R.coefRep;
     else {
       const a = Math.min(G, Z.A, R.plafondTerm), b = Math.min(H, Z.A), c = Math.min(I, Z.A);
@@ -525,7 +530,7 @@ function calculEquipe(etat, ed) {
       else if (N >= (1 - ttpa) * sumY - 1e-9 && N <= (1 + ttpa) * sumY + 1e-9) Lv = 'HUM ' + r2(N);
       else Lv = N - sumY;
     } else Lv = N >= sumY - 1e-9 ? 'OK' : N - sumY;
-    return { G, H, I, J, Y, Z, K, AB, AA, N, M, L: Lv, anyX, ors, sumD,
+    return { G, H, I, J, Y, Z, K, Kb, AB, AA, N, M, L: Lv, anyX, ors, sumD,
       allg: DOTS.reduce((a, L) => a + num(p.allg[L]), 0),
       imp: DOTS.reduce((a, L) => a + num(p.imp[L]), 0),
       hse: DOTS.reduce((a, L) => a + num(p.hse[L]), 0),
@@ -590,10 +595,10 @@ function calculTout(etat) {
       hsePrevu: num(d.hse[0].nombre) + num(d.hse[1].nombre),
     };
     o.dgh = o.hp + o.hsa;
-    o.prevTot = o.prevHP + o.prevHSA; o.realTot = o.realHP + o.realHSA;
-    o.soldePrev = { E: o.hp - o.prevHP, H: o.hsa - o.prevHSA, K: o.dgh - o.prevTot };
+    o.sansProf = s((r) => r.prev[L].J - r.real[L].J); o.Jp = s((r) => r.prev[L].J);
+    o.pond = s((r) => r.real[L].K); o.ecretage = L === 'A' ? s((r) => r.profs.reduce((a, c) => a + c.Kb - c.K, 0)) : 0;
+    o.realTot = o.realHP + o.realHSA;
     o.soldeReal = { E: o.hp - o.realHP, H: o.hsa - o.realHSA, K: o.dgh - o.realTot };
-    o.commPrev = commentaireDotation(o.soldePrev.E, o.soldePrev.H, o.soldePrev.K);
     o.commReal = commentaireDotation(o.soldeReal.E, o.soldeReal.H, o.soldeReal.K);
     dot[L] = o;
   });
@@ -1393,9 +1398,9 @@ function vueAccueil() {
       h('div', { class: 'row' }, h('h2', { style: 'margin:0' }, etat.dotations.length > 1 ? 'Dotation ' + d.id + ' – ' + d.nom : 'Dotation'), h('span', { class: 'sp', style: 'flex:1' }), h('button', { class: 'btn sm', onclick: () => { dotSel = d.id; vue = 'dotation'; rendre(); } }, 'Détail')),
       h('div', { class: 'grid g4', style: 'margin-top:12px' },
         kpi('DGH reçue', fmt(o.dgh) + ' h', fmt(o.hp) + ' h postes + ' + fmt(o.hsa) + ' HSA'),
-        kpi('Prévu (structure)', fmt(o.prevTot) + ' h', 'solde : ', fmtS(o.soldePrev.K), ' h'),
         kpi('Attribué aux professeurs', fmt(o.realTot) + ' h', 'solde : ', fmtS(o.soldeReal.K), ' h'),
-        kpi('HSA attribuées', fmt(o.realHSA), 'sur ' + fmt(o.hsa) + ' · solde ', fmtS(o.soldeReal.H))),
+        kpi('HSA attribuées', fmt(o.realHSA), 'sur ' + fmt(o.hsa) + ' · solde ', fmtS(o.soldeReal.H)),
+        kpi('Heures sans professeur', h('span', { class: Math.abs(o.sansProf) > 0.009 ? 'neg' : '' }, fmt(o.sansProf) + ' h'), 'sur ' + fmt(o.Jp) + ' h devant élèves')),
       h('p', { class: 'small', style: 'margin:12px 0 0' }, h('b', null, 'Bilan réel : '), o.commReal), tableauSecteurs(d)); }),
     h('div', { class: 'card' }, h('h2', { style: 'margin-top:0' }, 'Contrôle de cohérence ', pb.length ? h('span', { class: 'pill bad' }, pb.length + ' équipe(s) à revoir') : h('span', { class: 'pill ok' }, 'Tout est cohérent')),
       h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Équipe'), h('th', null, 'Saisie'), h('th', null, 'Vérification heures'), h('th', null, 'Points d\'attention'), h('th', null, '')),
@@ -1979,19 +1984,35 @@ function vueDotation() {
     h('div', { class: 'tbl' }, h('table', null,
       h('tr', null, h('th', null, ''), h('th', { class: 'n' }, 'Heures postes'), h('th', { class: 'n' }, 'HSA'), h('th', { class: 'n' }, 'Total DGH')),
       ligne('Dotation reçue', fmt(o.hp), fmt(o.hsa), fmt(o.dgh)),
-      h('tr', { class: 'sep' }, h('td', { colspan: 4 }, 'Consommation prévisionnelle (structure)')),
-      ligne('État à ce jour', fmt(o.prevHP), fmt(o.prevHSA), fmt(o.prevTot)),
-      ligne(h('b', null, 'Solde'), fmtS(o.soldePrev.E), fmtS(o.soldePrev.H), fmtS(o.soldePrev.K)),
-      h('tr', null, h('td', { colspan: 4, class: 'small' }, h('b', null, 'Commentaire : '), o.commPrev)),
-      h('tr', { class: 'sep' }, h('td', { colspan: 4 }, 'Consommation réelle (heures attribuées aux professeurs)')),
-      ligne('État à ce jour', fmt(o.realHP), fmt(o.realHSA), fmt(o.realTot)),
+      ligne('Consommée (heures attribuées aux professeurs)', fmt(o.realHP), fmt(o.realHSA), fmt(o.realTot)),
       ligne(h('b', null, 'Solde'), fmtS(o.soldeReal.E), fmtS(o.soldeReal.H), fmtS(o.soldeReal.K)),
       h('tr', null, h('td', { colspan: 4, class: 'small' }, h('b', null, 'Commentaire : '), o.commReal)))),
     h('div', { class: 'grid g3', style: 'margin-top:14px' },
       h('div', { class: 'card' }, kpi('IMP', fmt(o.impConso) + ' / ' + fmt(o.imp), 'solde ', fmtS(o.imp - o.impConso))),
       h('div', { class: 'card' }, kpi('Heures spécifiques', fmt(o.hspeConso) + ' / ' + fmt(o.hspePrevu), 'solde ', fmtS(o.hspePrevu - o.hspeConso))),
       h('div', { class: 'card' }, kpi('HSE', fmt(o.hseConso) + ' / ' + fmt(o.hsePrevu), 'solde ', fmtS(o.hsePrevu - o.hseConso)))),
-    h('p', { class: 'muted small' }, 'La consommation prévisionnelle intègre toutes les heures saisies dans la structure (ventilation) ; la consommation réelle ne compte que les heures attribuées à des professeurs. Le bilan se met à jour en direct.'));
+    blocEcretage(d),
+    h('p', { class: 'muted small' }, 'La consommation compte les heures attribuées à des professeurs, avec les pondérations écrêtées.', Math.abs(o.sansProf) > 0.009 ? h('b', null, ' ' + fmt(o.sansProf) + ' h de la ventilation n\'ont pas encore de professeur et ne sont pas comptées.') : '', ' Le bilan se met à jour en direct.'));
+}
+/* Pondérations retenues et écrêtées, avec le détail par professeur */
+function blocEcretage(d) {
+  const o = res.dot[d.id], R = regles(etat);
+  if (d.id !== 'A' || o.pond + o.ecretage < 0.009) return null;
+  const l = [];
+  etat.equipes.forEach((ed, i) => ed.profs.forEach((p, j) => { const c = res.eds[i].profs[j]; if (c.Kb - c.K > 0.004) l.push({ ed: ed.nom, p, c }); }));
+  const motif = (c) => {
+    if (etat.meta.rep) return 'limité à la part de service';
+    const m = [];
+    if (c.G > R.plafondTerm && c.Z.A >= R.plafondTerm) m.push(fmt(c.G) + ' h en 1re / terminale, ' + fmt(R.plafondTerm) + ' h au plus pondérées');
+    if (Math.min(c.G, R.plafondTerm) > c.Z.A || c.H > c.Z.A || c.I > c.Z.A || Math.min(c.G, c.Z.A, R.plafondTerm) + Math.min(c.H, c.Z.A) + Math.min(c.I, c.Z.A) > c.Y.A) m.push('limité à la part de service (' + fmt(c.Z.A) + ' h)');
+    return m.join(' ; ');
+  };
+  const n = (x) => h('td', { class: 'n' }, x);
+  return h('div', { class: 'card', style: 'margin-top:14px' }, h('h3', { style: 'margin-top:0' }, 'Pondérations et écrêtage'),
+    h('div', { class: 'grid g3' }, kpi('Avant écrêtage', fmt(o.pond + o.ecretage) + ' h'), kpi('Écrêtées', '− ' + fmt(o.ecretage) + ' h', l.length + ' professeur(s)'), kpi('Retenues dans la dotation', fmt(o.pond) + ' h')),
+    l.length ? h('details', { style: 'margin-top:10px' }, h('summary', { style: 'cursor:pointer' }, 'Voir les professeurs concernés'),
+      h('div', { class: 'tbl', style: 'margin-top:8px' }, h('table', null, h('tr', null, h('th', null, 'Professeur'), h('th', null, 'Équipe'), ['Avant', 'Retenue', 'Écrêtée'].map((x) => h('th', { class: 'n' }, x)), h('th', null, 'Pourquoi')),
+        l.map(({ ed, p, c }) => h('tr', null, h('td', null, p.nom), h('td', { class: 'small' }, ed), n(fmt(c.Kb)), n(fmt(c.K)), n(fmt(c.Kb - c.K)), h('td', { class: 'small' }, motif(c))))))) : null);
 }
 function choixDot() {
   if (etat.dotations.length < 2) return null;
