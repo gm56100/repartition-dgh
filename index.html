@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tempo</title>
-<meta name="application-version" content="2e775017b0">
+<meta name="application-version" content="cf4f8c0e96">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -341,6 +341,10 @@ h1::after{content:"";position:absolute;left:0;bottom:0;width:72px;height:4px;bor
 .fb.fort{background:var(--sj-nuit);border-color:var(--sj-nuit)}
 #maj .btn:not(.pri){background:transparent;color:#fff;border-color:rgba(255,255,255,.45)}
 .devise{margin:2px 0 8px;font-size:15px;font-weight:600;color:var(--sj-mag)}
+/* tableau des professeurs : cases d'heures lisibles (ex. 22,75), nom toujours visible en défilant */
+.tbl table td.fixe,.tbl table th.fixe{position:sticky;left:0;z-index:2;background:#fff;box-shadow:1px 0 0 var(--line)}
+.tbl table th.fixe{z-index:3;background:#f7f8fa}
+.tbl table tr.tot td.fixe{background:#fafbfc}
 </style></head>
 <body><div id="app"><aside id="nav"></aside><main id="main"></main></div>
 <div id="modal"></div><div id="toast"></div><div id="print"></div>
@@ -1789,8 +1793,8 @@ function vueVentil(ed, r) {
           h('button', { class: 'btn sm dng', title: 'Supprimer ce niveau', disabled: lecture(), onclick: async () => { if (cb.X === 0 || await confirmer('Supprimer ce niveau (' + (b.niveau || 'sans nom') + ') et ses ' + fmt(cb.X) + ' h ?', 'Supprimer')) change(() => ed.blocs.splice(bi, 1)); } }, '🗑')),
         ferme ? null : h('div', { class: 'bloc-b' }, h('table', { class: 'vt2' },
           h('tr', null, h('th', { style: 'width:120px' }, 'Division / groupe'), h('th', { style: 'min-width:200px' }, 'Matière'), h('th', { style: 'min-width:190px' }, 'Professeur'),
-            h('th', { class: 'n', style: 'width:78px' }, 'Classe entière'), h('th', { class: 'n', style: 'width:70px' }, 'Groupe 1'), h('th', { class: 'n', style: 'width:70px' }, 'Groupe 2'),
-            h('th', { style: 'width:130px' }, 'Pondération'), h('th', { style: 'width:90px' }, 'Code disc.'), h('th', { class: 'n', style: 'width:60px' }, 'Total'), h('th', { style: 'width:64px' })),
+            h('th', { class: 'n', style: 'min-width:84px;width:84px' }, 'Classe entière'), h('th', { class: 'n', style: 'min-width:80px;width:80px' }, 'Groupe 1'), h('th', { class: 'n', style: 'min-width:80px;width:80px' }, 'Groupe 2'),
+            h('th', { style: 'width:130px' }, 'Pondération'), h('th', { style: 'min-width:92px;width:92px' }, 'Code disc.'), h('th', { class: 'n', style: 'width:60px' }, 'Total'), h('th', { style: 'width:64px' })),
           visibles.map((ci) => {
             const c = b.cells[ci], t = cb.cells[ci].t;
             const cls = [!c.prof && t > 0 ? 'sansprof' : '', filtreProf ? (cle(c.prof) === cle(filtreProf) ? 'focus' : 'estompe') : ''].join(' ');
@@ -1823,18 +1827,18 @@ function vueProfsED(ed, r) {
       const first = k === 0;
       const span = { rowspan: dots.length };
       lignes.push(h('tr', null,
-        first ? h('td', Object.assign({ style: 'min-width:210px' }, span), champ(p, 'nom', { fid: 'p' + j + 'nom', apres: (v, anc) => renommerProf(ed, anc, v) }),
+        first ? h('td', Object.assign({ class: 'fixe', style: 'min-width:230px' }, span), champ(p, 'nom', { fid: 'p' + j + 'nom', apres: (v, anc) => renommerProf(ed, anc, v) }),
           c.contrat ? h('div', { class: 'small', style: 'margin-top:4px' }, h('span', { class: 'pill ' + c.contrat.st }, (c.contrat.st === 'bad' ? '⚠ ' : '') + c.contrat.msg)) : null) : null,
         first ? h('td', Object.assign({ style: 'min-width:88px' }, span), champContrat(p, ed, 'p' + j + 'contrat', (res.personnes.find((o) => o.lignes.some((x) => x.pi === j && etat.equipes[x.edi] === ed)) || {}).contrat)) : null,
-        first ? h('td', Object.assign({ style: 'min-width:60px' }, span), champ(p, 'ors', { type: 'num', fid: 'p' + j + 'ors' })) : null,
-        first ? h('td', Object.assign({ style: 'width:76px' }, span), champ(p, 'tp', { options: tps, fid: 'p' + j + 'tp' })) : null,
+        first ? h('td', Object.assign({ style: 'min-width:74px' }, span), champ(p, 'ors', { type: 'num', fid: 'p' + j + 'ors' })) : null,
+        first ? h('td', Object.assign({ style: 'min-width:86px' }, span), champ(p, 'tp', { options: tps, fid: 'p' + j + 'tp' })) : null,
         multi ? h('td', null, h('span', { class: 'dotb' }, L)) : null,
-        h('td', { style: 'width:70px' }, f('parts', { type: 'part', title: 'Nombre d\'heures, ou X si la part est variable' })),
-        h('td', { style: 'width:64px' }, f('allg', { type: 'num' })),
-        h('td', { style: 'width:58px' }, f('imp', { type: 'num' })),
-        h('td', { style: 'width:130px' }, f('is', { options: iss })),
-        h('td', { style: 'width:58px' }, f('hse', { type: 'num' })),
-        h('td', { style: 'width:58px' }, f('hspe', { type: 'num' })),
+        h('td', { style: 'min-width:78px' }, f('parts', { type: 'part', title: 'Nombre d\'heures, ou X si la part est variable' })),
+        h('td', { style: 'min-width:78px' }, f('allg', { type: 'num' })),
+        h('td', { style: 'min-width:78px' }, f('imp', { type: 'num' })),
+        h('td', { style: 'min-width:150px' }, f('is', { options: iss })),
+        h('td', { style: 'min-width:78px' }, f('hse', { type: 'num' })),
+        h('td', { style: 'min-width:78px' }, f('hspe', { type: 'num' })),
         h('td', { class: 'n' }, fmt(c.J[L])),
         first ? h('td', Object.assign({ class: 'n' }, span), fmt(c.K)) : null,
         first ? h('td', Object.assign({ class: 'n' }, span), h('span', { class: 'pill ' + (c.L === 'OK' ? 'ok' : typeof c.L === 'number' ? 'bad' : 'warn') }, typeof c.L === 'number' ? fmt(c.L) : c.L)) : null,
@@ -1849,10 +1853,10 @@ function vueProfsED(ed, r) {
     h('div', { class: 'bar' }, h('button', { class: 'btn pri', disabled: lecture(), onclick: () => ajouterProf(ed) }, '+ Ajouter un professeur'),
       h('span', { class: 'muted small' }, 'Part de l\'ORS : heures prévues dans la dotation, ou X si variable. Vérification : OK, écart d\'heures ou alerte temps partiel.')),
     h('div', { class: 'tbl' }, h('table', null,
-      h('tr', null, h('th', null, 'Nom'), h('th', null, 'Contrat'), h('th', null, 'ORS'), h('th', null, 'Tps partiel'), multi ? h('th', null, 'Dot.') : null, h('th', null, 'Part ORS'), h('th', null, 'Allèg. + h div.'), h('th', null, 'IMP'), h('th', null, 'IS'), h('th', null, 'HSE'), h('th', null, 'H. spé.'),
+      h('tr', null, h('th', { class: 'fixe' }, 'Nom'), h('th', null, 'Contrat'), h('th', null, 'ORS'), h('th', null, 'Tps partiel'), multi ? h('th', null, 'Dot.') : null, h('th', null, 'Part ORS'), h('th', null, 'Allèg. + h div.'), h('th', null, 'IMP'), h('th', null, 'IS'), h('th', null, 'HSE'), h('th', null, 'H. spé.'),
         h('th', { class: 'n' }, 'H. élèves'), h('th', { class: 'n' }, 'Pondér.'), h('th', { class: 'n' }, 'Vérif.'), h('th', { class: 'n' }, 'HSA'), h('th', { class: 'n' }, 'Total'), h('th', null, 'Remarque'), h('th', null, 'Message fiche'), h('th', null, '')),
       lignes,
-      h('tr', { class: 'tot' }, h('td', null, 'Total équipe'), h('td', null), h('td', null), h('td', null), multi ? h('td', null) : null, h('td', { class: 'n' }, fmt(DOTS.reduce((a, L) => a + r.prev[L].D, 0))), h('td', { class: 'n' }, fmt(r.tot.E)), h('td', { class: 'n' }, fmt(r.tot.R)), h('td', null), h('td', { class: 'n' }, fmt(r.tot.T)), h('td', { class: 'n' }, fmt(r.tot.U)),
+      h('tr', { class: 'tot' }, h('td', { class: 'fixe' }, 'Total équipe'), h('td', null), h('td', null), h('td', null), multi ? h('td', null) : null, h('td', { class: 'n' }, fmt(DOTS.reduce((a, L) => a + r.prev[L].D, 0))), h('td', { class: 'n' }, fmt(r.tot.E)), h('td', { class: 'n' }, fmt(r.tot.R)), h('td', null), h('td', { class: 'n' }, fmt(r.tot.T)), h('td', { class: 'n' }, fmt(r.tot.U)),
         h('td', { class: 'n' }, fmt(r.tot.J)), h('td', { class: 'n' }, fmt(r.tot.K)), h('td', { class: 'n' }, r.tot.L), h('td', { class: 'n' }, fmt(r.tot.M)), h('td', { class: 'n' }, fmt(r.tot.N)), h('td', null), h('td', null), h('td', null)))));
 }
 /* Discipline de contrat : saisie une fois, reportée sur toutes les lignes de la même personne */
