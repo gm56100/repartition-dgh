@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tempo</title>
-<meta name="application-version" content="e0921d3c61">
+<meta name="application-version" content="c72fe30767">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -379,6 +379,11 @@ textarea.auto{width:100%;resize:none;overflow:hidden;line-height:1.3;display:blo
 .tbl table tr.sep td.fixe{background:#f2f4f8}
 .ext h4{margin:16px 0 8px}
 .fiche td,.fiche .fb,.fiche .fid>div{overflow-wrap:anywhere}
+/* autres établissements d'un professeur ; ajout depuis Mouvement */
+.ails{display:flex;flex-direction:column;gap:5px;align-items:flex-start}
+.ail{display:flex;gap:6px;align-items:center;width:100%}.ail .selw{flex:1;min-width:0}.tbl .ail input{width:64px;flex:none}
+.mvliste{max-height:320px;overflow:auto;margin-top:10px}
+.mvl{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 4px;border-top:1px solid var(--line)}
 </style></head>
 <body><div id="app"><aside id="nav"></aside><main id="main"></main></div>
 <div id="modal"></div><div id="toast"></div><div id="print"></div>
@@ -667,6 +672,7 @@ function clePersonne(nom) {
   return c.split(' ').length > 1 ? c : '';
 }
 const codeEquipe = (nom) => (String(nom).match(/^[A-Z]\d{4}/) || [''])[0];
+const SUF_AIL = ['', '2', '3', '4']; // jusqu'à 4 établissements extérieurs par professeur : champs orsAilleurs, orsAilleurs2…
 function calculPersonnes(etat, eds) {
   const min = regles(etat).contratMin, map = new Map();
   const nivs = new Map(etat.niveaux.map((n) => [cle(n.nom), { sec: secDuNiveau(etat, n.nom) || devinerSecteur(n.nom), dot: dotDuNiveau(etat, n.nom) }]));
@@ -678,7 +684,15 @@ function calculPersonnes(etat, eds) {
     if (!clePersonne(o.nom) && clePersonne(p.nom)) o.nom = p.nom;
     o.lignes.push({ edi: i, pi: j, J: c.Jtot, saisi: String(p.contrat || '').trim().toUpperCase(), code: DOTS.map((L) => (p.code || {})[L]).find(Boolean) || ce });
     // service complété dans un établissement hors ensemble scolaire : hors de notre DGH, jamais compté dans les totaux
-    if (p.autreEtab) { o.ailleurs = o.ailleurs || { h: 0, nom: '' }; o.ailleurs.h = Math.max(o.ailleurs.h, num(p.orsAilleurs)); o.ailleurs.nom = o.ailleurs.nom || p.nomAilleurs || ''; }
+    if (p.autreEtab) {
+      const a = o.ailleurs = o.ailleurs || { h: 0, l: [] };
+      SUF_AIL.forEach((x) => {
+        const nom = p['nomAilleurs' + x], hh = p['orsAilleurs' + x]; if (x && nom === undefined && hh === undefined) return;
+        let e = a.l.find((z) => z.suf === x); if (!e) a.l.push(e = { suf: x, nom: '', h: 0 });
+        e.h = Math.max(e.h, num(hh)); e.nom = e.nom || nom || '';
+      });
+      a.h = r2(a.l.reduce((t, e) => t + e.h, 0));
+    }
     if (p.tp) o.tp = p.tp;
     if (c.anyX) o.partX = true;
     if (p.mouvement) o.mouvement = true; // inscrit au mouvement : poste susceptible d'être vacant
@@ -697,7 +711,7 @@ function calculPersonnes(etat, eds) {
   out.forEach((o) => {
     if (o.ailleurs) {
       const f = (x) => String(r2(x)).replace('.', ','), a = o.ailleurs, ici = o.du, t = ici + a.h, d = r2(t - o.ors);
-      a.verif = !a.h ? { st: 'warn', msg: 'ORS ailleurs à saisir' } : o.partX ? { st: 'warn', msg: 'part ici variable (X) : indiquez le nombre d\'heures dans son équipe' }
+      a.verif = a.l.some((e) => !e.h) ? { st: 'warn', msg: 'ORS ailleurs à saisir' } : o.partX ? { st: 'warn', msg: 'part ici variable (X) : indiquez le nombre d\'heures dans son équipe' }
         : Math.abs(d) < 0.01 ? { st: 'ok', msg: 'ORS complet : ' + f(ici) + ' h ici + ' + f(a.h) + ' h ailleurs' }
         : d > 0 ? { st: 'bad', msg: f(ici) + ' + ' + f(a.h) + ' = ' + f(t) + ' h, soit ' + f(d) + ' h de plus que son ORS' }
         : o.tp ? { st: 'ok', msg: 'temps partiel : ' + f(t) + ' h sur ' + f(o.ors) } : { st: 'warn', msg: f(ici) + ' + ' + f(a.h) + ' = ' + f(t) + ' h : manque ' + f(-d) + ' h pour son ORS' };
@@ -1130,7 +1144,7 @@ async function diffuser() {
 }
 function nomFichier(copie = false) {
   const v = etat.version, j = new Date(), z = (n) => String(n).padStart(2, '0');
-  const date = j.getFullYear() + '_' + z(j.getMonth() + 1) + '_' + z(j.getDate());
+  const date = j.getFullYear() + '_' + z(j.getMonth() + 1) + '_' + z(j.getDate()) + '_' + z(j.getHours()) + 'h' + z(j.getMinutes());
   const an = (String(etat.meta.annee || '').match(/\d{4}/g) || []).join('_');
   const qui = String(v.auteur || auteur() || 'SANS NOM').replace(/[\\/:*?"<>|_]+/g, ' ').replace(/\s+/g, ' ').trim();
   const base = date + (v.statut === 'officielle' ? '_DGH OFFICIELLE' : '_DGH_VERSION_' + qui) + (an ? '_' + an : '') + (!copie && aMouvement(etat) ? '_AVEC MOUVEMENT' : '');
@@ -1142,15 +1156,16 @@ async function enregistrer(sous = false) {
   const txt = JSON.stringify(etat, null, 1);
   if (window.showSaveFilePicker) {
     try {
-      // nouveau jour, version devenue officielle… : le nom change, on propose donc un nouveau fichier
-      if (!fichierHandle || sous || fichierHandle.name !== nomFichier()) fichierHandle = await showSaveFilePicker({ suggestedName: nomFichier(), types: [{ description: 'Version DGH', accept: { 'application/json': ['.json'] } }] });
+      // le nom porte l'heure : chaque enregistrement donne un nouveau fichier, proposé dans le même dossier ; les anciens restent
+      const nom = nomFichier();
+      if (!fichierHandle || sous || fichierHandle.name !== nom) fichierHandle = await showSaveFilePicker({ suggestedName: nom, ...(fichierHandle ? { startIn: fichierHandle } : {}), types: [{ description: 'Version DGH', accept: { 'application/json': ['.json'] } }] });
       const w = await fichierHandle.createWritable(); await w.write(txt); await w.close();
       modifie = false; majNav(); recents.ajouter(fichierHandle, infoRecent()); toast('Enregistré : ' + fichierHandle.name); return;
     } catch (e) { if (e.name === 'AbortError') return; }
   }
   const a = h('a', { href: URL.createObjectURL(new Blob([txt], { type: 'application/json' })), download: nomFichier() });
   document.body.appendChild(a); a.click(); a.remove();
-  modifie = false; majNav(); toast('Fichier téléchargé : ' + nomFichier());
+  modifie = false; majNav(); toast('Fichier téléchargé : ' + a.download);
 }
 const TYPES_OUVRIR = [{ description: 'Version DGH ou classeur Ventil\'Ho', accept: { 'application/json': ['.json'], 'application/vnd.ms-excel.sheet.macroEnabled.12': ['.xlsm'], 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': ['.xlsx'] } }];
 /* Lit une version .dgh.json, ou convertit un classeur Ventil'Ho. Renvoie null (avec un message) si le fichier ne convient pas. */
@@ -1971,8 +1986,7 @@ function vueProfsED(ed, r) {
         td('col-s', 'min-width:78px', champ(p, 'tp', { options: tps, fid: 'p' + j + 'tp' })),
         td('col-m mvt', '', caseMouvement(p, ed, 'p' + j + 'mvt')),
         td('col-m mvt', '', caseAilleurs(p, ed, 'p' + j + 'ail')),
-        td('col-m', 'min-width:84px;width:100px', p.autreEtab ? champAilleurs(p, ed, 'orsAilleurs', 'p' + j + 'orsail') : null),
-        td('col-m', 'min-width:200px', p.autreEtab ? champAilleurs(p, ed, 'nomAilleurs', 'p' + j + 'nomail') : null),
+        first ? h('td', { class: 'col-m', colspan: 2, style: 'min-width:320px', rowspan: dots.length }, p.autreEtab ? blocAilleurs(p, ed, 'p' + j + 'ail-') : null) : null,
         multi ? h('td', { class: 'col-d' }, h('span', { class: 'dotb', title: dotInfo(L).nom }, L)) : null,
         h('td', { class: 'col-s', style: 'min-width:70px' }, f('parts', { type: 'part', title: 'Nombre d\'heures, ou X si la part est variable' })),
         h('td', { class: 'col-s', style: 'min-width:70px' }, f('allg', { type: 'num' })),
@@ -1998,7 +2012,7 @@ function vueProfsED(ed, r) {
     vueProfs === 'col-s' || vueProfs === 'tout' ? h('p', { class: 'muted small', style: 'margin:0 0 10px' }, 'Part de l\'ORS : heures prévues dans la dotation, ou X si variable. Vérification : OK, écart d\'heures ou alerte temps partiel.') : null,
     masques.length ? h('div', { class: 'info small' }, '🔒 ' + masques.length + ' professeur(s) d\'autres secteurs masqué(s) : ' + masques.join(', ')) : null,
     h('div', { class: 'tbl' }, h('table', { class: 'tprofs v-' + vueProfs },
-      h('tr', null, th('fixe', 'Nom'), th('col-s', 'Contrat'), th('col-s', 'ORS'), th('col-s', 'Tps partiel'), th('col-m', 'Mouvement', 'Inscrit au mouvement : poste susceptible d\'être vacant'), th('col-m', 'Autre étab.', 'Complète son service hors de l\'ensemble scolaire'), th('col-m', 'ORS là-bas'), th('col-m', 'Nom de l\'autre établissement'),
+      h('tr', null, th('fixe', 'Nom'), th('col-s', 'Contrat'), th('col-s', 'ORS'), th('col-s', 'Tps partiel'), th('col-m', 'Mouvement', 'Inscrit au mouvement : poste susceptible d\'être vacant'), th('col-m', 'Autre étab.', 'Complète son service hors de l\'ensemble scolaire'), h('th', { class: 'col-m', colspan: 2 }, 'Établissement(s) et ORS là-bas'),
         multi ? th('col-d', 'Dot.') : null, th('col-s', 'Part ORS'), th('col-s', 'Allèg. + h div.'), th('col-i', 'IMP'), th('col-i', 'IS'), th('col-i', 'HSE'), th('col-i', 'H. spé.'),
         th('n col-s', 'H. élèves'), th('n col-s', 'Pondér.'), th('n col-s', 'Vérif.'), th('n col-s', 'HSA'), th('n col-s', 'Total'), th('col-r', 'Remarque'), th('col-r', 'Message fiche'), th('', '')),
       lignes,
@@ -2014,6 +2028,8 @@ function champContrat(p, ed, fid, deduit) {
     apres: (v) => { const val = v.toUpperCase(); p.contrat = val; if (moi) moi.lignes.forEach((l) => { etat.equipes[l.edi].profs[l.pi].contrat = val; }); } });
 }
 /* ---------- professeurs à cheval (P / L, collège / lycées) ---------- */
+const CH_AIL = ['autreEtab'].concat(SUF_AIL.flatMap((x) => ['orsAilleurs' + x, 'nomAilleurs' + x]));
+const txtAutres = (o) => o.ailleurs.l.length > 1 ? o.ailleurs.l.length + ' autres établissements' : 'un autre établissement';
 const jumelles = (o) => { // deux lignes de la même équipe, dans des dotations différentes
   for (const a of o.lignes) for (const b of o.lignes) if (a.edi === b.edi && a.pi < b.pi) {
     const pa = etat.equipes[a.edi].profs[a.pi], pb = etat.equipes[b.edi].profs[b.pi], ca = res.eds[a.edi].profs[a.pi], cb = res.eds[b.edi].profs[b.pi];
@@ -2027,7 +2043,7 @@ function reunirLignes(x) {
   DOTS.forEach((L) => { if (x.cb.AB[L] || x.cb.Y[L]) CH_DOT.forEach((f) => { x.pa[f][L] = x.pb[f][L]; }); });
   ['remarque', 'message'].forEach((f) => { if (x.pb[f] && !String(x.pa[f] || '').includes(x.pb[f])) x.pa[f] = [x.pa[f], x.pb[f]].filter(Boolean).join(' / '); });
   if (x.pb.mouvement) x.pa.mouvement = true;
-  if (x.pb.autreEtab && !x.pa.autreEtab) ['autreEtab', 'orsAilleurs', 'nomAilleurs'].forEach((f) => { if (x.pb[f] !== undefined) x.pa[f] = x.pb[f]; });
+  if (x.pb.autreEtab && !x.pa.autreEtab) CH_AIL.forEach((f) => { if (x.pb[f] !== undefined) x.pa[f] = x.pb[f]; });
   x.pa.contrat = x.pa.contrat || x.pb.contrat || '';
   ed.profs.splice(ed.profs.indexOf(x.pb), 1);
   if (cle(anc) !== cle(x.pa.nom)) {
@@ -2057,12 +2073,12 @@ function vuePartages() {
       table(partages, [['Professeur']].concat(dA.map((d) => [d.nom, 'n']), [['Total', 'n'], ['ORS', 'n'], ['HSA', 'n'], ['Service']]), (o) => { const plein = o.N >= o.ors - 0.009, fait = o.N >= o.du - 0.009, tp = o.lignes.some((x) => etat.equipes[x.edi].profs[x.pi].tp);
         return h('tr', null, nomTd(o), dA.map((d) => n(o.dots[d.id])), h('td', { class: 'n' }, h('b', null, fmt(o.N))), n(o.ors), n(o.M),
           h('td', null, h('span', { class: 'pill ' + (plein || fait ? 'ok' : 'warn') }, plein ? 'temps plein' : fait ? 'service prévu ici fait (' + fmt(o.du) + ' h)' : 'manque ' + fmt(o.du - o.N) + ' h sur ' + fmt(o.du)),
-            plein && !tp && o.du < o.ors - 0.009 ? h('div', { class: 'small neg' }, 'parts saisies : ' + fmt(o.du) + ' h sur ' + fmt(o.ors) + ', donc ' + fmt(Math.min(o.M, o.ors - o.du)) + ' HSA de trop') : null, jumelles(o) ? h('div', { class: 'small muted' }, 'deux lignes à réunir') : null, o.ailleurs ? h('div', { class: 'small muted' }, '+ ' + fmt(o.ailleurs.h) + ' h dans un autre établissement') : null)); }, 'Aucun professeur partagé.')) : null,
+            plein && !tp && o.du < o.ors - 0.009 ? h('div', { class: 'small neg' }, 'parts saisies : ' + fmt(o.du) + ' h sur ' + fmt(o.ors) + ', donc ' + fmt(Math.min(o.M, o.ors - o.du)) + ' HSA de trop') : null, jumelles(o) ? h('div', { class: 'small muted' }, 'deux lignes à réunir') : null, o.ailleurs ? h('div', { class: 'small muted' }, '+ ' + fmt(o.ailleurs.h) + ' h dans ' + txtAutres(o)) : null)); }, 'Aucun professeur partagé.')) : null,
     h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Avec un autre établissement, hors ensemble scolaire'),
-      h('p', { class: 'muted small' }, 'Cochez le professeur et indiquez l\'ORS qu\'il fait ailleurs. Ces heures ne comptent pas dans notre DGH. Elles apparaissent sur sa fiche de poste.'),
-      table(ailleurs, [['Coché'], ['Professeur'], ['ORS', 'n'], ['Part ici', 'n'], ['ORS ailleurs', 'n'], ['Autre établissement'], ['Vérification']], (o) => { const [p, ed] = ligneP(o);
-        return h('tr', null, h('td', { class: 'mvt' }, caseAilleurs(p, ed, 'ail-' + o.cle)), nomTd(o), n(o.ors), h('td', { class: 'n' }, o.partX ? 'X' : fmt(o.du)), h('td', { style: 'width:90px' }, champAilleurs(p, ed, 'orsAilleurs', 'orsail-' + o.cle)),
-          h('td', { style: 'min-width:190px' }, champAilleurs(p, ed, 'nomAilleurs', 'nomail-' + o.cle)), h('td', null, h('span', { class: 'pill ' + o.ailleurs.verif.st }, o.ailleurs.verif.msg))); }, 'Aucun professeur coché pour le moment.'),
+      h('p', { class: 'muted small' }, 'Cochez le professeur, choisissez l\'établissement et indiquez l\'ORS qui y est faite. « + Encore un établissement » en ajoute un autre (' + SUF_AIL.length + ' au maximum). Ces heures ne comptent pas dans notre DGH. Elles apparaissent sur sa fiche de poste.'),
+      table(ailleurs, [['Coché'], ['Professeur'], ['ORS', 'n'], ['Part ici', 'n'], ['Établissement(s) et ORS là-bas'], ['Vérification']], (o) => { const [p, ed] = ligneP(o);
+        return h('tr', null, h('td', { class: 'mvt' }, caseAilleurs(p, ed, 'ail-' + o.cle)), nomTd(o), n(o.ors), h('td', { class: 'n' }, o.partX ? 'X' : fmt(o.du)), 
+          h('td', { style: 'min-width:320px' }, blocAilleurs(p, ed, 'ailb-' + o.cle)), h('td', null, h('span', { class: 'pill ' + o.ailleurs.verif.st }, o.ailleurs.verif.msg))); }, 'Aucun professeur coché pour le moment.'),
       incomplets.length ? h('details', { class: 'suggest', open: ailleurs.length ? null : 'open' }, h('summary', null, incomplets.length + ' professeur(s) ont ici une part inférieure à leur ORS, sans temps partiel : cochez ceux qui complètent ailleurs'),
         table(incomplets, [['Cocher'], ['Professeur'], ['ORS', 'n'], ['Part ici', 'n'], ['Manque', 'n']], (o) => { const [p, ed] = ligneP(o); return h('tr', null, h('td', { class: 'mvt' }, caseAilleurs(p, ed, 'ail-' + o.cle)), nomTd(o), n(o.ors), n(o.du), n(r2(o.ors - o.du))); }, '')) : null,
       listeExt(),
@@ -2075,11 +2091,11 @@ function caseAilleurs(p, ed, fid) {
   return h('input', { type: 'checkbox', 'data-fid': fid, 'aria-label': 'Complète son service dans un autre établissement', title: 'Complète son service dans un autre établissement, hors ensemble scolaire', disabled: lecture(), checked: p.autreEtab ? 'checked' : null,
     onchange: (e) => { const v = e.target.checked; change(() => {
       const moi = personneDe(etat.equipes.indexOf(ed), ed.profs.indexOf(p)), reste = moi && !moi.partX && !moi.tp ? Math.max(0, r2(moi.ors - moi.du)) : 0; // proposition : ce qui manque pour faire l'ORS
-      lignesDe(p, ed).forEach((q) => { if (v) { q.autreEtab = true; q.orsAilleurs = reste; } else ['autreEtab', 'orsAilleurs', 'nomAilleurs'].forEach((f) => { delete q[f]; }); });
+      lignesDe(p, ed).forEach((q) => { if (v) { q.autreEtab = true; q.orsAilleurs = reste; } else CH_AIL.forEach((f) => { delete q[f]; }); });
     }); } });
 }
 /* Établissements extérieurs : une liste commune, plus les noms déjà donnés aux professeurs */
-const nomsExt = () => [...new Set((etat.meta.etabsExt || []).concat(etat.equipes.flatMap((e) => e.profs.map((p) => p.autreEtab ? p.nomAilleurs : ''))).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
+const nomsExt = () => [...new Set((etat.meta.etabsExt || []).concat(etat.equipes.flatMap((e) => e.profs.flatMap((p) => p.autreEtab ? SUF_AIL.map((x) => p['nomAilleurs' + x]) : []))).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
 function ajouterExt(apres) {
   const inp = h('input', { type: 'text', placeholder: 'ex. Lycée Notre-Dame, Vannes', style: 'width:100%' });
   modal('Ajouter un établissement extérieur', [h('label', { class: 'f' }, 'Nom de l\'établissement (et ville)', inp)], [['Annuler'], ['Ajouter', () => {
@@ -2090,8 +2106,8 @@ function ajouterExt(apres) {
   setTimeout(() => inp.focus(), 50);
 }
 function listeExt() {
-  const l = nomsExt(), nb = (x) => res.personnes.filter((o) => o.ailleurs && o.ailleurs.nom === x).length;
-  const poser = (anc, nv) => etat.equipes.forEach((e) => e.profs.forEach((p) => { if (p.nomAilleurs === anc) p.nomAilleurs = nv; }));
+  const l = nomsExt(), nb = (x) => res.personnes.filter((o) => o.ailleurs && o.ailleurs.l.some((e) => e.nom === x)).length;
+  const poser = (anc, nv) => etat.equipes.forEach((e) => e.profs.forEach((p) => SUF_AIL.forEach((x) => { if (p['nomAilleurs' + x] === anc) p['nomAilleurs' + x] = nv; })));
   return h('div', { class: 'ext' }, h('h4', null, 'Établissements extérieurs'),
     l.map((x, i) => { const o = { v: x }; return h('div', { class: 'row', style: 'gap:8px;margin-bottom:6px;flex-wrap:nowrap' },
       h('div', { style: 'flex:1;min-width:0;max-width:460px' }, champ(o, 'v', { type: 'long', fid: 'ext' + i, valider: (v) => { if (!v) { toast('Le nom ne peut pas être vide.'); return false; } }, apres: (v, anc) => { etat.meta.etabsExt = [...new Set(l.map((z) => z === anc ? v : z))]; poser(anc, v); } })),
@@ -2099,15 +2115,46 @@ function listeExt() {
       h('button', { class: 'btn sm dng', title: nb(x) ? 'Utilisé : changez d\'abord l\'établissement des professeurs' : 'Retirer de la liste', disabled: lecture() || nb(x) > 0, onclick: () => change(() => { etat.meta.etabsExt = l.filter((z) => z !== x); }) }, '✕')); }),
     h('button', { class: 'btn sm', disabled: lecture(), onclick: () => ajouterExt() }, '+ Ajouter un établissement'));
 }
-function champAilleurs(p, ed, f, fid) {
-  const nb = f === 'orsAilleurs', o = { v: p[f] || (nb ? 0 : '') }, pose = (v) => lignesDe(p, ed).forEach((q) => { q[f] = v; });
-  if (!nb) return champ(o, 'v', { fid, large: true, title: 'Apparaît sur la fiche de poste', options: [['', '— choisir —']].concat(nomsExt(), [['+', '+ Ajouter un établissement…']]), valider: (v) => { if (v === '+') { ajouterExt(pose); return false; } }, apres: pose });
-  return champ(o, 'v', { type: 'num', fid, ph: 'h', title: 'ORS faite dans l\'autre établissement', valider: (v) => { if (!(v >= 0 && v <= 30)) { toast('Nombre d\'heures attendu, entre 0 et 30.'); return false; } }, apres: pose });
+/* Un professeur peut compléter dans plusieurs établissements : une ligne nom + ORS pour chacun */
+function blocAilleurs(p, ed, fid) {
+  const ls = lignesDe(p, ed), o = res.personnes.find((x) => x.ailleurs && x.lignes.some((y) => etat.equipes[y.edi].profs[y.pi] === p));
+  const l = o ? o.ailleurs.l : [{ suf: '', nom: '', h: 0 }];
+  const ecrire = (nv) => ls.forEach((q) => SUF_AIL.forEach((x, i) => { if (nv[i]) { q['nomAilleurs' + x] = nv[i].nom; q['orsAilleurs' + x] = nv[i].h; } else { delete q['nomAilleurs' + x]; delete q['orsAilleurs' + x]; } }));
+  const maj = (i, d) => ecrire(l.map((e, k) => k === i ? Object.assign({}, e, d) : e));
+  const pris = (v, i) => v && l.some((e, k) => k !== i && e.nom === v);
+  return h('div', { class: 'ails' }, l.map((e, i) => h('div', { class: 'ail' },
+      champ({ v: e.nom }, 'v', { fid: fid + 'nom' + i, large: true, title: 'Établissement : apparaît sur la fiche de poste', options: [['', '— choisir —']].concat(nomsExt(), [['+', '+ Ajouter un établissement…']]),
+        valider: (v) => { if (v === '+') { ajouterExt((nom) => { if (pris(nom, i)) toast('Cet établissement est déjà indiqué pour ce professeur.'); else maj(i, { nom }); }); return false; } if (pris(v, i)) { toast('Cet établissement est déjà indiqué pour ce professeur.'); return false; } }, apres: (v) => maj(i, { nom: v }) }),
+      champ({ v: e.h }, 'v', { type: 'num', fid: fid + 'ors' + i, ph: 'h', title: 'ORS faite dans cet établissement', valider: (v) => { if (!(v >= 0 && v <= 30)) { toast('Nombre d\'heures attendu, entre 0 et 30.'); return false; } }, apres: (v) => maj(i, { h: v }) }),
+      l.length > 1 ? h('button', { class: 'btn sm dng', title: 'Retirer cet établissement', disabled: lecture(), onclick: () => change(() => ecrire(l.filter((x, k) => k !== i))) }, '✕') : null)),
+    l.length < SUF_AIL.length ? h('button', { class: 'btn sm', disabled: lecture(), onclick: () => change(() => ecrire(l.concat({ nom: '', h: 0 }))) }, '+ Encore un établissement') : null);
 }
 function caseMouvement(p, ed, fid) {
   const moi = personneDe(etat.equipes.indexOf(ed), ed.profs.indexOf(p));
   return h('input', { type: 'checkbox', 'data-fid': fid, 'aria-label': 'Inscrit au mouvement', title: 'Inscrit au mouvement : poste susceptible d\'être vacant', disabled: lecture(), checked: p.mouvement || (moi && moi.mouvement) ? 'checked' : null,
     onchange: (e) => { const v = e.target.checked; change(() => { const ls = moi ? moi.lignes.map((l) => etat.equipes[l.edi].profs[l.pi]) : [p]; ls.forEach((q) => { if (v) q.mouvement = true; else delete q.mouvement; }); }); } });
+}
+function inscrireMouvement(o, oui) { o.lignes.forEach((x) => { const q = etat.equipes[x.edi].profs[x.pi]; if (oui) q.mouvement = true; else delete q.mouvement; }); }
+/* Recherche d'un professeur de n'importe quelle équipe, inscrit d'un clic */
+let mvEd = '';
+function ajoutMouvement() {
+  if (lecture()) return null;
+  const libres = res.personnes.filter((o) => !o.mouvement && !o.vacant).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  const liste = h('div', { class: 'mvliste' });
+  const q = h('input', { type: 'text', 'data-fid': 'mvq', style: 'width:100%', placeholder: 'Nom du professeur…', 'aria-label': 'Chercher un professeur', oninput: () => remplir(), onkeydown: (e) => { const b = liste.querySelectorAll('button'); if (e.key === 'Enter' && b.length === 1) b[0].click(); } });
+  const eq = h('select', { 'data-fid': 'mvequipe', style: 'width:100%', 'aria-label': 'Équipe', onchange: () => { mvEd = eq.value; remplir(); } }, h('option', { value: '' }, 'Toutes les équipes'), etat.equipes.map((e) => h('option', { value: e.nom, selected: e.nom === mvEd ? 'selected' : null }, e.nom)));
+  const noms = (o) => [...new Set(o.lignes.map((x) => etat.equipes[x.edi].nom))];
+  function remplir() {
+    const t = cle(q.value), ed = eq.value;
+    if (!t && !ed) { liste.replaceChildren(h('p', { class: 'muted small' }, 'Tapez un nom ou choisissez une équipe.')); return; }
+    const l = libres.filter((o) => (!ed || noms(o).includes(ed)) && t.split(/\s+/).every((m) => cle(o.nom).includes(m)));
+    liste.replaceChildren(...(l.length ? l.map((o) => h('div', { class: 'mvl' }, h('div', null, h('b', null, o.nom), h('div', { class: 'small muted' }, noms(o).join(', '))),
+      h('button', { class: 'btn sm pri', 'aria-label': 'Inscrire ' + o.nom, onclick: () => { change(() => inscrireMouvement(o, true)); toast(o.nom + ' : inscrit au mouvement.'); const z = document.querySelector('[data-fid=mvq]'); if (z) z.focus(); } }, '+ Inscrire')))
+      : [h('p', { class: 'muted small' }, 'Aucun professeur trouvé parmi ceux qui ne sont pas encore inscrits.')]));
+  }
+  remplir();
+  return h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Ajouter des professeurs au mouvement'),
+    h('div', { class: 'row', style: 'gap:8px' }, h('div', { style: 'flex:1;min-width:200px' }, q), h('div', { style: 'flex:1;min-width:200px' }, eq), h('button', { class: 'btn', onclick: () => ajouterProf(null, true) }, 'Professeur absent des équipes…')), liste);
 }
 function vueMouvement() {
   const l = res.personnes.filter((o) => o.mouvement).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
@@ -2117,16 +2164,17 @@ function vueMouvement() {
   const ouvrir = (x) => { edSel = x.edi; ongletED = 'profs'; vue = 'equipes'; rendre(); };
   const csv = () => exporterCSV('Postes susceptibles d\'être vacants', [['Professeur', 'Équipe(s)', 'Contrat', 'ORS'].concat(dA.map((d) => 'Heures ' + d.nom), ['Total', 'dont HSA'])].concat(l.map((o) => [o.nom, [...new Set(eq(o))].join(', '), o.contrat || '', o.ors].concat(dA.map((d) => r2(o.dots[d.id] || 0)), [r2(o.N), r2(o.M)]))));
   return h('div', null, h('h1', null, 'Mouvement : postes susceptibles d\'être vacants'),
+    h('p', { class: 'lead' }, 'Rien ne change dans les calculs, et rien ne s\'affiche sur la fiche de poste.'),
+    ajoutMouvement(),
     h('div', { class: 'card' },
-      h('p', { class: 'muted small', style: 'margin-top:0' }, 'Cochez « Mouvement » sur la ligne du professeur, dans Équipes et professeurs › onglet Professeurs, bouton « Mouvement et autre établissement ». Rien ne change dans les calculs, et rien ne s\'affiche sur la fiche de poste.'),
       l.length ? [h('div', { class: 'bar' }, h('b', null, l.length + (l.length > 1 ? ' professeurs inscrits' : ' professeur inscrit')), h('span', { class: 'sp' }), h('button', { class: 'btn', onclick: csv }, '⬇ Exporter pour Excel (.csv)')),
         h('div', { class: 'tbl' }, h('table', null,
-          h('tr', null, h('th', null, 'Inscrit'), h('th', null, 'Professeur'), h('th', null, 'Contrat'), h('th', { class: 'n' }, 'ORS'), dA.map((d) => h('th', { class: 'n' }, dA.length > 1 ? d.nom : 'Heures')), dA.length > 1 ? h('th', { class: 'n' }, 'Total') : null, h('th', { class: 'n' }, 'dont HSA')),
-          l.map((o) => { const x = o.lignes[0], ed = etat.equipes[x.edi];
-            return h('tr', null, h('td', { class: 'mvt' }, caseMouvement(ed.profs[x.pi], ed, 'mv-' + o.cle)), h('td', null, h('b', null, o.nom), o.lignes.map((y) => h('div', { class: 'small' }, h('a', { href: '#', onclick: (e) => { e.preventDefault(); ouvrir(y); } }, etat.equipes[y.edi].nom)))),
-              h('td', null, o.contrat || ''), n(o.ors), dA.map((d) => n(o.dots[d.id])), dA.length > 1 ? n(o.N) : null, n(o.M)); }),
-          h('tr', { class: 'tot' }, h('td', null), h('td', null, 'Total'), h('td', null), h('td', null), dA.map((d) => n(somme((o) => o.dots[d.id]))), dA.length > 1 ? n(somme((o) => o.N)) : null, n(somme((o) => o.M)))))]
-        : h('p', null, 'Aucun professeur coché pour le moment.'), l.length ? null : h('button', { class: 'btn pri', onclick: () => { ongletED = 'profs'; aller('equipes'); } }, 'Ouvrir les équipes')));
+          h('tr', null, h('th', null, 'Professeur'), h('th', null, 'Contrat'), h('th', { class: 'n' }, 'ORS'), dA.map((d) => h('th', { class: 'n' }, dA.length > 1 ? d.nom : 'Heures')), dA.length > 1 ? h('th', { class: 'n' }, 'Total') : null, h('th', { class: 'n' }, 'dont HSA'), h('th', null)),
+          l.map((o) => h('tr', null, h('td', null, h('b', null, o.nom), o.lignes.map((y) => h('div', { class: 'small' }, h('a', { href: '#', onclick: (e) => { e.preventDefault(); ouvrir(y); } }, etat.equipes[y.edi].nom)))),
+              h('td', null, o.contrat || ''), n(o.ors), dA.map((d) => n(o.dots[d.id])), dA.length > 1 ? n(o.N) : null, n(o.M),
+              h('td', { style: 'width:1%' }, h('button', { class: 'btn sm dng', 'aria-label': 'Retirer ' + o.nom + ' du mouvement', title: 'Le professeur reste dans son équipe', disabled: lecture(), onclick: () => change(() => inscrireMouvement(o, false)) }, 'Retirer')))),
+          h('tr', { class: 'tot' }, h('td', null, 'Total'), h('td', null), h('td', null), dA.map((d) => n(somme((o) => o.dots[d.id]))), dA.length > 1 ? n(somme((o) => o.N)) : null, n(somme((o) => o.M)), h('td', null))))]
+        : h('p', { style: 'margin:0' }, 'Aucun professeur inscrit pour le moment.')));
 }
 function menuProf(ed, j, partage) {
   const sel = h('select', { class: 'btn sm', title: 'Autres actions', 'aria-label': 'Autres actions', style: 'width:46px', disabled: lecture(), onchange: (e) => {
@@ -2139,17 +2187,21 @@ function menuProf(ed, j, partage) {
   } }, h('option', { value: '' }, '⋯'), h('option', { value: 'fiche' }, 'Fiche de poste'), h('option', { value: 'up' }, 'Monter'), partage ? null : h('option', { value: 'move' }, 'Changer d\'équipe'), h('option', { value: 'copy' }, 'Ajouter aussi dans une autre équipe'), partage ? null : h('option', { value: 'del' }, 'Supprimer'));
   return sel;
 }
-function ajouterProf(ed) {
+/* ed = null : l'équipe est à choisir (ajout depuis la page Mouvement) */
+function ajouterProf(ed, mouv) {
+  const sa = secActif(), multi = etat.dotations.length > 1;
   const nom = h('input', { type: 'text', placeholder: 'NOM Prénom', list: 'dl-tous' }), ors = h('input', { type: 'text', value: '18', inputmode: 'decimal' });
-  const code = (ed.nom.match(/^[A-Z]\d{4}/) || [''])[0];
+  const eq = ed ? null : h('select', null, h('option', { value: '' }, '— choisir —'), etat.equipes.map((e, i) => h('option', { value: i }, e.nom)));
+  const dot = h('select', null, etat.dotations.map((d) => h('option', { value: d.id, selected: sa && sa.dot === d.id ? 'selected' : null }, d.nom)));
   const exist = [...new Set(etat.equipes.flatMap((e) => e.profs.map((p) => p.nom)))].sort();
-  modal('Ajouter un professeur à ' + ed.nom, [h('datalist', { id: 'dl-tous' }, exist.map((n) => h('option', { value: n }))),
-    h('div', { class: 'grid g2' }, h('label', { class: 'f' }, 'Nom', nom), h('label', { class: 'f' }, 'ORS', ors)),
-    h('p', { class: 'muted small' }, 'Un professeur partagé entre deux disciplines figure dans chacune des équipes, avec la part de son service qui y est prévue.')],
+  modal(ed ? 'Ajouter un professeur à ' + ed.nom : 'Ajouter un professeur au mouvement', [h('datalist', { id: 'dl-tous' }, exist.map((n) => h('option', { value: n }))),
+    h('div', { class: 'grid g2' }, h('label', { class: 'f' }, 'Nom', nom), h('label', { class: 'f' }, 'ORS', ors), eq ? h('label', { class: 'f' }, 'Équipe', eq) : null, multi ? h('label', { class: 'f' }, 'Service prévu en', dot) : null),
+    h('p', { class: 'muted small' }, ed ? 'Un professeur partagé entre deux disciplines figure dans chacune des équipes, avec la part de son service qui y est prévue.' : 'Il sera ajouté à l\'équipe choisie, avec son ORS comme part prévue : le bilan de cette équipe changera.')],
   [['Annuler'], ['Ajouter', () => {
-    const v = nom.value.trim(); if (!v) return false;
-    if (ed.profs.some((p) => cle(p.nom) === cle(v))) { toast('Ce nom existe déjà dans l\'équipe.'); return false; }
-    change(() => { const p = nouveauProf(v, code); p.ors = num(ors.value); p.parts.A = p.ors; ed.profs.push(p); ongletED = 'profs'; });
+    const v = nom.value.trim(), e = ed || etat.equipes[eq.value === '' ? -1 : +eq.value]; if (!v) { toast('Indiquez le nom du professeur.'); return false; }
+    if (!e) { toast('Choisissez une équipe.'); return false; }
+    if (mouv ? res.personnes.some((o) => o.lignes.some((x) => cle(etat.equipes[x.edi].profs[x.pi].nom) === cle(v))) : e.profs.some((p) => cle(p.nom) === cle(v))) { toast(mouv ? 'Ce professeur est déjà dans une équipe : cherchez son nom dans la liste.' : 'Ce nom existe déjà dans l\'équipe.'); return false; }
+    change(() => { const p = nouveauProf(v, codeEquipe(e.nom)); p.ors = num(ors.value); DOTS.forEach((L) => { p.parts[L] = null; }); p.parts[multi ? dot.value : etat.dotations[0].id] = p.ors; if (mouv) p.mouvement = true; e.profs.push(p); if (!mouv) ongletED = 'profs'; });
   }, 'pri']]);
   setTimeout(() => nom.focus(), 50);
 }
@@ -2481,7 +2533,7 @@ function fichePersonne(o) {
     h('div', { class: 'fid' },
       h('div', null, h('div', { class: 'fl' }, 'Professeur'), h('div', { class: 'fnom' }, nomFiche(o.nom))),
       h('div', null, h('div', { class: 'fl' }, 'Discipline'), [...new Set(L0.map((x) => x.ed.nom))].map((x) => h('div', null, x))),
-      h('div', null, h('div', { class: 'fl' }, 'Obligation de service (ORS)'), h('div', null, h('b', null, fmt(o.ors) + ' h'), ' · ' + tp), o.ailleurs ? h('div', { style: 'font-size:9pt' }, 'dont ' + (o.ailleurs.h ? fmt(o.ailleurs.h) + ' h' : 'une partie') + ' dans un autre établissement') : null)),
+      h('div', null, h('div', { class: 'fl' }, 'Obligation de service (ORS)'), h('div', null, h('b', null, fmt(o.ors) + ' h'), ' · ' + tp), o.ailleurs ? h('div', { style: 'font-size:9pt' }, 'dont ' + (o.ailleurs.h ? fmt(o.ailleurs.h) + ' h' : 'une partie') + ' dans ' + txtAutres(o)) : null)),
     m.message.general && m.message.texte ? h('div', { class: 'msg' }, m.message.texte) : null,
     h('div', { class: 'fsec' }, 'Services d\'enseignement'),
     h('table', { class: 'ftab' },
@@ -2493,7 +2545,7 @@ function fichePersonne(o) {
     colEtab || o.ailleurs ? [h('div', { class: 'fsec' }, 'Répartition par établissement'), h('table', { class: 'ftab' },
       h('tr', null, h('th', null, 'Établissement'), ['Heures élèves', 'Pondérations', 'Allègements', 'Total'].map((x) => h('th', { class: 'n' }, x))),
       repart.map((x) => h('tr', null, h('td', null, h('b', null, nomDot(x.L)), dotInfo(x.L).rne ? ' · RNE ' + dotInfo(x.L).rne : '', x.det ? h('div', { style: 'color:#667;font-size:8.5pt' }, x.det) : null), [x.J, x.K, x.E, x.N].map((v) => h('td', { class: 'n' }, v ? fmt(v) : '')))),
-      o.ailleurs ? h('tr', null, h('td', { colspan: 4 }, h('b', null, 'Autre établissement' + (o.ailleurs.nom ? ' : ' + o.ailleurs.nom : '')), h('div', { style: 'color:#667;font-size:8.5pt' }, 'Heures d\'ORS faites hors de l\'ensemble scolaire, non comprises dans le récapitulatif ci-dessous')), h('td', { class: 'n' }, o.ailleurs.h ? fmt(o.ailleurs.h) : 'à préciser')) : null)] : null,
+      o.ailleurs ? o.ailleurs.l.map((e, i) => h('tr', null, h('td', { colspan: 4 }, h('b', null, 'Autre établissement' + (e.nom ? ' : ' + e.nom : '')), i === o.ailleurs.l.length - 1 ? h('div', { style: 'color:#667;font-size:8.5pt' }, 'Heures d\'ORS faites hors de l\'ensemble scolaire, non comprises dans le récapitulatif ci-dessous') : null), h('td', { class: 'n' }, e.h ? fmt(e.h) : 'à préciser'))) : null)] : null,
     h('div', { class: 'fsec' }, 'Récapitulatif du service'),
     h('div', { class: 'fgrid' },
       boite('ORS', fmt(o.ors) + ' h'), boite('Heures devant élèves', fmt(c.Jtot) + ' h'), boite('Pondérations', fmt(c.K) + ' h'), boite('Allègements, heures diverses', fmt(c.allg) + ' h'),
@@ -2637,7 +2689,7 @@ function nouvelleAnnee() {
 }
 /* ---------- comparaison et fusion ---------- */
 const TP_LIB = { '': 'aucun', TPD: 'de droit', TPA: 'sur autorisation' };
-const CHAMPS_PROF = [['ors', 'ORS', 'h'], ['tp', 'Temps partiel'], ['mouvement', 'Inscrit au mouvement'], ['autreEtab', 'Complète son service dans un autre établissement'], ['orsAilleurs', 'ORS dans l\'autre établissement', 'h'], ['nomAilleurs', 'Nom de l\'autre établissement'], ['contrat', 'Discipline de contrat'], ['lien', 'Relié à un autre nom'], ['parts', 'Part de l\'ORS dans l\'établissement', 'h'], ['allg', 'Allègement de service', 'h'],
+const CHAMPS_PROF = [['ors', 'ORS', 'h'], ['tp', 'Temps partiel'], ['mouvement', 'Inscrit au mouvement'], ['autreEtab', 'Complète son service dans un autre établissement'], ...SUF_AIL.flatMap((x) => [['orsAilleurs' + x, 'ORS dans l\'autre établissement' + (x && ' n° ' + x), 'h'], ['nomAilleurs' + x, 'Nom de l\'autre établissement' + (x && ' n° ' + x)]]), ['contrat', 'Discipline de contrat'], ['lien', 'Relié à un autre nom'], ['parts', 'Part de l\'ORS dans l\'établissement', 'h'], ['allg', 'Allègement de service', 'h'],
   ['imp', 'IMP'], ['is', 'Indemnité IS'], ['hse', 'HSE', 'h'], ['hspe', 'Heures spécifiques', 'h'], ['code', 'Code discipline'], ['remarque', 'Remarque'], ['message', 'Message sur la fiche de poste']];
 let ouvertsComp = null; // rubriques dépliées
 function valTxt(x, unite) {
