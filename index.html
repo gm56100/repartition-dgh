@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tempo</title>
-<meta name="application-version" content="1b1a64671e">
+<meta name="application-version" content="861d811d72">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -3354,144 +3354,98 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol) && docum
   navigator.serviceWorker.register('sw.js').then((r) => { swReg = r; setInterval(() => chercherMAJ(false), 3600 * 1000); }).catch(() => { /* hors ligne */ });
 }
 
-/* ---------- vue par classe et par groupe, contrôle des matières obligatoires au LP ---------- */
-let clNiv = -1, clDiv = '';
+/* ---------- vue par classe et par groupe ; vue par niveau et discipline de contrat ---------- */
+let clNiv = -1, clDiv = '', clMode = 'classe', clDisc = '';
 
-/* Familles de matières, reconnues d'après le code et le libellé (corrigeables dans la page) */
-const FAMILLES = [
-  ['pro', 'Enseignement professionnel'], ['coFR', 'Co-intervention français'], ['coMA', 'Co-intervention maths-sciences'], ['chef', 'Chef-d\'œuvre / projet'],
-  ['pse', 'Prévention-santé-environnement'], ['eco', 'Économie-gestion ou économie-droit'], ['frhg', 'Français et histoire-géographie'], ['fr', 'Français'], ['hg', 'Histoire-géographie'],
-  ['maths', 'Mathématiques'], ['mathsPC', 'Mathématiques - physique-chimie'], ['lva', 'Langue vivante A'], ['lvb', 'Langue vivante B'], ['pc', 'Physique-chimie'], ['svt', 'SVT'], ['techno', 'Technologie'],
-  ['arts', 'Arts appliqués / arts'], ['eps', 'EPS'], ['accomp', 'Consolidation, accompagnement, orientation'], ['dp', 'Découverte professionnelle'], ['autre', 'Autre (non contrôlé)']];
-const FAM_LIB = Object.fromEntries(FAMILLES);
-const FAM_REGLES = [
-  ['eps', /^EPS|EDUCATION PHYSIQUE/], ['arts', /ARTS|EDUCATION MUSICALE|MUSIQUE/],
-  ['coFR', /CO.?(ENS|INTER).*FR/], ['coMA', /CO.?(ENS|INTER).*MAT/], ['chef', /CHEF|REALISATION D.UN PROJET/], ['accomp', /ACCOMP|CONSOLID|ORIENT|\bAP\b|SOUTIEN/],
-  ['autre', /\bFLE\b|UPE2A|D\.?N\.?L|NON LINGUISTIQUE|\bSST\b|SECOURISME/], ['dp', /DECOUVERTE PRO|^D\.?P\.? /], ['pse', /^PSE |PREVENTION SANTE/], ['eco', /^ECO|ECONOMIE/],
-  ['frhg', /FRANC.*HIST/], ['fr', /FRAN|LETTRES|PHILO/], ['hg', /HIST/], ['mathsPC', /MATH.*PHYS/], ['maths', /MATH/],
-  ['lvb', /LV ?2|LV ?B|ESP ?2|ALL ?2|AGL ?2|ANG ?2/], ['lva', /AGL|ANGL|LV ?1|LV ?A|ESP|ALL|ITAL/], ['pc', /SC\.? ?PH|PHYSIQUE|CHIMIE/], ['svt', /SVT|VIE ET DE LA TERRE/],
-  ['techno', /^TECHNO/]];
-const majSansAcc = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase();
-function familleAuto(code) {
-  const m = etat.matieres.find((x) => x.code === code), n = majSansAcc(code) + ' | ' + majSansAcc(m && m.libelle);
-  const r = FAM_REGLES.find(([, re]) => re.test(n));
-  return r ? r[0] : 'pro';
-}
-const familleMat = (code) => ((etat.meta.famillesMat || {})[code]) || familleAuto(code);
-
-/* Formations contrôlées, d'après les grilles officielles :
-   bac pro : arrêté du 21 novembre 2018 modifié par l'arrêté du 22 janvier 2024 (rentrée 2024) ;
-   CAP : arrêté du 21 novembre 2018 ; 3e prépa-métiers : enseignements communs du cycle 4 et découverte professionnelle */
-const EXIGE = {
-  BP2: ['pro', 'coFR', 'coMA', 'pse', 'eco', 'frhg', 'maths', 'lva', 'pcOuLvb', 'arts', 'eps', 'accomp'],
-  BP1: ['pro', 'coFR', 'coMA', 'chef', 'pse', 'eco', 'frhg', 'maths', 'lva', 'pcOuLvb', 'arts', 'eps', 'accomp'],
-  BPT: ['pro', 'chef', 'pse', 'eco', 'frhg', 'maths', 'lva', 'pcOuLvb', 'arts', 'eps', 'accomp'],
-  CAP: ['pro', 'coFR', 'coMA', 'chef', 'pse', 'frhg', 'mathsPC', 'lva', 'arts', 'eps', 'accomp'],
-  PM3: ['fr', 'hg', 'maths', 'lva', 'sciences', 'arts', 'eps', 'dp'] };
-const EXIGE_LIB = { pro: 'Enseignement professionnel', coFR: 'Co-intervention français', coMA: 'Co-intervention maths-sciences', chef: 'Chef-d\'œuvre / projet',
-  pse: 'PSE', eco: 'Économie-gestion ou économie-droit', frhg: 'Français, histoire-géographie, EMC', fr: 'Français', hg: 'Histoire-géographie, EMC', maths: 'Mathématiques',
-  mathsPC: 'Mathématiques - physique-chimie', lva: 'Langue vivante A', pcOuLvb: 'Physique-chimie ou LV B', sciences: 'Sciences (physique-chimie, SVT ou technologie)',
-  arts: 'Arts appliqués et culture artistique', eps: 'EPS', accomp: 'Consolidation, accompagnement, orientation', dp: 'Découverte professionnelle' };
-const FORMATION_LIB = { BP2: 'Seconde bac pro', BP1: 'Première bac pro', BPT: 'Terminale bac pro', CAP: 'CAP', PM3: '3e prépa-métiers' };
-// familles qui satisfont chaque exigence
-const SATISFAIT = { frhg: [['frhg'], ['fr', 'hg']], fr: [['fr'], ['frhg']], hg: [['hg'], ['frhg']], maths: [['maths'], ['mathsPC']], mathsPC: [['mathsPC'], ['maths']],
-  pcOuLvb: [['pc'], ['lvb'], ['mathsPC']], sciences: [['pc'], ['svt'], ['techno'], ['mathsPC']] };
-
-function formationDe(niv, div) {
-  const n = majSansAcc(niv), d = majSansAcc(div);
-  if (/FCIL|BTS|CPGE|LEGT/.test(n)) return '';
-  if (/3 ?PM|PREPA.?MET/.test(n)) return 'PM3';
-  if (/CAP/.test(n)) return 'CAP';
-  if (/BP|BAC ?PRO|PRO\b/.test(n)) return /^2|SECONDE|2NDE/.test(n) ? 'BP2' : /^1|PREMIERE|1ERE/.test(n) ? 'BP1' : /TERM|^T/.test(n) ? 'BPT' : '';
-  return '';
-}
 /* Classe ou groupe : deviné d'après le nom, corrigeable */
 const cleDiv = (niv, div) => cle(niv) + '|' + div;
 const groupeAuto = (div) => /^GR\b|^GR |INTERCL|^P\d?GR|^PG[T\d]/i.test(String(div).trim());
 const estGroupe = (niv, div) => { const t = (etat.meta.typesDiv || {})[cleDiv(niv, div)]; return t ? t === 'groupe' : groupeAuto(div); };
 
-/* Toutes les lignes de ventilation d'une division (toutes équipes) */
-function lignesDivision(niv, div) {
+/* Toutes les lignes de ventilation d'un niveau (toutes équipes), éventuellement d'une seule division */
+function lignesNiveau(niv, div) {
   const out = [];
   etat.equipes.forEach((ed, edi) => ed.blocs.forEach((b, bi) => {
     if (cle(b.niveau) !== cle(niv)) return;
-    b.cells.forEach((c, ci) => { if (c.division === div && !caseVide(c)) out.push({ ed, edi, b, bi, c, ci, t: res.eds[edi].blocs[bi].cells[ci].t || 0 }); });
+    b.cells.forEach((c, ci) => { if ((div === undefined || c.division === div) && !caseVide(c)) out.push({ ed, edi, b, bi, c, ci, t: res.eds[edi].blocs[bi].cells[ci].t || 0 }); });
   }));
-  return out.sort((x, y) => String(x.c.matiere).localeCompare(String(y.c.matiere), 'fr') || x.ed.nom.localeCompare(y.ed.nom, 'fr'));
-}
-function heuresParFamille(lignes) { const f = {}; lignes.forEach((l) => { if (l.t > 0 && l.c.matiere) { const k = familleMat(l.c.matiere); f[k] = r2((f[k] || 0) + l.t); } }); return f; }
-const satisfaite = (ex, f) => (SATISFAIT[ex] || [[ex]]).some((alt) => alt.every((k) => f[k] > 0));
-const heuresEx = (ex, f) => r2([...new Set((SATISFAIT[ex] || [[ex]]).flat())].reduce((a, k) => a + (f[k] || 0), 0));
-
-/* Contrôle d'une classe : ce qui est fait dans la classe, puis ce qui l'est dans un groupe du même niveau */
-function controleClasse(niv, div) {
-  const fo = formationDe(niv, div);
-  if (!fo || estGroupe(niv, div)) return null;
-  const f = heuresParFamille(lignesDivision(niv, div));
-  const n = etat.niveaux.find((x) => cle(x.nom) === cle(niv));
-  const grs = (n ? n.divisions : []).filter((d) => d && estGroupe(niv, d)).map((d) => [d, heuresParFamille(lignesDivision(niv, d))]);
-  const l = EXIGE[fo].map((ex) => {
-    if (satisfaite(ex, f)) return { ex, st: 'ok', h: heuresEx(ex, f) };
-    const g = grs.filter(([, fg]) => satisfaite(ex, Object.assign({}, f, fg)));
-    return g.length ? { ex, st: 'groupe', h: 0, gr: g.map(([d]) => d) } : { ex, st: 'manque', h: 0 };
-  });
-  return { fo, l, manque: l.filter((x) => x.st === 'manque'), groupe: l.filter((x) => x.st === 'groupe') };
-}
-function controleLP() {
-  const out = [];
-  etat.niveaux.forEach((n) => { if (!dansSecteur(n.nom)) return; n.divisions.forEach((d) => { if (!d) return; const c = controleClasse(n.nom, d); if (c) out.push(Object.assign({ niv: n.nom, div: d }, c)); }); });
   return out;
+}
+const lignesDivision = (niv, div) => lignesNiveau(niv, div).sort((x, y) => String(x.c.matiere).localeCompare(String(y.c.matiere), 'fr') || x.ed.nom.localeCompare(y.ed.nom, 'fr'));
+/* Discipline de contrat d'une ligne : son code discipline, sinon celui de l'équipe */
+const discDe = (l) => String(l.c.code || '').trim().toUpperCase() || codeEquipe(l.ed.nom) || '?';
+function libDisc(code) {
+  const ed = etat.equipes.find((e) => codeEquipe(e.nom) === code);
+  if (ed) return ed.nom;
+  const c = (etat.codesDisciplines || []).find((x) => x.code === code);
+  return c ? code + ' ' + c.libelle : code;
 }
 
 function vueClasses() {
   const sa = secActif(), nivs = etat.niveaux.map((n, i) => [n, i]).filter(([n]) => dansSecteur(n.nom, sa));
-  if (!nivs.length) return h('div', null, h('h1', null, 'Vue par classe et par groupe'), h('p', { class: 'muted' }, 'Aucun niveau : créez-les dans « Niveaux et divisions ».'));
+  if (!nivs.length) return h('div', null, h('h1', null, 'Vue par classe et par discipline'), h('p', { class: 'muted' }, 'Aucun niveau : créez-les dans « Niveaux et divisions ».'));
   if (!nivs.some(([, i]) => i === clNiv)) { clNiv = nivs[0][1]; clDiv = ''; }
   const niv = etat.niveaux[clNiv], divs = niv.divisions.filter(Boolean);
   if (!divs.includes(clDiv)) clDiv = divs[0] || '';
-  const ctl = controleLP(), aPb = ctl.filter((c) => c.manque.length);
   const choisir = (ni, d) => { clNiv = ni; clDiv = d; rendre(); };
-  return h('div', null, h('h1', null, 'Vue par classe et par groupe'),
-    h('p', { class: 'lead' }, 'Toutes les heures d\'une classe ou d\'un groupe, toutes équipes confondues. Ce que vous modifiez ici est modifié dans les équipes : c\'est la même saisie, vue autrement.'),
-    ctl.length ? carteControleLP(ctl, aPb, choisir) : null,
+  const modes = [['classe', 'Par classe ou groupe'], ['discipline', 'Par niveau et discipline de contrat']];
+  return h('div', null, h('h1', null, 'Vue par classe et par discipline'),
+    h('p', { class: 'lead' }, 'Les heures vues autrement que par équipe. Ce que vous modifiez ici est modifié dans les équipes : c\'est la même saisie.'),
+    h('div', { class: 'secbtn', style: 'margin-bottom:12px' }, modes.map(([k, l]) => h('button', { class: clMode === k ? 'on' : '', 'aria-pressed': String(clMode === k), onclick: () => { clMode = k; rendre(true); } }, l))),
     h('div', { class: 'card' },
-      h('div', { class: 'chips', style: 'margin-bottom:10px' }, nivs.map(([n, i]) => h('button', { class: 'chip' + (i === clNiv ? ' on' : ''), onclick: () => choisir(i, '') }, n.nom || '(sans nom)'))),
-      divs.length ? h('div', { class: 'chips' }, divs.map((d) => { const c = controleClasse(niv.nom, d), tot = r2(lignesDivision(niv.nom, d).reduce((a, l) => a + l.t, 0));
-        return h('button', { class: 'chip' + (d === clDiv ? ' on' : ''), title: c && c.manque.length ? 'Matière obligatoire manquante' : '', onclick: () => choisir(clNiv, d) },
-          (estGroupe(niv.nom, d) ? '◇ ' : '') + d + ' · ' + fmt(tot) + ' h' + (c && c.manque.length ? ' ⚠' : '')); })) : h('p', { class: 'muted' }, 'Ce niveau n\'a pas de division.')),
-    clDiv ? carteDivision(niv, clDiv) : null);
+      h('div', { class: 'chips', style: clMode === 'classe' ? 'margin-bottom:10px' : '' }, nivs.map(([n, i]) => h('button', { class: 'chip' + (i === clNiv ? ' on' : ''), onclick: () => choisir(i, '') }, n.nom || '(sans nom)'))),
+      clMode === 'classe' ? (divs.length ? h('div', { class: 'chips' }, divs.map((d) => { const tot = r2(lignesNiveau(niv.nom, d).reduce((a, l) => a + l.t, 0));
+        return h('button', { class: 'chip' + (d === clDiv ? ' on' : ''), onclick: () => choisir(clNiv, d) }, (estGroupe(niv.nom, d) ? '◇ ' : '') + d + ' · ' + fmt(tot) + ' h'); })) : h('p', { class: 'muted' }, 'Ce niveau n\'a pas de division.')) : null),
+    clMode === 'classe' ? (clDiv ? carteDivision(niv, clDiv) : null) : carteDisciplines(niv));
 }
 
-function carteControleLP(ctl, aPb, choisir) {
-  const grp = ctl.filter((c) => !c.manque.length && c.groupe.length);
-  const codes = [...new Set(ctl.flatMap((c) => lignesDivision(c.niv, c.div).concat(...(etat.niveaux.find((n) => cle(n.nom) === cle(c.niv)) || { divisions: [] }).divisions.filter((d) => d && estGroupe(c.niv, d)).map((d) => lignesDivision(c.niv, d))).map((l) => l.c.matiere)).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
-  const ni = (c) => etat.niveaux.findIndex((n) => n.nom === c.niv);
-  return h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'LP : matières obligatoires'),
-    h('p', { class: 'muted small' }, 'Pour chaque classe de bac pro, de CAP et de 3e prépa-métiers, Tempo vérifie que chaque enseignement obligatoire de la grille officielle a des heures, dans la classe ou dans un groupe du même niveau. Il ne contrôle pas le nombre d\'heures, qui dépend de vos choix d\'organisation.'),
-    aPb.length ? h('div', { class: 'alerte' }, h('b', null, '⚠ ' + aPb.length + ' classe(s) sans une matière obligatoire'),
-      aPb.map((c) => h('div', null, h('a', { href: '#', onclick: (e) => { e.preventDefault(); choisir(ni(c), c.div); } }, c.div), ' (' + FORMATION_LIB[c.fo] + ') : ' + c.manque.map((x) => EXIGE_LIB[x.ex]).join(', '))))
-      : h('div', { class: 'info' }, '✓ Les ' + ctl.length + ' classes du LP ont toutes leurs matières obligatoires.'),
-    grp.length ? h('p', { class: 'small muted' }, 'Trouvé seulement dans un groupe, à vérifier : ' + grp.map((c) => c.div + ' (' + c.groupe.map((x) => EXIGE_LIB[x.ex]).join(', ') + ')').join(' · ')) : null,
-    h('details', { class: 'suggest' }, h('summary', null, 'Comment les matières sont reconnues (' + codes.length + ' codes)'),
-      h('p', { class: 'muted small' }, 'Tempo devine la famille d\'après le code et le libellé. Corrigez-la si besoin : la correction vaut pour toutes les classes.'),
-      h('div', { class: 'tbl' }, h('table', null, h('tr', null, h('th', null, 'Code'), h('th', null, 'Libellé'), h('th', null, 'Compte comme')),
-        codes.map((k, i) => { const m = etat.matieres.find((x) => x.code === k), o = { v: familleMat(k) };
-          return h('tr', null, h('td', null, k), h('td', null, m ? m.libelle : ''), h('td', { style: 'min-width:260px' }, champ(o, 'v', { fid: 'fam' + i, large: true, options: FAMILLES.map(([f, l]) => [f, l + (f === familleAuto(k) ? ' (deviné)' : '')]),
-            apres: (v) => { const t = Object.assign({}, etat.meta.famillesMat); if (v === familleAuto(k)) delete t[k]; else t[k] = v; etat.meta.famillesMat = t; } }))); })))));
+/* Par niveau : pour chaque discipline de contrat, ses matières et leurs heures dans chaque division */
+function carteDisciplines(niv) {
+  const ls = lignesNiveau(niv.nom).filter((l) => l.t > 0);
+  if (!ls.length) return h('div', { class: 'card muted' }, 'Aucune heure sur ce niveau.');
+  const divs = niv.divisions.filter(Boolean).filter((d) => ls.some((l) => l.c.division === d));
+  divs.push(...[...new Set(ls.filter((l) => !divs.includes(l.c.division)).map((l) => l.c.division))]);
+  const codes = [...new Set(ls.map(discDe))].sort((a, b) => a.localeCompare(b, 'fr'));
+  if (clDisc && !codes.includes(clDisc)) clDisc = '';
+  const vus = clDisc ? [clDisc] : codes;
+  const lib = (m) => { const x = etat.matieres.find((y) => y.code === m); return x && x.libelle ? x.libelle : ''; };
+  const somme = (lx) => r2(lx.reduce((a, l) => a + l.t, 0));
+  const parDisc = vus.map((code) => {
+    const lc = ls.filter((l) => discDe(l) === code), mats = [...new Set(lc.map((l) => l.c.matiere || ''))].sort((a, b) => a.localeCompare(b, 'fr'));
+    const rows = mats.map((m) => { const lm = lc.filter((l) => (l.c.matiere || '') === m); return { m, parD: divs.map((d) => lm.filter((l) => l.c.division === d)), tot: somme(lm) }; });
+    return { code, rows, tot: somme(lc), parDiv: divs.map((d) => somme(lc.filter((l) => l.c.division === d))) };
+  });
+  const total = r2(parDisc.reduce((a, x) => a + x.tot, 0));
+  const ouvrir = (d) => { clDiv = d; clMode = 'classe'; rendre(); };
+  const csv = () => exporterCSV('Heures ' + niv.nom + ' par discipline', [['Discipline', 'Matière', 'Libellé'].concat(divs, ['Total'])]
+    .concat(...parDisc.map((x) => x.rows.map((r) => [libDisc(x.code), r.m, lib(r.m)].concat(r.parD.map(somme), [r.tot])).concat([[libDisc(x.code), 'Total', ''].concat(x.parDiv, [x.tot])]))));
+  const sel = h('select', { 'data-fid': 'cldisc', 'aria-label': 'Discipline', onchange: (e) => { clDisc = e.target.value; rendre(true); } },
+    h('option', { value: '' }, 'Toutes les disciplines (' + codes.length + ')'), codes.map((c) => h('option', { value: c, selected: c === clDisc ? 'selected' : null }, libDisc(c))));
+  const n = (x) => h('td', { class: 'n' }, x ? fmt(x) : '');
+  return h('div', { class: 'card' },
+    h('div', { class: 'bar' }, h('h2', { style: 'margin:0' }, niv.nom), h('div', { style: 'min-width:280px' }, sel), h('span', { class: 'sp' }),
+      h('b', null, fmt(total) + ' h professeur'), h('button', { class: 'btn', onclick: csv }, '⬇ Exporter pour Excel (.csv)')),
+    h('p', { class: 'muted small' }, 'Discipline de contrat : le « Code disc. » de la ligne de ventilation, sinon le code de l\'équipe. Survolez une case pour voir les professeurs ; cliquez sur une division pour l\'ouvrir.'),
+    h('div', { class: 'tbl' }, h('table', null,
+      h('tr', null, h('th', null, 'Matière'), divs.map((d) => h('th', { class: 'n' }, h('a', { href: '#', title: 'Ouvrir ' + d, onclick: (e) => { e.preventDefault(); ouvrir(d); } }, (estGroupe(niv.nom, d) ? '◇ ' : '') + d))), h('th', { class: 'n' }, 'Total')),
+      parDisc.map((x) => [
+        h('tr', null, h('td', { colspan: divs.length + 2, style: 'background:#eef4fa;padding-top:10px' }, h('b', null, libDisc(x.code)), h('span', { class: 'muted small' }, ' · ' + fmt(x.tot) + ' h'))),
+        x.rows.map((r) => h('tr', null, h('td', null, h('b', null, r.m || '(sans matière)'), lib(r.m) ? h('span', { class: 'muted small' }, ' ' + lib(r.m)) : null),
+          r.parD.map((lx) => { const t = somme(lx); return h('td', { class: 'n', title: lx.map((l) => (l.c.prof || 'à attribuer') + ' : ' + fmt(l.t) + ' h').join('\n') }, t ? fmt(t) : ''); }), n(r.tot))),
+        h('tr', { class: 'tot' }, h('td', null, 'Total ' + x.code), x.parDiv.map(n), n(x.tot))]),
+      vus.length > 1 ? h('tr', { class: 'tot' }, h('td', null, 'Total du niveau'), divs.map((d) => n(somme(ls.filter((l) => l.c.division === d)))), n(total)) : null)));
 }
 
 function carteDivision(niv, div) {
-  const ls = lignesDivision(niv.nom, div), c = controleClasse(niv.nom, div), grp = estGroupe(niv.nom, div);
+  const ls = lignesDivision(niv.nom, div), grp = estGroupe(niv.nom, div);
   const tot = r2(ls.reduce((a, l) => a + l.t, 0)), mats = [['', '—']].concat(etat.matieres.map((m) => [m.code, m.code + (m.libelle ? ' – ' + m.libelle : '')]));
   const ouvrir = (l) => { edSel = l.edi; ongletED = 'ventil'; vue = 'equipes'; rendre(); };
   const typeO = { v: grp ? 'groupe' : 'classe' };
   return h('div', { class: 'card' },
-    h('div', { class: 'row', style: 'gap:10px;align-items:center' }, h('h2', { style: 'margin:0' }, div), h('span', { class: 'muted' }, niv.nom),
+    h('div', { class: 'row', style: 'gap:10px;align-items:center;margin-bottom:12px' }, h('h2', { style: 'margin:0' }, div), h('span', { class: 'muted' }, niv.nom),
       h('div', { style: 'width:130px' }, champ(typeO, 'v', { fid: 'cltype', title: 'Classe ou groupe (un groupe réunit des élèves de plusieurs classes)', options: [['classe', 'Classe'], ['groupe', 'Groupe']],
         apres: (v) => { const t = Object.assign({}, etat.meta.typesDiv), k = cleDiv(niv.nom, div); if ((v === 'groupe') === groupeAuto(div)) delete t[k]; else t[k] = v; etat.meta.typesDiv = t; } })),
       h('span', { style: 'flex:1' }), h('b', null, fmt(tot) + ' h professeur')),
-    c ? h('div', { class: 'chips', style: 'margin:12px 0' }, h('span', { class: 'small muted' }, FORMATION_LIB[c.fo] + ' :'), c.l.map((x) => h('span', { class: 'pill ' + (x.st === 'ok' ? 'ok' : x.st === 'groupe' ? 'warn' : 'bad'), title: x.st === 'groupe' ? 'Seulement dans : ' + x.gr.join(', ') : '' },
-      (x.st === 'ok' ? '✓ ' : x.st === 'groupe' ? '◇ ' : '✗ ') + EXIGE_LIB[x.ex] + (x.st === 'ok' ? ' ' + fmt(x.h) + ' h' : x.st === 'groupe' ? ' (groupe)' : ' : manque')))) : null,
     ls.length ? h('div', { class: 'tbl' }, h('table', null,
       h('tr', null, h('th', null, 'Matière'), h('th', null, 'Équipe'), h('th', { style: 'min-width:170px' }, 'Professeur'), h('th', { class: 'n' }, 'Classe entière'), h('th', { class: 'n' }, 'Groupe 1'), h('th', { class: 'n' }, 'Groupe 2'), h('th', { class: 'n' }, 'Total'), h('th', null)),
       ls.map((l) => { const fid = 'cl' + l.edi + 'b' + l.bi + 'c' + l.ci, f = (k, o) => champ(l.c, k, Object.assign({ fid: fid + k }, o));
@@ -3526,7 +3480,7 @@ function ajouterLigneClasse(niv, div) {
     change(() => {
       let b = ed.blocs.find((x) => cle(x.niveau) === cle(niv.nom));
       if (!b) { b = { niveau: niv.nom, cells: [] }; ed.blocs.push(b); }
-      const c = Object.assign(nouvelleCellule(), { division: div, matiere: mat.value, prof: pr.value, hce: num(ce.value), g1: num(g1.value), g2: num(g2.value) });
+      const c = Object.assign(nouvelleCellule(), { division: div, matiere: mat.value, prof: pr.value, code: codeEquipe(ed.nom), hce: num(ce.value), g1: num(g1.value), g2: num(g2.value) });
       const i = b.cells.findIndex(caseVide); if (i >= 0) b.cells[i] = c; else b.cells.push(c);
     });
     toast(mat.value + ' ajouté en ' + div + ' (équipe ' + ed.nom + ').');
