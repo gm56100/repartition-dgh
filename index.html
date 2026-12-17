@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tempo</title>
-<meta name="application-version" content="861d811d72">
+<meta name="application-version" content="4a6208b5dd">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -9,9 +9,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tempo">
 <style>:root{
-  --bg:#f5f6f8; --panel:#fff; --ink:#1d2433; --ink2:#5a6478; --line:#e3e6ec; --line2:#cfd4dd;
-  --accent:#2f5bd3; --accent-soft:#e8eefc; --ok:#1f8a4c; --ok-soft:#e5f5ec; --warn:#b26a00; --warn-soft:#fff3df;
-  --bad:#c0362c; --bad-soft:#fdeceb; --off:#8a93a6; --input:#f9fafc;
+  --bg:#eef1f6; --panel:#fff; --ink:#141a26; --ink2:#434c5e; --line:#d9dee7; --line2:#b4bccb;
+  --accent:#2a52c4; --accent-soft:#e3eafb; --ok:#16733d; --ok-soft:#dff2e6; --warn:#8f5300; --warn-soft:#ffefd4;
+  --bad:#b12a20; --bad-soft:#fde6e4; --off:#6f788c; --input:#fff;
   --r:10px; --sh:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   font-size:14px; color:var(--ink); background:var(--bg);
@@ -20,10 +20,10 @@
 body{margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
 #app{display:grid;grid-template-columns:250px 1fr;min-height:100vh}
-#nav{background:#151b2b;color:#cdd3e0;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
+#nav{background:#121827;color:#e4e8f1;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
 #nav .brand{font-weight:700;color:#fff;font-size:16px;padding:0 8px 4px}
-#nav .sub{font-size:12px;color:#8e97ab;padding:0 8px 12px}
-#nav .grp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#7c869c;margin:14px 8px 4px}
+#nav .sub{font-size:12px;color:#b3bbcc;padding:0 8px 12px}
+#nav .grp{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#a3acbf;font-weight:650;margin:14px 8px 4px}
 #nav button{all:unset;cursor:pointer;padding:7px 10px;border-radius:7px;display:flex;align-items:center;gap:8px}
 #nav button:hover{background:#222a3d;color:#fff}
 #nav button.on{background:var(--accent);color:#fff}
@@ -62,11 +62,11 @@ input:disabled,select:disabled,textarea:disabled{background:#f1f2f5;color:var(--
 table{border-collapse:collapse;width:100%}
 .tbl{overflow:auto;border:1px solid var(--line);border-radius:var(--r);background:#fff}
 .tbl table th,.tbl table td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:middle}
-.tbl table th{background:#f7f8fa;font-size:12px;color:var(--ink2);font-weight:600;position:sticky;top:0;z-index:1}
+.tbl table th{background:#e9edf4;font-size:12px;color:#2a3242;font-weight:650;position:sticky;top:0;z-index:1}
 .tbl table td.n,.tbl table th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.tbl table tr.tot td{font-weight:700;background:#fafbfc}
+.tbl table tr.tot td{font-weight:700;background:#e9edf4;border-top:2px solid var(--line2)}
 .tbl table tr.sep td{background:#f2f4f8;font-weight:650}
-.tbl table tr:hover td{background:#fbfcff}
+.tbl table tr:hover td{background:#f5f8ff}
 .tbl input,.tbl select{width:100%;padding:4px 6px;border-radius:5px;background:var(--input)}
 .tbl input.n{text-align:right}
 .tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 14px;flex-wrap:wrap}
@@ -99,7 +99,8 @@ table{border-collapse:collapse;width:100%}
 .diff-add{background:var(--ok-soft)} .diff-del{background:var(--bad-soft)}
 .list{display:flex;flex-direction:column;gap:6px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.chip{border:1px solid var(--line2);border-radius:99px;padding:3px 10px;background:#fff;cursor:pointer;font-size:13px}
+.chip{border:1px solid var(--line2);border-radius:99px;padding:4px 11px;background:#fff;cursor:pointer;font-size:13px;font-weight:550}
+.chip:hover{border-color:var(--accent);color:var(--accent)}
 .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
 /* Impression */
 #print{display:none}
@@ -237,11 +238,11 @@ table.cmp mark{background:#ffe58a;border-radius:3px;padding:0 2px}
 .nivsel select{font-size:15px;font-weight:650;min-width:190px;background:#fff}
 .resume{color:var(--ink2);font-size:13px}.resume b{color:var(--ink);font-size:15px}
 .vt2{border-collapse:collapse;width:100%;min-width:960px}
-.vt2 th{font-size:11px;font-weight:600;color:var(--ink2);text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);background:#fff;text-transform:uppercase;letter-spacing:.03em}
+.vt2 th{font-size:11px;font-weight:650;color:#2a3242;text-align:left;padding:6px 6px;border-bottom:1px solid var(--line);background:#fff;text-transform:uppercase;letter-spacing:.03em}
 .vt2 th.n{text-align:right}
-.vt2 td{padding:3px 4px;border-bottom:1px solid #eef0f4}
-.vt2 tr:nth-child(even) td{background:#fbfcfd}
-.vt2 td input,.vt2 td select{width:100%;padding:5px 6px;border:1px solid transparent;border-radius:6px;background:transparent;font-size:13px}
+.vt2 td{padding:3px 4px;border-bottom:1px solid #e3e7ee}
+.vt2 tr:nth-child(even) td{background:#f7f9fc}
+.vt2 td input,.vt2 td select{width:100%;padding:5px 6px;border:1px solid #dde2ea;border-radius:6px;background:#fff;font-size:13px}
 .vt2 td input:hover,.vt2 td select:hover{border-color:var(--line2);background:#fff}
 .vt2 td input:focus,.vt2 td select:focus{background:#fff}
 .vt2 td input.n{text-align:right}
@@ -367,12 +368,12 @@ table.cmp tr.lpris td{background:#e6f6ec}
 /* textes jamais coupés */
 textarea.auto{width:100%;resize:none;overflow:hidden;line-height:1.3;display:block}
 .tbl textarea.auto{padding:4px 6px;border-radius:5px;background:var(--input)}
-.selw{position:relative;border:1px solid transparent;border-radius:6px;padding:5px 20px 5px 6px;font-size:13px;line-height:1.3;min-height:19px;overflow-wrap:break-word}
+.selw{position:relative;border:1px solid #dde2ea;background:#fff;border-radius:6px;padding:5px 20px 5px 6px;font-size:13px;line-height:1.3;min-height:19px;overflow-wrap:break-word}
 .selw::after{content:"▾";position:absolute;right:6px;top:50%;transform:translateY(-50%);color:var(--ink2);font-size:11px;pointer-events:none}
 .selw select{position:absolute;inset:0;width:100%!important;height:100%;opacity:0;cursor:pointer}
 .selw:hover{border-color:var(--line2);background:#fff}.selw:focus-within{border-color:var(--accent);outline:2px solid var(--accent-soft);background:#fff}
 .selw.fige{color:var(--ink2)}.selw.fige select{cursor:not-allowed}
-.tbl .selw{border-color:var(--line2);background:var(--input)}
+.tbl .selw{border-color:#cfd5df;background:var(--input)}
 .tbl .selw.fige{background:#f1f2f5}
 .tprofs.v-col-s :is(.col-m,.col-i,.col-r),.tprofs.v-col-m :is(.col-s,.col-i,.col-r,.col-d),.tprofs.v-col-i :is(.col-s,.col-m,.col-r),.tprofs.v-col-r :is(.col-s,.col-m,.col-i,.col-d){display:none}
 .tbl table.tprofs td,.tbl table.tprofs th{padding:6px 6px}
@@ -387,6 +388,21 @@ textarea.auto{width:100%;resize:none;overflow:hidden;line-height:1.3;display:blo
 /* simulation de DGH */
 .tbl table.tsim td,.tbl table.tsim th{padding:6px 4px}.tsim td{vertical-align:top}.tsim input[type=text].n{text-align:right}
 details.card>summary{cursor:pointer}
+
+/* Vue par discipline de contrat */
+.disc{border-left:5px solid var(--accent);padding-top:14px}
+.disc-h{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.disc-code{font-size:20px;font-weight:800;letter-spacing:.02em;color:var(--accent)}
+.disc-nom{font-size:13px;color:var(--ink2);font-weight:600}
+.disc-tot{font-size:14px;color:var(--ink2)}.disc-tot b{font-size:22px;color:var(--ink);font-variant-numeric:tabular-nums}
+.dchip{display:inline-flex;gap:6px;align-items:center;background:#f1f4f9;border:1px solid var(--line);border-radius:7px;padding:3px 9px;font-size:12px;color:var(--ink2)}
+.dchip b{color:var(--ink);font-variant-numeric:tabular-nums}
+.tdisc tr.debut td{border-top:2px solid var(--line2)}
+.tdisc tr:first-child+tr.debut td{border-top:0}
+.tdisc td.mat{vertical-align:top;min-width:170px;max-width:240px;background:#fafbfd}
+.tdisc tr.sansprof td:not(.mat){background:var(--warn-soft)}
+.kpi-in{color:var(--ink2)}.kpi-in b{font-size:18px;color:var(--ink)}
+.secbtn button{font-weight:600}
 </style></head>
 <body><div id="app"><aside id="nav"></aside><main id="main"></main></div>
 <div id="modal"></div><div id="toast"></div><div id="print"></div>
@@ -3399,41 +3415,84 @@ function vueClasses() {
     clMode === 'classe' ? (clDiv ? carteDivision(niv, clDiv) : null) : carteDisciplines(niv));
 }
 
-/* Par niveau : pour chaque discipline de contrat, ses matières et leurs heures dans chaque division */
+/* Par niveau : pour chaque discipline de contrat, ses matières, ligne par ligne, modifiables */
 function carteDisciplines(niv) {
-  const ls = lignesNiveau(niv.nom).filter((l) => l.t > 0);
-  if (!ls.length) return h('div', { class: 'card muted' }, 'Aucune heure sur ce niveau.');
-  const divs = niv.divisions.filter(Boolean).filter((d) => ls.some((l) => l.c.division === d));
-  divs.push(...[...new Set(ls.filter((l) => !divs.includes(l.c.division)).map((l) => l.c.division))]);
+  const ls = lignesNiveau(niv.nom);
+  const ordreDiv = niv.divisions.filter(Boolean), rang = (d) => { const i = ordreDiv.indexOf(d); return i < 0 ? 999 : i; };
   const codes = [...new Set(ls.map(discDe))].sort((a, b) => a.localeCompare(b, 'fr'));
   if (clDisc && !codes.includes(clDisc)) clDisc = '';
   const vus = clDisc ? [clDisc] : codes;
   const lib = (m) => { const x = etat.matieres.find((y) => y.code === m); return x && x.libelle ? x.libelle : ''; };
   const somme = (lx) => r2(lx.reduce((a, l) => a + l.t, 0));
-  const parDisc = vus.map((code) => {
-    const lc = ls.filter((l) => discDe(l) === code), mats = [...new Set(lc.map((l) => l.c.matiere || ''))].sort((a, b) => a.localeCompare(b, 'fr'));
-    const rows = mats.map((m) => { const lm = lc.filter((l) => (l.c.matiere || '') === m); return { m, parD: divs.map((d) => lm.filter((l) => l.c.division === d)), tot: somme(lm) }; });
-    return { code, rows, tot: somme(lc), parDiv: divs.map((d) => somme(lc.filter((l) => l.c.division === d))) };
-  });
-  const total = r2(parDisc.reduce((a, x) => a + x.tot, 0));
-  const ouvrir = (d) => { clDiv = d; clMode = 'classe'; rendre(); };
-  const csv = () => exporterCSV('Heures ' + niv.nom + ' par discipline', [['Discipline', 'Matière', 'Libellé'].concat(divs, ['Total'])]
-    .concat(...parDisc.map((x) => x.rows.map((r) => [libDisc(x.code), r.m, lib(r.m)].concat(r.parD.map(somme), [r.tot])).concat([[libDisc(x.code), 'Total', ''].concat(x.parDiv, [x.tot])]))));
+  const total = somme(ls.filter((l) => vus.includes(discDe(l))));
+  const divsAvec = ordreDiv.concat([...new Set(ls.map((l) => l.c.division).filter((d) => d && !ordreDiv.includes(d)))]);
+  const csv = () => exporterCSV('Heures ' + niv.nom + ' par discipline', [['Discipline', 'Matière', 'Libellé', 'Division', 'Professeur', 'Classe entière', 'Groupe 1', 'Groupe 2', 'Total']]
+    .concat(...vus.map((code) => ls.filter((l) => discDe(l) === code).sort((x, y) => String(x.c.matiere).localeCompare(String(y.c.matiere), 'fr') || rang(x.c.division) - rang(y.c.division))
+      .map((l) => [libDisc(code), l.c.matiere, lib(l.c.matiere), l.c.division, l.c.prof, num(l.c.hce), num(l.c.g1), num(l.c.g2), l.t]))));
   const sel = h('select', { 'data-fid': 'cldisc', 'aria-label': 'Discipline', onchange: (e) => { clDisc = e.target.value; rendre(true); } },
     h('option', { value: '' }, 'Toutes les disciplines (' + codes.length + ')'), codes.map((c) => h('option', { value: c, selected: c === clDisc ? 'selected' : null }, libDisc(c))));
-  const n = (x) => h('td', { class: 'n' }, x ? fmt(x) : '');
-  return h('div', { class: 'card' },
-    h('div', { class: 'bar' }, h('h2', { style: 'margin:0' }, niv.nom), h('div', { style: 'min-width:280px' }, sel), h('span', { class: 'sp' }),
-      h('b', null, fmt(total) + ' h professeur'), h('button', { class: 'btn', onclick: csv }, '⬇ Exporter pour Excel (.csv)')),
-    h('p', { class: 'muted small' }, 'Discipline de contrat : le « Code disc. » de la ligne de ventilation, sinon le code de l\'équipe. Survolez une case pour voir les professeurs ; cliquez sur une division pour l\'ouvrir.'),
-    h('div', { class: 'tbl' }, h('table', null,
-      h('tr', null, h('th', null, 'Matière'), divs.map((d) => h('th', { class: 'n' }, h('a', { href: '#', title: 'Ouvrir ' + d, onclick: (e) => { e.preventDefault(); ouvrir(d); } }, (estGroupe(niv.nom, d) ? '◇ ' : '') + d))), h('th', { class: 'n' }, 'Total')),
-      parDisc.map((x) => [
-        h('tr', null, h('td', { colspan: divs.length + 2, style: 'background:#eef4fa;padding-top:10px' }, h('b', null, libDisc(x.code)), h('span', { class: 'muted small' }, ' · ' + fmt(x.tot) + ' h'))),
-        x.rows.map((r) => h('tr', null, h('td', null, h('b', null, r.m || '(sans matière)'), lib(r.m) ? h('span', { class: 'muted small' }, ' ' + lib(r.m)) : null),
-          r.parD.map((lx) => { const t = somme(lx); return h('td', { class: 'n', title: lx.map((l) => (l.c.prof || 'à attribuer') + ' : ' + fmt(l.t) + ' h').join('\n') }, t ? fmt(t) : ''); }), n(r.tot))),
-        h('tr', { class: 'tot' }, h('td', null, 'Total ' + x.code), x.parDiv.map(n), n(x.tot))]),
-      vus.length > 1 ? h('tr', { class: 'tot' }, h('td', null, 'Total du niveau'), divs.map((d) => n(somme(ls.filter((l) => l.c.division === d)))), n(total)) : null)));
+  return h('div', null,
+    h('div', { class: 'card' }, h('div', { class: 'bar', style: 'margin:0' }, h('h2', { style: 'margin:0' }, niv.nom), h('div', { style: 'min-width:300px' }, sel), h('span', { class: 'sp' }),
+      h('span', { class: 'kpi-in' }, h('b', null, fmt(total)), ' h professeur'), h('button', { class: 'btn', onclick: csv }, '⬇ Exporter pour Excel (.csv)')),
+      h('p', { class: 'muted small', style: 'margin:10px 0 0' }, 'Discipline de contrat : le « Code disc. » de la ligne de ventilation, sinon le code de l\'équipe. Les modifications sont faites directement dans la ventilation des équipes.')),
+    !ls.length ? h('div', { class: 'card muted' }, 'Aucune heure sur ce niveau.') : null,
+    vus.map((code) => carteUneDiscipline(niv, code, ls.filter((l) => discDe(l) === code), divsAvec, rang, lib, somme)));
+}
+function carteUneDiscipline(niv, code, lc, divsAvec, rang, lib, somme) {
+  lc = lc.slice().sort((x, y) => String(x.c.matiere).localeCompare(String(y.c.matiere), 'fr') || rang(x.c.division) - rang(y.c.division) || String(x.c.prof).localeCompare(String(y.c.prof), 'fr'));
+  const tot = somme(lc), plusieursEq = new Set(lc.map((l) => l.edi)).size > 1;
+  const parDiv = divsAvec.map((d) => [d, somme(lc.filter((l) => l.c.division === d))]).filter(([, t]) => t > 0);
+  const divOpts = [['', '—']].concat(divsAvec);
+  const rows = []; let prec = null;
+  lc.forEach((l) => {
+    const m = l.c.matiere || '', debut = m !== prec; prec = m;
+    const fid = 'cd' + l.edi + 'b' + l.bi + 'c' + l.ci, f = (k, o) => champ(l.c, k, Object.assign({ fid: fid + k }, o));
+    const tm = somme(lc.filter((x) => (x.c.matiere || '') === m));
+    rows.push(h('tr', { class: (debut ? 'debut ' : '') + (!l.c.prof && l.t > 0 ? 'sansprof' : '') },
+      h('td', { class: 'mat' }, debut ? [h('b', null, m || '(sans matière)'), lib(m) ? h('div', { class: 'small muted' }, lib(m)) : null, h('div', { class: 'small' }, fmt(tm) + ' h')] : null),
+      h('td', { style: 'width:150px' }, f('division', { options: divOpts, large: true })),
+      plusieursEq ? h('td', { class: 'small' }, l.ed.nom) : null,
+      h('td', { style: 'min-width:190px' }, f('prof', { options: [['', '— à attribuer —']].concat(l.ed.profs.map((p) => p.nom)), large: true })),
+      h('td', { style: 'width:84px' }, f('hce', { type: 'num' })), h('td', { style: 'width:84px' }, f('g1', { type: 'num' })), h('td', { style: 'width:84px' }, f('g2', { type: 'num' })),
+      h('td', { class: 'n', style: 'width:64px' }, h('b', null, l.t ? fmt(l.t) : '')),
+      h('td', { style: 'width:1%' }, h('button', { class: 'ib dng', title: 'Supprimer la ligne', disabled: lecture(), onclick: async () => { if (!l.t || await confirmer('Supprimer ' + (m || 'cette ligne') + ' en ' + (l.c.division || '?') + ' (' + fmt(l.t) + ' h) ?', 'Supprimer')) change(() => l.b.cells.splice(l.ci, 1)); } }, '✕'))));
+  });
+  return h('div', { class: 'card disc' },
+    h('div', { class: 'disc-h' }, h('div', null, h('div', { class: 'disc-code' }, code), h('div', { class: 'disc-nom' }, libDisc(code).replace(code, '').trim())), h('span', { style: 'flex:1' }),
+      h('div', { class: 'disc-tot' }, h('b', null, fmt(tot)), ' h')),
+    parDiv.length ? h('div', { class: 'chips', style: 'margin:0 0 12px' }, parDiv.map(([d, t]) => h('span', { class: 'dchip' }, d, h('b', null, fmt(t) + ' h')))) : null,
+    h('div', { class: 'tbl' }, h('table', { class: 'tdisc' },
+      h('tr', null, h('th', null, 'Matière'), h('th', null, 'Division'), plusieursEq ? h('th', null, 'Équipe') : null, h('th', null, 'Professeur'), h('th', { class: 'n' }, 'Classe entière'), h('th', { class: 'n' }, 'Groupe 1'), h('th', { class: 'n' }, 'Groupe 2'), h('th', { class: 'n' }, 'Total'), h('th', null)),
+      rows,
+      h('tr', { class: 'tot' }, h('td', { colspan: plusieursEq ? 7 : 6 }, 'Total ' + code), h('td', { class: 'n' }, fmt(tot)), h('td', null)))),
+    h('button', { class: 'btn', style: 'margin-top:10px', disabled: lecture(), onclick: () => ajouterLigneDisc(niv, code, divsAvec) }, '+ Ajouter une ligne en ' + code));
+}
+/* Ajout depuis la discipline : équipe de ce code (au choix s'il y en a plusieurs ou aucune) */
+function ajouterLigneDisc(niv, code, divs) {
+  const eqs = etat.equipes.map((e, i) => [e, i]).filter(([e]) => codeEquipe(e.nom) === code), liste = eqs.length ? eqs : etat.equipes.map((e, i) => [e, i]);
+  const eq = h('select', null, liste.length > 1 ? h('option', { value: '' }, '— choisir —') : null, liste.map(([e, i]) => h('option', { value: i }, e.nom)));
+  const dv = h('select', null, h('option', { value: '' }, '— choisir —'), divs.map((d) => h('option', { value: d }, d)));
+  const mat = h('select', null, h('option', { value: '' }, '— choisir —'), etat.matieres.map((m) => h('option', { value: m.code }, m.code + (m.libelle ? ' – ' + m.libelle : ''))));
+  const pr = h('select', null);
+  const remplirProfs = () => pr.replaceChildren(h('option', { value: '' }, '— à attribuer —'), ...(eq.value === '' ? [] : etat.equipes[+eq.value].profs.map((p) => h('option', { value: p.nom }, p.nom))));
+  eq.onchange = remplirProfs; remplirProfs();
+  const nb = () => h('input', { type: 'text', inputmode: 'decimal', class: 'n', value: '' });
+  const ce = nb(), g1 = nb(), g2 = nb();
+  modal('Ajouter une ligne en ' + code + ' · ' + niv.nom, [h('div', { class: 'grid g2' }, h('label', { class: 'f' }, 'Équipe', eq), h('label', { class: 'f' }, 'Division', dv), h('label', { class: 'f' }, 'Matière', mat), h('label', { class: 'f' }, 'Professeur', pr)),
+    h('div', { class: 'grid', style: 'grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px' }, h('label', { class: 'f' }, 'Classe entière', ce), h('label', { class: 'f' }, 'Groupe 1', g1), h('label', { class: 'f' }, 'Groupe 2', g2))],
+  [['Annuler'], ['Ajouter', () => {
+    if (eq.value === '') { toast('Choisissez l\'équipe.'); return false; }
+    if (!dv.value) { toast('Choisissez la division.'); return false; }
+    if (!mat.value) { toast('Choisissez la matière.'); return false; }
+    const ed = etat.equipes[+eq.value];
+    change(() => {
+      let b = ed.blocs.find((x) => cle(x.niveau) === cle(niv.nom));
+      if (!b) { b = { niveau: niv.nom, cells: [] }; ed.blocs.push(b); }
+      const c = Object.assign(nouvelleCellule(), { division: dv.value, matiere: mat.value, prof: pr.value, code, hce: num(ce.value), g1: num(g1.value), g2: num(g2.value) });
+      const i = b.cells.findIndex(caseVide); if (i >= 0) b.cells[i] = c; else b.cells.push(c);
+    });
+    toast(mat.value + ' ajouté en ' + dv.value + '.');
+  }, 'pri']]);
 }
 
 function carteDivision(niv, div) {
