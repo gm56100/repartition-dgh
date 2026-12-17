@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tempo</title>
-<meta name="application-version" content="00f77ed176">
+<meta name="application-version" content="a42bc44c1e">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -2314,7 +2314,7 @@ function vueProfsED(ed, r) {
     vueProfs === 'col-s' || vueProfs === 'tout' ? h('p', { class: 'muted small', style: 'margin:0 0 10px' }, 'Part de l\'ORS : heures prévues dans la dotation, ou X si variable. Vérification : OK, écart d\'heures ou alerte temps partiel.') : null,
     masques.length ? h('div', { class: 'info small' }, '🔒 ' + masques.length + ' professeur(s) d\'autres secteurs masqué(s) : ' + masques.join(', ')) : null,
     h('div', { class: 'tbl' }, h('table', { class: 'tprofs v-' + vueProfs },
-      h('tr', null, th('fixe', 'Nom'), th('col-s', 'Contrat'), th('col-s', 'ORS'), th('col-s', 'Tps partiel'), th('col-m', 'Mouvement', 'Inscrit au mouvement : poste susceptible d\'être vacant'), th('col-m', 'Autre étab.', 'Complète son service hors de l\'ensemble scolaire'), h('th', { class: 'col-m', colspan: 2 }, 'Établissement(s) et ORS là-bas'),
+      h('tr', null, th('fixe', 'Nom'), th('col-s', 'Contrat'), th('col-s', 'ORS'), th('col-s', 'Tps partiel'), th('col-m', 'Mouvement', 'Inscrit au mouvement : poste susceptible d\'être vacant'), th('col-m', 'Plusieurs étab.', 'Exerce aussi dans un autre établissement, hors ensemble scolaire'), h('th', { class: 'col-m', colspan: 2 }, 'Établissement(s) et ORS là-bas'),
         multi ? th('col-d', 'Dot.') : null, th('col-s', 'Part ORS'), th('col-s', 'Allèg. + h div.'), th('col-i', 'IMP'), th('col-i', 'IS'), th('col-i', 'HSE'), th('col-i', 'H. spé.'),
         th('n col-s', 'H. élèves'), th('n col-s', 'Pondér.'), th('n col-s', 'Vérif.'), th('n col-s', 'HSA'), th('n col-s', 'Total'), th('col-r', 'Remarque'), th('col-r', 'Message fiche'), th('', '')),
       lignes,
@@ -2361,7 +2361,7 @@ function vuePartages() {
   const table = (ls, tete, ligne, vide) => ls.length ? h('div', { class: 'tbl' }, h('table', null, h('tr', null, tete.map(([t, c]) => h('th', { class: c || '' }, t))), ls.map(ligne))) : h('p', { class: 'muted' }, vide);
   const nomTd = (o) => h('td', null, h('b', null, o.nom), o.lignes.map((x) => h('div', { class: 'small' }, h('a', { href: '#', onclick: (e) => { e.preventDefault(); ouvrir(x); } }, etat.equipes[x.edi].nom))));
   const ailleurs = res.personnes.filter((o) => o.ailleurs).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
-  const incomplets = res.personnes.filter((o) => !o.ailleurs && !o.vacant && !o.tp && !o.partX && o.du > 0 && o.du < o.ors - 0.009).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  const incomplets = res.personnes.filter((o) => !o.vacant && !o.tp && !o.partX && o.du > 0 && o.du < o.ors - 0.009).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   const ligneP = (o) => { const x = o.lignes[0], ed = etat.equipes[x.edi]; return [ed.profs[x.pi], ed]; };
   const partages = l.filter((o) => o.partage), mixtes = l.filter((o) => o.mixte), aReunir = partages.filter(jumelles);
   return h('div', null, h('h1', null, 'Professeurs à cheval'),
@@ -2376,25 +2376,53 @@ function vuePartages() {
         return h('tr', null, nomTd(o), dA.map((d) => n(o.dots[d.id])), h('td', { class: 'n' }, h('b', null, fmt(o.N))), n(o.ors), n(o.M),
           h('td', null, h('span', { class: 'pill ' + (plein || fait ? 'ok' : 'warn') }, plein ? 'temps plein' : fait ? 'service prévu ici fait (' + fmt(o.du) + ' h)' : 'manque ' + fmt(o.du - o.N) + ' h sur ' + fmt(o.du)),
             plein && !tp && o.du < o.ors - 0.009 ? h('div', { class: 'small neg' }, 'parts saisies : ' + fmt(o.du) + ' h sur ' + fmt(o.ors) + ', donc ' + fmt(Math.min(o.M, o.ors - o.du)) + ' HSA de trop') : null, jumelles(o) ? h('div', { class: 'small muted' }, 'deux lignes à réunir') : null, o.ailleurs ? h('div', { class: 'small muted' }, '+ ' + fmt(o.ailleurs.h) + ' h dans ' + txtAutres(o)) : null)); }, 'Aucun professeur partagé.')) : null,
-    h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Avec un autre établissement, hors ensemble scolaire'),
-      h('p', { class: 'muted small' }, 'Cochez le professeur, choisissez l\'établissement et indiquez l\'ORS qui y est faite. « + Encore un établissement » en ajoute un autre (' + SUF_AIL.length + ' au maximum). Ces heures ne comptent pas dans notre DGH. Elles apparaissent sur sa fiche de poste.'),
-      table(ailleurs, [['Coché'], ['Professeur'], ['ORS', 'n'], ['Part ici', 'n'], ['Établissement(s) et ORS là-bas'], ['Vérification']], (o) => { const [p, ed] = ligneP(o);
-        return h('tr', null, h('td', { class: 'mvt' }, caseAilleurs(p, ed, 'ail-' + o.cle)), nomTd(o), n(o.ors), h('td', { class: 'n' }, o.partX ? 'X' : fmt(o.du)), 
-          h('td', { style: 'min-width:320px' }, blocAilleurs(p, ed, 'ailb-' + o.cle)), h('td', null, h('span', { class: 'pill ' + o.ailleurs.verif.st }, o.ailleurs.verif.msg))); }, 'Aucun professeur coché pour le moment.'),
-      incomplets.length ? h('details', { class: 'suggest', open: ailleurs.length ? null : 'open' }, h('summary', null, incomplets.length + ' professeur(s) ont ici une part inférieure à leur ORS, sans temps partiel : cochez ceux qui complètent ailleurs'),
-        table(incomplets, [['Cocher'], ['Professeur'], ['ORS', 'n'], ['Part ici', 'n'], ['Manque', 'n']], (o) => { const [p, ed] = ligneP(o); return h('tr', null, h('td', { class: 'mvt' }, caseAilleurs(p, ed, 'ail-' + o.cle)), nomTd(o), n(o.ors), n(o.du), n(r2(o.ors - o.du))); }, '')) : null,
+    h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Exerce aussi dans un autre établissement, hors ensemble scolaire'),
+      h('p', { class: 'muted small' }, '1. Cochez « Plusieurs établissements » devant le professeur (ou cherchez-le ci-dessous). 2. Choisissez l\'établissement et indiquez l\'ORS qui y est faite. 3. Cliquez sur « Valider ». « + Encore un établissement » en ajoute un autre (' + SUF_AIL.length + ' au maximum). Ces heures ne comptent pas dans notre DGH. Elles apparaissent sur sa fiche de poste.'),
+      ajoutAilleurs(),
+      h('h4', null, ailleurs.length ? ailleurs.length + ' professeur(s) coché(s)' : 'Professeurs cochés'),
+      table(ailleurs, [['Plusieurs établissements'], ['Professeur'], ['ORS', 'n'], ['Part ici', 'n'], ['Établissement(s) et ORS là-bas'], ['Vérification']], (o) => { const [p, ed] = ligneP(o);
+        return h('tr', null, h('td', { class: 'mvt' }, caseAilleurs(p, ed, 'ail-' + o.cle)), nomTd(o), n(o.ors), h('td', { class: 'n' }, o.partX ? 'X' : fmt(o.du)),
+          h('td', { style: 'min-width:320px' }, blocAilleurs(p, ed, 'ailb-' + o.cle), h('button', { class: 'btn sm pri', style: 'margin-top:6px', disabled: lecture(), 'aria-label': 'Valider ' + o.nom, onclick: () => validerAilleurs(o.cle) }, '✓ Valider')),
+          h('td', null, h('span', { class: 'pill ' + o.ailleurs.verif.st }, o.ailleurs.verif.msg))); }, 'Aucun professeur coché pour le moment.'),
+      incomplets.length ? h('details', { class: 'suggest', open: ailListe ? 'open' : null, ontoggle: (e) => { ailListe = e.target.open; } }, h('summary', null, incomplets.length + ' professeur(s) ont ici une part inférieure à leur ORS, sans temps partiel : cochez ceux qui exercent ailleurs'),
+        table(incomplets, [['Plusieurs établissements'], ['Professeur'], ['ORS', 'n'], ['Part ici', 'n'], ['Manque', 'n']], (o) => { const [p, ed] = ligneP(o); return h('tr', null, h('td', { class: 'mvt' }, caseAilleurs(p, ed, 'ails-' + o.cle)), nomTd(o), n(o.ors), n(o.du), o.ailleurs ? h('td', { class: 'small muted' }, 'coché : voir plus haut') : n(r2(o.ors - o.du))); }, '')) : null,
       listeExt(),
-      h('p', { class: 'muted small', style: 'margin-bottom:0' }, 'Un professeur qui n\'est pas dans ces listes se coche sur sa ligne, dans Équipes et professeurs › onglet Professeurs, bouton « Mouvement et autre établissement ».')));
+      h('p', { class: 'muted small', style: 'margin-bottom:0' }, 'La même case existe dans Équipes et professeurs › onglet Professeurs, bouton « Mouvement et autre établissement ».')));
+}
+let ailListe = true; // liste des suggestions ouverte tant qu'on ne la ferme pas
+/* « Valider » : enregistre la case en cours de saisie, puis dit ce qui est retenu */
+function validerAilleurs(k) {
+  const a = document.activeElement; if (a && a.blur) a.blur();
+  setTimeout(() => { const o = res.personnes.find((x) => x.cle === k); if (!o || !o.ailleurs) return;
+    const manque = o.ailleurs.l.some((e) => !e.nom) ? ' Choisissez encore l\'établissement.' : '';
+    toast(o.nom + ' : enregistré. ' + o.ailleurs.verif.msg + '.' + manque); }, 60);
+}
+/* Recherche d'un professeur pour le cocher « plusieurs établissements », comme pour le mouvement */
+function ajoutAilleurs() {
+  if (lecture()) return null;
+  const libres = res.personnes.filter((o) => !o.ailleurs && !o.vacant).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  const liste = h('div', { class: 'mvliste' });
+  const q = h('input', { type: 'text', 'data-fid': 'ailq', style: 'width:100%', placeholder: 'Chercher un autre professeur par son nom…', 'aria-label': 'Chercher un professeur', oninput: () => remplir() });
+  function remplir() {
+    const t = cle(q.value);
+    if (!t) { liste.replaceChildren(); return; }
+    const l = libres.filter((o) => t.split(/\s+/).every((m) => cle(o.nom).includes(m))).slice(0, 12);
+    liste.replaceChildren(...(l.length ? l.map((o) => h('div', { class: 'mvl' }, h('div', null, h('b', null, o.nom), h('div', { class: 'small muted' }, [...new Set(o.lignes.map((x) => etat.equipes[x.edi].nom))].join(', '))),
+      h('button', { class: 'btn sm pri', onclick: () => { const x = o.lignes[0], ed = etat.equipes[x.edi]; change(() => poserAilleurs(ed.profs[x.pi], ed, true)); toast(o.nom + ' : coché. Indiquez l\'établissement et l\'ORS là-bas.'); } }, '+ Plusieurs établissements')))
+      : [h('p', { class: 'muted small' }, 'Aucun professeur trouvé parmi ceux qui ne sont pas encore cochés.')]));
+  }
+  return h('div', { style: 'margin:0 0 12px;max-width:560px' }, q, liste);
 }
 /* Mouvement : case cochée une fois, valable pour toutes les lignes de la même personne */
 /* Autre établissement (hors ensemble scolaire) : saisi une fois, reporté sur toutes les lignes de la même personne */
 function lignesDe(p, ed) { const moi = personneDe(etat.equipes.indexOf(ed), ed.profs.indexOf(p)); return moi ? moi.lignes.map((l) => etat.equipes[l.edi].profs[l.pi]) : [p]; }
 function caseAilleurs(p, ed, fid) {
   return h('input', { type: 'checkbox', 'data-fid': fid, 'aria-label': 'Complète son service dans un autre établissement', title: 'Complète son service dans un autre établissement, hors ensemble scolaire', disabled: lecture(), checked: p.autreEtab ? 'checked' : null,
-    onchange: (e) => { const v = e.target.checked; change(() => {
-      const moi = personneDe(etat.equipes.indexOf(ed), ed.profs.indexOf(p)), reste = moi && !moi.partX && !moi.tp ? Math.max(0, r2(moi.ors - moi.du)) : 0; // proposition : ce qui manque pour faire l'ORS
-      lignesDe(p, ed).forEach((q) => { if (v) { q.autreEtab = true; q.orsAilleurs = reste; } else CH_AIL.forEach((f) => { delete q[f]; }); });
-    }); } });
+    onchange: (e) => { const v = e.target.checked; change(() => poserAilleurs(p, ed, v)); } });
+}
+function poserAilleurs(p, ed, v) {
+  const moi = personneDe(etat.equipes.indexOf(ed), ed.profs.indexOf(p)), reste = moi && !moi.partX && !moi.tp ? Math.max(0, r2(moi.ors - moi.du)) : 0; // proposition : ce qui manque pour faire l'ORS
+  lignesDe(p, ed).forEach((q) => { if (v) { q.autreEtab = true; q.orsAilleurs = reste; } else CH_AIL.forEach((f) => { delete q[f]; }); });
 }
 /* Établissements extérieurs : une liste commune, plus les noms déjà donnés aux professeurs */
 const nomsExt = () => [...new Set((etat.meta.etabsExt || []).concat(etat.equipes.flatMap((e) => e.profs.flatMap((p) => p.autreEtab ? SUF_AIL.map((x) => p['nomAilleurs' + x]) : []))).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
