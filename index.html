@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Tempo</title>
-<meta name="application-version" content="4a6208b5dd">
+<meta name="application-version" content="d34457da46">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#151b2b">
 <link rel="icon" href="icones/icone.svg" type="image/svg+xml">
@@ -403,6 +403,14 @@ details.card>summary{cursor:pointer}
 .tdisc tr.sansprof td:not(.mat){background:var(--warn-soft)}
 .kpi-in{color:var(--ink2)}.kpi-in b{font-size:18px;color:var(--ink)}
 .secbtn button{font-weight:600}
+
+/* Postes agrégés */
+.agbar{background:var(--accent-soft);border:1px solid #b9c9f2;border-radius:var(--r);padding:12px 14px;margin:12px 0;position:sticky;top:8px;z-index:5;box-shadow:var(--sh)}
+.agbar .dchip{background:#fff}
+.agx{all:unset;cursor:pointer;padding:0 3px;color:var(--ink2)}.agx:hover{color:var(--bad)}.agx:focus-visible{outline:2px solid var(--accent)}
+.agposte{border-top:1px solid var(--line);padding:12px 0}.agposte:last-child{padding-bottom:0}
+.dchip.ext{background:var(--warn-soft);border-color:#ecd3a4}
+.tbl table tr.agsel td{background:var(--accent-soft)}
 </style></head>
 <body><div id="app"><aside id="nav"></aside><main id="main"></main></div>
 <div id="modal"></div><div id="toast"></div><div id="print"></div>
@@ -697,11 +705,14 @@ function calculPersonnes(etat, eds) {
   const nivs = new Map(etat.niveaux.map((n) => [cle(n.nom), { sec: secDuNiveau(etat, n.nom) || devinerSecteur(n.nom), dot: dotDuNiveau(etat, n.nom) }]));
   etat.equipes.forEach((ed, i) => ed.profs.forEach((p, j) => {
     if (!cle(p.nom)) return;
-    const c = eds[i].profs[j], k = p.lien || clePersonne(p.nom) || 'ligne ' + i + '/' + j;
+    const c = eds[i].profs[j], seul = p.lien || clePersonne(p.nom) || 'ligne ' + i + '/' + j, k = p.agregat || seul;
     if (!map.has(k)) map.set(k, { cle: k, nom: p.nom, vacant: /\bvacant/.test(cle(p.nom)), ors: c.ors, lignes: [], dots: {}, secs: {}, P: 0, L: 0, neutre: 0, N: 0, M: 0, du: 0 });
     const o = map.get(k), ce = codeEquipe(ed.nom);
     if (!clePersonne(o.nom) && clePersonne(p.nom)) o.nom = p.nom;
-    o.lignes.push({ edi: i, pi: j, J: c.Jtot, saisi: String(p.contrat || '').trim().toUpperCase(), code: DOTS.map((L) => (p.code || {})[L]).find(Boolean) || ce });
+    // poste agrégé : ses membres restent connus séparément, pour l'affichage et pour défaire
+    o.membres = o.membres || new Map(); if (!o.membres.has(seul)) o.membres.set(seul, { nom: p.nom, du: 0, lignes: [] });
+    const mb = o.membres.get(seul); mb.du += c.anyX ? c.ors : c.sumD;
+    o.lignes.push({ edi: i, pi: j, J: c.Jtot, saisi: String(p.contrat || '').trim().toUpperCase(), code: DOTS.map((L) => (p.code || {})[L]).find(Boolean) || ce }); mb.lignes.push(o.lignes[o.lignes.length - 1]);
     // service complété dans un établissement hors ensemble scolaire : hors de notre DGH, jamais compté dans les totaux
     if (p.autreEtab) {
       const a = o.ailleurs = o.ailleurs || { h: 0, l: [] };
@@ -728,6 +739,8 @@ function calculPersonnes(etat, eds) {
   }));
   const out = [...map.values()];
   out.forEach((o) => {
+    if (o.membres.size > 1) { o.agregat = [...o.membres.values()]; o.nom = o.agregat.map((m) => m.nom).join(' + '); o.vacant = o.agregat.every((m) => /\bvacant/.test(cle(m.nom))); }
+    delete o.membres;
     if (o.ailleurs) {
       const f = (x) => String(r2(x)).replace('.', ','), a = o.ailleurs, ici = o.du, t = ici + a.h, d = r2(t - o.ors);
       a.verif = a.l.some((e) => !e.h) ? { st: 'warn', msg: 'ORS ailleurs à saisir' } : o.partX ? { st: 'warn', msg: 'part ici variable (X) : indiquez le nombre d\'heures dans son équipe' }
@@ -1613,8 +1626,8 @@ function ouiNon(o, k) {
 /* ---------- navigation ---------- */
 const TITRES = { accueil: 'Tableau de bord', param: 'Établissement et règles', structure: 'Niveaux et divisions', matieres: 'Matières', dotation: 'Dotation',
   equipes: 'Équipes et professeurs', fiches: 'Fiches de poste', versions: 'Versions et validation', trm: 'TRM', recap: 'Récapitulatif', eqpeda: 'Équipes pédagogiques',
-  principaux: 'Professeurs principaux', classes: 'Vue par classe', partages: 'Professeurs à cheval', mouvement: 'Mouvement', simulation: 'Simulation de poste', simdgh: 'Simulation de DGH', sts: 'Relevé STS Web' };
-const RESULTATS = ['classes', 'trm', 'recap', 'partages', 'mouvement', 'eqpeda', 'principaux'];
+  principaux: 'Professeurs principaux', classes: 'Vue par classe', partages: 'Professeurs à cheval', agregats: 'Postes agrégés', mouvement: 'Mouvement', simulation: 'Simulation de poste', simdgh: 'Simulation de DGH', sts: 'Relevé STS Web' };
+const RESULTATS = ['classes', 'trm', 'recap', 'partages', 'agregats', 'mouvement', 'eqpeda', 'principaux'];
 const OUTILS = ['simdgh', 'simulation', 'sts'];
 /* Étapes du travail, avec leur état : ok (fait), warn (à revoir), todo (à faire) */
 function etapes() {
@@ -1757,7 +1770,7 @@ function rendre(garder = false) {
   majNav();
   if (!etat) { main.append(vueDemarrage()); return; }
   if (!res) recalc();
-  const V = { classes: vueClasses, simdgh: vueSimDgh, accueil: vueAccueil, param: vueParam, structure: vueStructure, matieres: vueMatieres, equipes: vueEquipes, dotation: vueDotation, trm: vueTRM, recap: vueRecap, eqpeda: vueEqPeda, partages: vuePartages, mouvement: vueMouvement, principaux: vuePrincipaux, fiches: vueFiches, simulation: vueSimulation, sts: vueSTS, versions: vueVersions }[vue];
+  const V = { agregats: vueAgregats, classes: vueClasses, simdgh: vueSimDgh, accueil: vueAccueil, param: vueParam, structure: vueStructure, matieres: vueMatieres, equipes: vueEquipes, dotation: vueDotation, trm: vueTRM, recap: vueRecap, eqpeda: vueEqPeda, partages: vuePartages, mouvement: vueMouvement, principaux: vuePrincipaux, fiches: vueFiches, simulation: vueSimulation, sts: vueSTS, versions: vueVersions }[vue];
   if (lecture() && !['versions', 'simulation', 'simdgh'].includes(vue)) main.append(h('div', { class: 'ro' }, '🔒 Version officielle validée par ' + (etat.version.valideePar || '?') + ' le ' + dateFr(etat.version.valideeLe) + '. Elle est en lecture seule.',
     h('button', { class: 'btn sm', onclick: creerBrouillon }, 'Créer un brouillon à partir de cette version')));
   if (['structure', 'equipes', 'dotation', 'principaux', 'simdgh', 'classes'].includes(vue)) { const b = barreSecteur(); if (b) main.append(b); }
@@ -2278,7 +2291,7 @@ function vueVentil(ed, r) {
     h('button', { class: 'btn', disabled: lecture(), onclick: () => change(() => ed.blocs.push({ niveau: '', cells: Array.from({ length: 10 }, nouvelleCellule) })) }, '+ Ajouter un niveau'));
 }
 
-const VUES_PROFS = [['col-s', 'Service'], ['col-m', 'Mouvement et autre établissement'], ['col-i', 'Indemnités (IMP, IS, HSE)'], ['col-r', 'Remarques et messages'], ['tout', 'Tout afficher']];
+const VUES_PROFS = [['col-s', 'Service'], ['col-m', 'Mouvement, agrégation, autre établissement'], ['col-i', 'Indemnités (IMP, IS, HSE)'], ['col-r', 'Remarques et messages'], ['tout', 'Tout afficher']];
 let vueProfs = 'col-s';
 function vueProfsED(ed, r) {
   const dots = etat.dotations.map((d) => d.id), multi = dots.length > 1, sa = secActif();
@@ -2298,11 +2311,12 @@ function vueProfsED(ed, r) {
       lignes.push(h('tr', null,
         td('fixe', 'min-width:196px;width:196px', champ(p, 'nom', { type: 'long', disabled: partage, fid: 'p' + j + 'nom', apres: (v, anc) => renommerProf(ed, anc, v) }),
           partage ? h('div', { class: 'small muted', style: 'margin-top:3px' }, 'aussi en ' + autres.join(', ')) : null,
-          c.contrat ? h('div', { class: 'small', style: 'margin-top:4px' }, h('span', { class: 'pill ' + c.contrat.st }, (c.contrat.st === 'bad' ? '⚠ ' : '') + c.contrat.msg)) : null),
+          c.contrat ? h('div', { class: 'small', style: 'margin-top:4px' }, h('span', { class: 'pill ' + c.contrat.st }, (c.contrat.st === 'bad' ? '⚠ ' : '') + c.contrat.msg)) : null, noteAgregat(p, ed)),
         td('col-s', 'min-width:76px', champContrat(p, ed, 'p' + j + 'contrat', (res.personnes.find((o) => o.lignes.some((x) => x.pi === j && etat.equipes[x.edi] === ed)) || {}).contrat)),
         td('col-s', 'min-width:64px', champ(p, 'ors', { type: 'num', fid: 'p' + j + 'ors' })),
         td('col-s', 'min-width:78px', champ(p, 'tp', { options: tps, fid: 'p' + j + 'tp' })),
         td('col-m mvt', '', caseMouvement(p, ed, 'p' + j + 'mvt')),
+        td('col-m mvt', '', caseAgregat(p, ed, 'p' + j + 'agr')),
         td('col-m mvt', '', caseAilleurs(p, ed, 'p' + j + 'ail')),
         first ? h('td', { class: 'col-m', colspan: 2, style: 'min-width:320px', rowspan: dots.length }, p.autreEtab ? blocAilleurs(p, ed, 'p' + j + 'ail-') : null) : null,
         multi ? h('td', { class: 'col-d' }, h('span', { class: 'dotb', title: dotInfo(L).nom }, L)) : null,
@@ -2322,19 +2336,20 @@ function vueProfsED(ed, r) {
         td('', 'white-space:nowrap;width:1%', menuProf(ed, j, partage), ' ', h('button', { class: 'btn sm dng', title: partage ? 'Aussi dans un autre secteur : choisissez « Tout » pour le supprimer' : 'Supprimer ce professeur de l\'équipe', disabled: lecture() || partage, onclick: () => supprimerProf(ed, j) }, '🗑'))));
     });
   });
-  const nb = { 'col-m': ed.profs.filter((p) => p.mouvement || p.autreEtab).length, 'col-r': ed.profs.filter((p) => p.remarque || p.message).length };
+  const nb = { 'col-m': ed.profs.filter((p) => p.mouvement || p.autreEtab || p.agregat).length, 'col-r': ed.profs.filter((p) => p.remarque || p.message).length };
   const th = (g, t, title) => h('th', { class: g, title }, t), tt = (g, v) => h('td', { class: 'n ' + g }, v);
   return h('div', null,
     h('div', { class: 'bar' }, h('button', { class: 'btn pri', disabled: lecture(), onclick: () => ajouterProf(ed) }, '+ Ajouter un professeur'), h('span', { class: 'sp' }),
       h('div', { class: 'secbtn' }, VUES_PROFS.map(([k, l]) => h('button', { class: vueProfs === k ? 'on' : '', 'aria-pressed': String(vueProfs === k), onclick: () => { vueProfs = k; rendre(true); } }, l + (nb[k] ? ' (' + nb[k] + ')' : ''))))),
     vueProfs === 'col-s' || vueProfs === 'tout' ? h('p', { class: 'muted small', style: 'margin:0 0 10px' }, 'Part de l\'ORS : heures prévues dans la dotation, ou X si variable. Vérification : OK, écart d\'heures ou alerte temps partiel.') : null,
     masques.length ? h('div', { class: 'info small' }, '🔒 ' + masques.length + ' professeur(s) d\'autres secteurs masqué(s) : ' + masques.join(', ')) : null,
+    barreAgregat(),
     h('div', { class: 'tbl' }, h('table', { class: 'tprofs v-' + vueProfs },
-      h('tr', null, th('fixe', 'Nom'), th('col-s', 'Contrat'), th('col-s', 'ORS'), th('col-s', 'Tps partiel'), th('col-m', 'Mouvement', 'Inscrit au mouvement : poste susceptible d\'être vacant'), th('col-m', 'Plusieurs étab.', 'Exerce aussi dans un autre établissement, hors ensemble scolaire'), h('th', { class: 'col-m', colspan: 2 }, 'Établissement(s) et ORS là-bas'),
+      h('tr', null, th('fixe', 'Nom'), th('col-s', 'Contrat'), th('col-s', 'ORS'), th('col-s', 'Tps partiel'), th('col-m', 'Mouvement', 'Inscrit au mouvement : poste susceptible d\'être vacant'), th('col-m', 'Agréger', 'Cochez les postes à réunir en un seul ; décochez pour défaire'), th('col-m', 'Plusieurs étab.', 'Exerce aussi dans un autre établissement, hors ensemble scolaire'), h('th', { class: 'col-m', colspan: 2 }, 'Établissement(s) et ORS là-bas'),
         multi ? th('col-d', 'Dot.') : null, th('col-s', 'Part ORS'), th('col-s', 'Allèg. + h div.'), th('col-i', 'IMP'), th('col-i', 'IS'), th('col-i', 'HSE'), th('col-i', 'H. spé.'),
         th('n col-s', 'H. élèves'), th('n col-s', 'Pondér.'), th('n col-s', 'Vérif.'), th('n col-s', 'HSA'), th('n col-s', 'Total'), th('col-r', 'Remarque'), th('col-r', 'Message fiche'), th('', '')),
       lignes,
-      h('tr', { class: 'tot' }, h('td', { class: 'fixe' }, sa ? 'Total équipe, tous secteurs' : 'Total équipe'), ['col-s', 'col-s', 'col-s', 'col-m', 'col-m', 'col-m', 'col-m'].map((g) => h('td', { class: g })), multi ? h('td', { class: 'col-d' }) : null, tt('col-s', fmt(DOTS.reduce((a, L) => a + r.prev[L].D, 0))), tt('col-s', fmt(r.tot.E)), tt('col-i', fmt(r.tot.R)), h('td', { class: 'col-i' }), tt('col-i', fmt(r.tot.T)), tt('col-i', fmt(r.tot.U)),
+      h('tr', { class: 'tot' }, h('td', { class: 'fixe' }, sa ? 'Total équipe, tous secteurs' : 'Total équipe'), ['col-s', 'col-s', 'col-s', 'col-m', 'col-m', 'col-m', 'col-m', 'col-m'].map((g) => h('td', { class: g })), multi ? h('td', { class: 'col-d' }) : null, tt('col-s', fmt(DOTS.reduce((a, L) => a + r.prev[L].D, 0))), tt('col-s', fmt(r.tot.E)), tt('col-i', fmt(r.tot.R)), h('td', { class: 'col-i' }), tt('col-i', fmt(r.tot.T)), tt('col-i', fmt(r.tot.U)),
         tt('col-s', fmt(r.tot.J)), tt('col-s', fmt(r.tot.K)), tt('col-s', r.tot.L), tt('col-s', fmt(r.tot.M)), tt('col-s', fmt(r.tot.N)), h('td', { class: 'col-r' }), h('td', { class: 'col-r' }), h('td', null)))));
 }
 /* Discipline de contrat : saisie une fois, reportée sur toutes les lignes de la même personne */
@@ -2346,9 +2361,9 @@ function champContrat(p, ed, fid, deduit) {
     apres: (v) => { const val = v.toUpperCase(); p.contrat = val; if (moi) moi.lignes.forEach((l) => { etat.equipes[l.edi].profs[l.pi].contrat = val; }); } });
 }
 /* ---------- professeurs à cheval (P / L, collège / lycées) ---------- */
-const CH_AIL = ['autreEtab'].concat(SUF_AIL.flatMap((x) => ['orsAilleurs' + x, 'nomAilleurs' + x]));
+const CH_AIL = ['autreEtab', 'agregatExt'].concat(SUF_AIL.flatMap((x) => ['orsAilleurs' + x, 'nomAilleurs' + x]));
 const txtAutres = (o) => o.ailleurs.l.length > 1 ? o.ailleurs.l.length + ' autres établissements' : 'un autre établissement';
-const jumelles = (o) => { // deux lignes de la même équipe, dans des dotations différentes
+const jumelles = (o) => { if (o.agregat) return null; // deux lignes de la même équipe, dans des dotations différentes
   for (const a of o.lignes) for (const b of o.lignes) if (a.edi === b.edi && a.pi < b.pi) {
     const pa = etat.equipes[a.edi].profs[a.pi], pb = etat.equipes[b.edi].profs[b.pi], ca = res.eds[a.edi].profs[a.pi], cb = res.eds[b.edi].profs[b.pi];
     if (DOTS.every((L) => !((ca.AB[L] || ca.Y[L]) && (cb.AB[L] || cb.Y[L])))) return { ed: etat.equipes[a.edi], pa, pb, cb };
@@ -2403,7 +2418,7 @@ function vuePartages() {
       incomplets.length ? h('details', { class: 'suggest', open: ailListe ? 'open' : null, ontoggle: (e) => { ailListe = e.target.open; } }, h('summary', null, incomplets.length + ' professeur(s) ont ici une part inférieure à leur ORS, sans temps partiel : cochez ceux qui exercent ailleurs'),
         table(incomplets, [['Plusieurs établissements'], ['Professeur'], ['ORS', 'n'], ['Part ici', 'n'], ['Manque', 'n']], (o) => { const [p, ed] = ligneP(o); return h('tr', null, h('td', { class: 'mvt' }, caseAilleurs(p, ed, 'ails-' + o.cle)), nomTd(o), n(o.ors), n(o.du), o.ailleurs ? h('td', { class: 'small muted' }, 'coché : voir plus haut') : n(r2(o.ors - o.du))); }, '')) : null,
       listeExt(),
-      h('p', { class: 'muted small', style: 'margin-bottom:0' }, 'La même case existe dans Équipes et professeurs › onglet Professeurs, bouton « Mouvement et autre établissement ».')));
+      h('p', { class: 'muted small', style: 'margin-bottom:0' }, 'La même case existe dans Équipes et professeurs › onglet Professeurs, bouton « Mouvement, agrégation, autre établissement ».')));
 }
 let ailListe = true; // liste des suggestions ouverte tant qu'on ne la ferme pas
 /* « Valider » : enregistre la case en cours de saisie, puis dit ce qui est retenu */
@@ -2438,7 +2453,7 @@ function caseAilleurs(p, ed, fid) {
 }
 function poserAilleurs(p, ed, v) {
   const moi = personneDe(etat.equipes.indexOf(ed), ed.profs.indexOf(p)), reste = moi && !moi.partX && !moi.tp ? Math.max(0, r2(moi.ors - moi.du)) : 0; // proposition : ce qui manque pour faire l'ORS
-  lignesDe(p, ed).forEach((q) => { if (v) { q.autreEtab = true; q.orsAilleurs = reste; } else CH_AIL.forEach((f) => { delete q[f]; }); });
+  lignesDe(p, ed).forEach((q) => { if (v) { q.autreEtab = true; q.orsAilleurs = reste; if (moi && moi.agregat) q.agregatExt = true; } else CH_AIL.forEach((f) => { delete q[f]; }); });
 }
 /* Établissements extérieurs : une liste commune, plus les noms déjà donnés aux professeurs */
 const nomsExt = () => [...new Set((etat.meta.etabsExt || []).concat(etat.equipes.flatMap((e) => e.profs.flatMap((p) => p.autreEtab ? SUF_AIL.map((x) => p['nomAilleurs' + x]) : []))).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'));
@@ -2791,7 +2806,7 @@ const sansAccent = (x) => cle(x).normalize('NFD').replace(/[̀-ͯ]/g, '');
 let ficheSel = '', ficheQ = '', ficheEd = '', ficheDot = '';
 const ficheCoches = new Set();
 function vueFiches() {
-  const tous = res.personnes.filter((o) => o.N > 0).map((o) => ({ o, nom: nomFiche(o.nom) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }));
+  const tous = res.personnes.filter((o) => o.N > 0).map((o) => ({ o, nom: nomPoste(o) })).sort((a, b) => a.nom.localeCompare(b.nom, 'fr', { sensitivity: 'base' }));
   if (!tous.length) return h('div', null, h('h1', null, 'Fiches de poste'), h('p', null, 'Aucun professeur n\'a d\'heures pour le moment.'));
   const impr = (l) => imprimerFiches(l.map((x) => x.o));
   const cibles = () => { const q = sansAccent(ficheQ).split(/\s+/).filter(Boolean); return tous.filter(({ o }) => (!ficheDot || o.dots[ficheDot] > 0) && (!ficheEd || o.lignes.some((l) => etat.equipes[l.edi].nom === ficheEd))
@@ -2805,8 +2820,9 @@ function vueFiches() {
     liste.querySelectorAll('.fitem').forEach((e) => e.classList.toggle('on', e.dataset.cle === ficheSel));
     if (!x) { vueF.append(h('p', { class: 'muted' }, 'Aucun professeur ne correspond à la recherche.')); return; }
     vueF.append(h('div', { class: 'row', style: 'margin-bottom:12px' }, h('h3', { style: 'margin:0' }, x.nom), h('span', { style: 'flex:1' }),
-      x.o.lignes.some((l) => etat.equipes[l.edi].profs[l.pi].lien) ? h('button', { class: 'btn sm', disabled: lecture(), onclick: () => change(() => x.o.lignes.forEach((l) => { delete etat.equipes[l.edi].profs[l.pi].lien; })) }, 'Délier') : null,
-      h('button', { class: 'btn sm', disabled: lecture(), title: 'Le nom est écrit différemment ailleurs : réunir les deux sur une seule fiche', onclick: () => relierPersonne(x.o, tous) }, 'Relier à un autre nom…'), h('button', { class: 'btn pri', onclick: () => impr([x]) }, '🖨 Imprimer / PDF')), h('div', { class: 'fzoom' }, fichePersonne(x.o)));
+      x.o.agregat ? h('button', { class: 'btn sm', disabled: lecture(), onclick: () => defaireAgregat(x.o) }, 'Défaire l\'agrégation') : null,
+      !x.o.agregat && x.o.lignes.some((l) => etat.equipes[l.edi].profs[l.pi].lien) ? h('button', { class: 'btn sm', disabled: lecture(), onclick: () => change(() => x.o.lignes.forEach((l) => { delete etat.equipes[l.edi].profs[l.pi].lien; })) }, 'Délier') : null,
+      x.o.agregat ? null : h('button', { class: 'btn sm', disabled: lecture(), title: 'Le nom est écrit différemment ailleurs : réunir les deux sur une seule fiche', onclick: () => relierPersonne(x.o, tous) }, 'Relier à un autre nom…'), h('button', { class: 'btn pri', onclick: () => impr([x]) }, '🖨 Imprimer / PDF')), h('div', { class: 'fzoom' }, fichePersonne(x.o)));
   };
   const remplir = () => {
     const l = cibles(); liste.innerHTML = ''; nb.textContent = l.length + ' professeur(s)';
@@ -2828,10 +2844,10 @@ function vueFiches() {
   return page;
 }
 function relierPersonne(o, tous) {
-  const sel = h('select', { style: 'width:100%' }, h('option', { value: '' }, '— choisir —'), tous.filter((x) => x.o !== o).map((x) => h('option', { value: x.o.cle }, x.o.nom + ' – ' + [...new Set(x.o.lignes.map((l) => etat.equipes[l.edi].nom))].join(' + ') + ' (' + fmt(x.o.N) + ' h)')));
+  const sel = h('select', { style: 'width:100%' }, h('option', { value: '' }, '— choisir —'), tous.filter((x) => x.o !== o && !x.o.agregat).map((x) => h('option', { value: x.o.cle }, x.o.nom + ' – ' + [...new Set(x.o.lignes.map((l) => etat.equipes[l.edi].nom))].join(' + ') + ' (' + fmt(x.o.N) + ' h)')));
   const deb = (n) => sansAccent(nomFiche(n)).replace(/^bmp\s+/, '').replace(/[\s-]+/g, ' ');
   const commun = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; return i; };
-  const moi = deb(o.nom), proche = tous.filter((x) => x.o !== o).map((x) => ({ o: x.o, n: commun(moi, deb(x.o.nom)) })).filter((x) => x.n >= 5).sort((a, b) => b.n - a.n)[0]; if (proche) sel.value = proche.o.cle;
+  const moi = deb(o.nom), proche = tous.filter((x) => x.o !== o && !x.o.agregat).map((x) => ({ o: x.o, n: commun(moi, deb(x.o.nom)) })).filter((x) => x.n >= 5).sort((a, b) => b.n - a.n)[0]; if (proche) sel.value = proche.o.cle;
   modal('Même personne que ' + o.nom, [h('p', null, 'Choisissez l\'autre ligne de ce professeur. Les deux services seront additionnés, sur une seule fiche de poste.'), sel], [['Annuler'], ['Relier', () => {
     const b = res.personnes.find((x) => x.cle === sel.value); if (!b) return false;
     const id = 'lien ' + uid();
@@ -2877,7 +2893,7 @@ function fichePersonne(o) {
   return h('div', { class: 'fiche' },
     entetePDF('État de poste', 'Fiche de service individuelle', dotEntete, secEntete),
     h('div', { class: 'fid' },
-      h('div', null, h('div', { class: 'fl' }, 'Professeur'), h('div', { class: 'fnom' }, nomFiche(o.nom))),
+      h('div', null, h('div', { class: 'fl' }, 'Professeur'), h('div', { class: 'fnom' }, nomPoste(o)), o.agregat ? h('div', { style: 'font-size:9pt' }, 'Poste agrégé : ' + o.agregat.map((m) => fmt(m.du) + ' h').join(' + ')) : null),
       h('div', null, h('div', { class: 'fl' }, 'Discipline'), [...new Set(L0.map((x) => x.ed.nom))].map((x) => h('div', null, x))),
       h('div', null, h('div', { class: 'fl' }, 'Obligation de service (ORS)'), h('div', null, h('b', null, fmt(o.ors) + ' h'), ' · ' + tp), o.ailleurs ? h('div', { style: 'font-size:9pt' }, 'dont ' + (o.ailleurs.h ? fmt(o.ailleurs.h) + ' h' : 'une partie') + ' dans ' + txtAutres(o)) : null)),
     m.message.general && m.message.texte ? h('div', { class: 'msg' }, m.message.texte) : null,
@@ -3012,12 +3028,12 @@ function nouvelleAnnee() {
   const a = (etat.meta.annee.match(/(\d{4})\D+(\d{4})/) || []);
   const prop = a.length ? (+a[1] + 1) + '/' + (+a[2] + 1) : '';
   const an = h('input', { type: 'text', value: prop });
-  const opt = { garderVentil: true, garderProfsCases: true, razDot: true, razPP: true, razRem: true, razMvt: true };
+  const opt = { garderVentil: true, garderProfsCases: true, razDot: true, razPP: true, razRem: true, razMvt: true, razAgr: true };
   const cb = (k, lib) => h('label', { class: 'row small' }, h('input', { type: 'checkbox', checked: opt[k], onchange: (e) => { opt[k] = e.target.checked; } }), lib);
   modal('Préparer l\'année suivante', [h('p', null, 'Crée un nouveau brouillon qui reprend les équipes, les professeurs, les matières et la structure. Vous mettrez ensuite à jour les collègues (arrivées, départs, ORS), les équipes, les matières et la nouvelle DGH.'),
     h('label', { class: 'f' }, 'Nouvelle année scolaire', an), h('div', { class: 'list', style: 'margin-top:10px' },
       cb('garderVentil', 'Garder la ventilation des heures (lignes, divisions, matières, heures)'), cb('garderProfsCases', 'Garder les professeurs affectés dans la ventilation'),
-      cb('razDot', 'Remettre à zéro la dotation (nouvelle DGH à saisir)'), cb('razPP', 'Vider les professeurs principaux'), cb('razRem', 'Vider les remarques et messages individuels'), cb('razMvt', 'Décocher les inscriptions au mouvement'))],
+      cb('razDot', 'Remettre à zéro la dotation (nouvelle DGH à saisir)'), cb('razPP', 'Vider les professeurs principaux'), cb('razRem', 'Vider les remarques et messages individuels'), cb('razMvt', 'Décocher les inscriptions au mouvement'), cb('razAgr', 'Défaire les postes agrégés'))],
   [['Annuler'], ['Créer le brouillon', () => {
     const n = clone(etat);
     n.meta.annee = an.value.trim();
@@ -3025,6 +3041,7 @@ function nouvelleAnnee() {
       if (!opt.garderVentil) ed.blocs = [{ niveau: '', cells: Array.from({ length: 10 }, nouvelleCellule) }];
       else if (!opt.garderProfsCases) ed.blocs.forEach((b) => b.cells.forEach((c) => { c.prof = ''; }));
       if (opt.razMvt) ed.profs.forEach((p) => { delete p.mouvement; });
+      if (opt.razAgr) ed.profs.forEach((p) => { if (p.agregat || p.agregatExt) nettoyerAgregat(p); });
       if (opt.razRem) { ed.remarque = ''; ed.profs.forEach((p) => { p.remarque = ''; p.message = ''; }); }
     });
     if (opt.razDot) n.dotations.forEach((d) => { d.hp = 0; d.hsa = 0; d.imp = 0; (d.secteurs || []).forEach((x) => { x.hp = 0; x.hsa = 0; }); d.hspe.forEach((x) => { x.nombre = 0; }); d.hse.forEach((x) => { x.nombre = 0; }); });
@@ -3035,14 +3052,14 @@ function nouvelleAnnee() {
 }
 /* ---------- comparaison et fusion ---------- */
 const TP_LIB = { '': 'aucun', TPD: 'de droit', TPA: 'sur autorisation' };
-const CHAMPS_PROF = [['ors', 'ORS', 'h'], ['tp', 'Temps partiel'], ['mouvement', 'Inscrit au mouvement'], ['autreEtab', 'Complète son service dans un autre établissement'], ...SUF_AIL.flatMap((x) => [['orsAilleurs' + x, 'ORS dans l\'autre établissement' + (x && ' n° ' + x), 'h'], ['nomAilleurs' + x, 'Nom de l\'autre établissement' + (x && ' n° ' + x)]]), ['contrat', 'Discipline de contrat'], ['lien', 'Relié à un autre nom'], ['parts', 'Part de l\'ORS dans l\'établissement', 'h'], ['allg', 'Allègement de service', 'h'],
+const CHAMPS_PROF = [['ors', 'ORS', 'h'], ['tp', 'Temps partiel'], ['mouvement', 'Inscrit au mouvement'], ['autreEtab', 'Complète son service dans un autre établissement'], ...SUF_AIL.flatMap((x) => [['orsAilleurs' + x, 'ORS dans l\'autre établissement' + (x && ' n° ' + x), 'h'], ['nomAilleurs' + x, 'Nom de l\'autre établissement' + (x && ' n° ' + x)]]), ['contrat', 'Discipline de contrat'], ['lien', 'Relié à un autre nom'], ['agregat', 'Poste agrégé'], ['agregatExt', 'Complément extérieur ajouté par agrégation'], ['parts', 'Part de l\'ORS dans l\'établissement', 'h'], ['allg', 'Allègement de service', 'h'],
   ['imp', 'IMP'], ['is', 'Indemnité IS'], ['hse', 'HSE', 'h'], ['hspe', 'Heures spécifiques', 'h'], ['code', 'Code discipline'], ['remarque', 'Remarque'], ['message', 'Message sur la fiche de poste']];
 let ouvertsComp = null; // rubriques dépliées
 function valTxt(x, unite) {
   if (x === null || x === undefined || x === '') return '—';
   if (typeof x === 'boolean') return x ? 'oui' : 'non';
   if (typeof x === 'number') return fmt(x) + (unite ? ' ' + unite : '');
-  return String(x);
+  return String(x).replace(/ #[\w-]+$/, '');
 }
 function sections(e) {
   const s = {};
@@ -3544,6 +3561,107 @@ function ajouterLigneClasse(niv, div) {
     });
     toast(mat.value + ' ajouté en ' + div + ' (équipe ' + ed.nom + ').');
   }, 'pri']]);
+}
+
+/* ---------- postes agrégés : plusieurs BMP (ou un BMP et un poste extérieur) réunis en un seul poste ---------- */
+/* p.agregat : même identifiant sur toutes les lignes du poste ; p.agregatExt : complément extérieur ajouté par l'agrégation.
+   Rien n'est effacé ni additionné dans les équipes : défaire l'agrégation redonne exactement les postes d'avant. */
+const agSel = new Set();
+let agExt = { on: false, nom: '', h: null }, agQ = '';
+const profsDe = (o) => o.lignes.map((l) => etat.equipes[l.edi].profs[l.pi]);
+const estAgrege = (o) => !!(o && (o.agregat || (o.ailleurs && profsDe(o).some((p) => p.agregatExt))));
+const nomPoste = (o) => o.agregat ? o.agregat.map((m) => nomFiche(m.nom)).join(' + ') : nomFiche(o.nom);
+function verifPoste(du, ext, ors) {
+  const t = r2(du + ext), d = r2(t - ors);
+  return Math.abs(d) < 0.01 ? { st: 'ok', msg: 'poste complet : ' + fmt(t) + ' h' } : d < 0 ? { st: 'warn', msg: fmt(t) + ' h : manque ' + fmt(-d) + ' h pour ' + fmt(ors) } : { st: 'bad', msg: fmt(t) + ' h : ' + fmt(d) + ' h de plus que ' + fmt(ors) };
+}
+const verifAgrege = (o) => o.partX ? { st: 'warn', msg: 'part variable (X) : indiquez le nombre d\'heures' } : verifPoste(o.du, o.ailleurs ? o.ailleurs.h : 0, o.ors);
+function choisis() {
+  const l = res.personnes.filter((o) => agSel.has(o.cle));
+  agSel.forEach((k) => { if (!l.some((o) => o.cle === k)) agSel.delete(k); });
+  return l;
+}
+function cocherAgregat(k, oui) { if (oui) agSel.add(k); else agSel.delete(k); if (!agSel.size) agExt = { on: false, nom: '', h: null }; rendre(true); }
+function nettoyerAgregat(p) { delete p.agregat; if (p.agregatExt || !p.autreEtab) CH_AIL.forEach((f) => { delete p[f]; }); }
+function defaireAgregat(o) { change(() => profsDe(o).forEach(nettoyerAgregat)); toast('Agrégation défaite : les postes sont de nouveau séparés.'); }
+/* Case décochée dans l'équipe : à deux postes on défait tout, au-delà on ne retire que celui-ci */
+function retirerAgregat(o, p) {
+  if (!o.agregat || o.agregat.length < 3) { defaireAgregat(o); return; }
+  const i = o.lignes.findIndex((l) => etat.equipes[l.edi].profs[l.pi] === p), m = o.agregat.find((x) => x.lignes.includes(o.lignes[i]));
+  change(() => m.lignes.forEach((l) => nettoyerAgregat(etat.equipes[l.edi].profs[l.pi])));
+  toast(nomFiche(m.nom) + ' : retiré du poste agrégé.');
+}
+function agreger() {
+  const l = choisis(), ext = agExt.on, avecExt = l.filter((o) => o.ailleurs);
+  if (!l.length || (l.length < 2 && !ext)) { toast('Cochez un deuxième poste, ou « + un poste extérieur ».'); return; }
+  if (avecExt.length > 1 || (ext && avecExt.length)) { avertir('Déjà complété par un établissement extérieur : ' + avecExt.map(nomPoste).join(', ') + '.\n\nDécochez d\'abord ce complément, pour ne pas mélanger deux établissements extérieurs.'); return; }
+  const du = r2(l.reduce((a, o) => a + o.du, 0)), ors = Math.max(...l.map((o) => o.ors)), hExt = agExt.h === null ? Math.max(0, r2(ors - du)) : agExt.h;
+  if (ext && !(hExt > 0 && hExt <= 30)) { toast('Indiquez les heures du poste extérieur.'); return; }
+  const noms = l.map(nomPoste).join(' + '), ps = l.flatMap(profsDe);
+  change(() => {
+    if (l.length > 1) { const id = noms + ' #' + uid(); ps.forEach((p) => { p.agregat = id; }); }
+    if (ext) ps.forEach((p) => { CH_AIL.forEach((f) => { delete p[f]; }); p.autreEtab = true; p.agregatExt = true; p.orsAilleurs = hExt; p.nomAilleurs = agExt.nom; });
+    agSel.clear(); agExt = { on: false, nom: '', h: null };
+  });
+  toast('Poste agrégé : ' + noms + (ext ? ' + extérieur' : '') + '.');
+}
+/* Bandeau qui suit les cases cochées : somme, complément extérieur, bouton */
+function barreAgregat() {
+  const l = choisis(); if (!l.length || lecture()) return null;
+  const du = r2(l.reduce((a, o) => a + o.du, 0)), ors = Math.max(...l.map((o) => o.ors)), reste = Math.max(0, r2(ors - du)), he = agExt.on ? (agExt.h === null ? reste : agExt.h) : 0, v = verifPoste(du, he, ors);
+  return h('div', { class: 'agbar' },
+    h('div', { class: 'row', style: 'gap:8px' }, l.map((o, i) => [i ? h('b', null, '+') : null, h('span', { class: 'dchip' }, nomPoste(o), h('b', null, fmt(o.du) + ' h'), h('button', { class: 'agx', 'aria-label': 'Décocher ' + nomPoste(o), onclick: () => cocherAgregat(o.cle, false) }, '✕'))]),
+      agExt.on ? [h('b', null, '+'), h('span', { class: 'dchip' }, agExt.nom || 'poste extérieur', h('b', null, fmt(he) + ' h'))] : null, h('span', { class: 'pill ' + v.st }, v.msg)),
+    h('div', { class: 'row', style: 'gap:10px;margin-top:10px' },
+      h('label', { class: 'row', style: 'gap:6px;cursor:pointer' }, h('input', { type: 'checkbox', 'data-fid': 'agext', checked: agExt.on ? 'checked' : null, onchange: (e) => { agExt.on = e.target.checked; rendre(true); } }), '+ un poste extérieur'),
+      agExt.on ? [h('div', { style: 'width:260px' }, h('select', { style: 'width:100%', 'data-fid': 'agextnom', 'aria-label': 'Établissement extérieur', onchange: (e) => { if (e.target.value === '+') { e.target.value = agExt.nom; ajouterExt((nom) => { agExt.nom = nom; }); return; } agExt.nom = e.target.value; rendre(true); } },
+        [['', '— établissement (facultatif) —']].concat(nomsExt().map((x) => [x, x]), [['+', '+ Ajouter un établissement…']]).map(([val, t]) => h('option', { value: val, selected: val === agExt.nom ? 'selected' : null }, t)))),
+        h('input', { type: 'text', inputmode: 'decimal', class: 'n', style: 'width:64px', 'data-fid': 'agexth', 'aria-label': 'Heures du poste extérieur', value: fmt(he), onchange: (e) => { const x = num(e.target.value); if (!(x >= 0 && x <= 30)) toast('Nombre d\'heures attendu, entre 0 et 30.'); else agExt.h = x; rendre(true); } }), 'h'] : null,
+      h('span', { style: 'flex:1' }), h('button', { class: 'btn', onclick: () => { agSel.clear(); agExt = { on: false, nom: '', h: null }; rendre(true); } }, 'Annuler'),
+      h('button', { class: 'btn pri', disabled: l.length < 2 && !agExt.on, onclick: agreger }, '🔗 Agréger en un poste')));
+}
+function caseAgregat(p, ed, fid) {
+  const o = personneDe(etat.equipes.indexOf(ed), ed.profs.indexOf(p)); if (!o) return null;
+  const agr = estAgrege(o);
+  return h('input', { type: 'checkbox', 'data-fid': fid, 'aria-label': 'Agréger ' + p.nom, title: agr ? 'Décocher pour défaire l\'agrégation' : 'Cocher les postes à réunir en un seul', disabled: lecture(), checked: agr || agSel.has(o.cle) ? 'checked' : null,
+    onchange: (e) => { if (agr) retirerAgregat(o, p); else cocherAgregat(o.cle, e.target.checked); } });
+}
+/* Rappel sous le nom, dans l'équipe */
+function noteAgregat(p, ed) {
+  const o = personneDe(etat.equipes.indexOf(ed), ed.profs.indexOf(p)); if (!estAgrege(o)) return null;
+  const v = verifAgrege(o), autres = (o.agregat || []).filter((m) => !m.lignes.some((l) => etat.equipes[l.edi].profs[l.pi] === p)).map((m) => nomFiche(m.nom) + ' ' + fmt(m.du) + ' h')
+    .concat(o.ailleurs ? o.ailleurs.l.map((e) => (e.nom || 'poste extérieur') + ' ' + fmt(e.h) + ' h') : []);
+  return h('div', { class: 'small', style: 'margin-top:4px' }, h('div', null, '🔗 avec ' + autres.join(' + ')), h('span', { class: 'pill ' + v.st }, v.msg), ' ', lecture() ? null : h('button', { class: 'btn sm', onclick: () => defaireAgregat(o) }, 'Défaire'));
+}
+function vueAgregats() {
+  const eqs = (ls) => [...new Set(ls.map((x) => etat.equipes[x.edi].nom))].join(', '), tri = (a, b) => eqs(a.lignes).localeCompare(eqs(b.lignes), 'fr') || a.nom.localeCompare(b.nom, 'fr');
+  const faits = res.personnes.filter(estAgrege).sort(tri), sel = choisis();
+  const du = r2(sel.reduce((a, o) => a + o.du, 0)), reste = sel.length ? r2(Math.max(...sel.map((o) => o.ors)) - du) : 0;
+  const provisoire = (o) => /\bbmp\b|\bvacant|^zz\b/.test(cle(o.nom)) ? 1 : 0; // BMP et postes vacants d'abord
+  const corps = h('tbody');
+  const remplir = () => {
+    const t = sansAccent(agQ).split(/\s+/).filter(Boolean);
+    const l = res.personnes.filter((o) => agSel.has(o.cle) || (o.du > 0 && (t.length ? t.every((m) => sansAccent(o.nom + ' ' + eqs(o.lignes)).includes(m)) : !estAgrege(o) && !o.tp && !o.partX && !o.ailleurs && o.du < o.ors - 0.009))).sort((a, b) => provisoire(b) - provisoire(a) || tri(a, b));
+    corps.replaceChildren(...(l.length ? l.map((o) => h('tr', { class: agSel.has(o.cle) ? 'agsel' : '' },
+      h('td', { class: 'mvt' }, h('input', { type: 'checkbox', 'data-fid': 'ag-' + o.cle, 'aria-label': 'Agréger ' + o.nom, disabled: lecture(), checked: agSel.has(o.cle) ? 'checked' : null, onchange: (e) => cocherAgregat(o.cle, e.target.checked) })),
+      h('td', null, h('b', null, o.agregat ? nomPoste(o) : o.nom), estAgrege(o) ? h('span', { class: 'small muted' }, ' déjà agrégé') : null), h('td', { class: 'small' }, eqs(o.lignes)), h('td', { class: 'n' }, fmt(o.du)), h('td', { class: 'n' }, fmt(o.ors)),
+      h('td', null, reste > 0.009 && !agSel.has(o.cle) && Math.abs(o.du - reste) < 0.01 ? h('span', { class: 'pill ok' }, 'complète à ' + fmt(du + o.du) + ' h') : null)))
+      : [h('tr', null, h('td', { colspan: 6, class: 'muted' }, 'Aucun poste trouvé.'))]));
+  };
+  remplir();
+  const q = h('input', { type: 'text', 'data-fid': 'agq', style: 'width:100%;max-width:460px', placeholder: 'Chercher un autre poste (nom ou équipe)…', 'aria-label': 'Chercher un poste', oninput: (e) => { agQ = e.target.value; remplir(); } }); q.value = agQ;
+  return h('div', null, h('h1', null, 'Postes agrégés'),
+    h('p', { class: 'lead' }, 'Réunissez plusieurs BMP, ou un BMP et un poste extérieur, en un seul poste. Les heures des équipes et la DGH ne changent pas, et un clic suffit pour défaire.'),
+    h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, faits.length ? faits.length + (faits.length > 1 ? ' postes agrégés' : ' poste agrégé') : 'Aucun poste agrégé pour le moment'),
+      faits.map((o) => { const v = verifAgrege(o), p = profsDe(o).find((x) => x.autreEtab) || profsDe(o)[0], ed = etat.equipes.find((e) => e.profs.includes(p));
+        return h('div', { class: 'agposte' }, h('div', { class: 'row' }, (o.agregat || [{ nom: o.nom, du: o.du, lignes: o.lignes }]).map((m, i) => [i ? h('b', null, '+') : null, h('span', { class: 'dchip', title: eqs(m.lignes) }, nomFiche(m.nom), h('b', null, fmt(m.du) + ' h'))]),
+            o.ailleurs ? o.ailleurs.l.map((e) => [h('b', null, '+'), h('span', { class: 'dchip ext' }, e.nom || 'poste extérieur', h('b', null, fmt(e.h) + ' h'))]) : null,
+            h('span', { class: 'pill ' + v.st }, v.msg), h('span', { style: 'flex:1' }), h('button', { class: 'btn sm', disabled: lecture(), 'aria-label': 'Défaire ' + nomPoste(o), onclick: () => defaireAgregat(o) }, 'Défaire')),
+          h('div', { class: 'small muted', style: 'margin-top:6px' }, eqs(o.lignes)),
+          h('label', { class: 'row small', style: 'gap:6px;margin-top:6px' }, caseAilleurs(p, ed, 'agail-' + o.cle), 'complété par un poste extérieur'), o.ailleurs ? h('div', { style: 'max-width:460px;margin-top:6px' }, blocAilleurs(p, ed, 'agb-' + o.cle)) : null); })),
+    h('div', { class: 'card' }, h('h3', { style: 'margin-top:0' }, 'Agréger des postes'),
+      h('p', { class: 'muted small' }, 'Cochez les postes à réunir : le total s\'affiche aussitôt. La liste montre les postes dont la part est inférieure à l\'ORS, sans temps partiel, BMP et postes vacants en premier ; la recherche trouve tous les autres.'),
+      q, barreAgregat(), h('div', { class: 'tbl', style: 'margin-top:12px' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Agréger'), h('th', null, 'Poste'), h('th', null, 'Équipe'), h('th', { class: 'n' }, 'Heures'), h('th', { class: 'n' }, 'ORS'), h('th', null))), corps))));
 }
 </script>
 </body></html>
